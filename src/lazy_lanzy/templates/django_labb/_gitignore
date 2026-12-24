@@ -1,0 +1,49 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Django
+db.sqlite3
+db.sqlite3-journal
+db.sqlite3-wal
+db.sqlite3-shm
+/staticfiles/
+/media/
+*.log
+
+# Environment variables (keep .env.example tracked)
+.env
+.env.*
+!.env.example
+
+# labb / Tailwind build artifacts
+.labb/
+node_modules/
+# Compiled stylesheet: static/css/output.css is committed on purpose so the
+# project serves a styled page immediately after checkout. Rebuild it after
+# changing templates, components, or static_src/input.css.
+
+# Tests, lint, coverage
+.pytest_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+
+# Editors and OS files
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db

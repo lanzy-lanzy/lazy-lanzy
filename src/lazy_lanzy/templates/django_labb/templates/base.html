@@ -1,0 +1,20 @@
+{% load lb_tags %}
+<!DOCTYPE html>
+<html lang="en" {% labb_theme %}>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}[[ project_title ]]{% endblock %}</title>
+    <meta name="description" content="[[ project_title ]] - a Django and labb starter project.">
+    <c-lb.m.dependencies />
+    {% block extra_head %}{% endblock %}
+</head>
+<body class="flex min-h-screen flex-col bg-base-200 text-base-content antialiased">
+    <c-components.site_header />
+    <main class="flex-1">
+        {% block content %}{% endblock %}
+    </main>
+    <c-components.site_footer />
+    {% block extra_body %}{% endblock %}
+</body>
+</html>

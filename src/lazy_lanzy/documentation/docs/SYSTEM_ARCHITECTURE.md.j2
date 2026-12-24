@@ -1,0 +1,133 @@
+# System Architecture
+
+This is the component-level view of the generated scaffold. For the module map, dependency rules, and decision rationale, see [ARCHITECTURE.md](../ARCHITECTURE.md).
+
+## 1. Components
+
+| Component | Technology | Role |
+| --- | --- | --- |
+| Browser/client | HTML, CSS | Requests pages and assets; executes no project JavaScript. |
+| WSGI/ASGI server | `config/wsgi.py`, `config/asgi.py` | Exposes the Django application object. Development uses `manage.py runserver`; production requires an external server. |
+| Middleware chain | Django middleware plus `labb.middleware.ReactivityMiddleware` | Security, sessions, CSRF, authentication, messages, clickjacking protection, and labb request state. |
+| URL resolver | `config/urls.py`, `apps/core/urls.py` | Maps `/` to `core:home`, `/health/` to `core:health`, and `/admin/` to Django admin. |
+| Views | `apps.core.views` | Render the home template or return a JSON health response. |
+| Template engine | Django Templates, django-cotton, labb | Resolves templates, project components (`<c-components.*>`), and labb components (`<c-lb.*>`). |
+| Static files | `static/css/output.css` | Compiled stylesheet linked by `<c-lb.m.dependencies />`; served by the staticfiles handler in development and by the web server in production. |
+| CSS toolchain | labb CLI, Tailwind CSS [[ tailwind_series ]], daisyUI [[ daisyui_series ]] | Build-time only. Reads `labb.yaml`, `[[ css_input ]]`, templates, and labb package groups; writes `.labb/` and `[[ css_output ]]`. |
+| Database | SQLite via Django ORM | Stores Django framework tables and future project models in `db.sqlite3`. |
+| Documentation tooling | Lazy-Lanzy (optional at runtime) | Reads `.lazy-lanzy.json` and the project as data; refreshes managed documentation blocks and validates the scaffold. |
+
+## 2. Runtime request flow
+
+```text
+Browser
+  |  HTTP GET /
+  v
+WSGI or ASGI server (dev: manage.py runserver)
+  |
+  v
+Middleware chain
+  Security -> Session -> Common -> CSRF -> Authentication -> Messages
+  -> XFrameOptions -> labb ReactivityMiddleware
+  |
+  v
+URL resolver (config.urls)
+  |-- /admin/...  -> Django admin
+  |-- /          -> apps.core.views.home
+  |-- /health/   -> apps.core.views.health
+  v
+View
+  |-- home:   render("core/home.html")
+  |             -> base.html -> cotton loader -> <c-components.*> and <c-lb.*>
+  |             -> HTML response (200)
+  |-- health: JsonResponse({"status": "ok", "service": "[[ project_name ]]"})
+  v
+Middleware response phase
+  v
+Browser
+```
+
+- **Home request:** `GET /` enters `config.urls`, matches `include("apps.core.urls")`, resolves `core:home`, and calls `apps.core.views.home`. The view renders `core/home.html`, which extends `base.html`. The template engine resolves project components from `templates/cotton/` and labb components from the installed `labb` app. `<c-lb.m.dependencies />` outputs `<link rel="stylesheet" href="/static/css/output.css">`.
+- **Health request:** `GET /health/` returns `{"status": "ok", "service": "[[ project_name ]]"}` with status 200 and JSON content type. Non-`GET` requests to either starter view return 405 because both views use `@require_GET`.
+- **Admin request:** `/admin/` and its sub-paths are served by `django.contrib.admin`. Anonymous users are redirected to the admin login page; access requires staff/superuser privileges.
+- **Unknown paths:** return Django's 404 response.
+- **Reactivity middleware:** attaches `request.is_datastar` and `request.signals` for labb's reactive features. The starter pages contain no reactive attributes, so it does not change their output. It is required infrastructure if reactivity is added later.
+
+## 3. Template resolution flow
+
+1. Django asks the configured cached loader chain for a template. The chain starts with `django_cotton.cotton_loader.Loader`, followed by the filesystem loader rooted at `templates/`, then the app-directories loader. `APP_DIRS` is `False`; the explicit loaders and context processors are defined in `config/settings/base.py`.
+2. Cotton processes component tags such as `<c-components.site_header />` and `<c-lb.navbar.start>`. Project components resolve under `templates/cotton/components/`; labb components resolve from `labb`'s packaged templates.
+3. `django_cotton.templatetags.cotton` is registered as a builtin so templates do not need to load it manually. `base.html` still loads `lb_tags` for `labb_theme` and labb's template tags.
+4. `base.html` applies `{% labb_theme %}` to `<html>` and renders `<c-lb.m.dependencies />` in `<head>`. Page templates such as `core/home.html` extend `base.html` and fill its blocks.
+
+## 4. Static files flow
+
+- Development (`DEBUG = True`): `django.contrib.staticfiles` serves files from `STATICFILES_DIRS` (which includes `static/`) beneath `/static/`, so the browser receives `static/css/output.css` at `/static/css/output.css`.
+- Production (`DEBUG = False`): Django's development static handler is inactive. `collectstatic` copies `static/` into `STATIC_ROOT` (`staticfiles/`), which the web server or proxy must serve at `/static/`. The collected directory is ignored by Git.
+- The stylesheet is a build artifact. Its source is `[[ css_input ]]` plus template scanning; compiled output is committed to `[[ css_output ]]`.
+
+## 5. Build-time CSS flow
+
+```text
+labb.yaml ------------+
+package.json           |
+                       v
+templates/**/*.html -> labb build ---> .labb/labb.css, .labb/labb-component-classes.txt
+static_src/input.css -> Tailwind CLI -> static/css/output.css (minified, committed)
+```
+
+- labb is installed as part of `labbui` and invoked with `uv run labb build` or `uv run labb dev` (watch mode).
+- labb reads `labb.yaml`: input `[[ css_input ]]`, output `[[ css_output ]]`, minify enabled, template scan path `templates/**/*.html`, and package groups [[ labb_packages | join(", ") ]].
+- `.labb/` is regenerated on each build and ignored by Git; `node_modules/` (Tailwind CSS, Tailwind CLI, daisyUI) is also ignored.
+- Current compiled output: [[ css_output ]] is [[ output_css_display ]] when this block was rendered.
+
+## 6. Configuration and data flow
+
+- `config/settings/development.py` imports everything from `base.py` (which reads `DJANGO_TIME_ZONE`), sets `DEBUG = True`, and reads `DJANGO_SECRET_KEY` and `DJANGO_ALLOWED_HOSTS` with local defaults.
+- `config/settings/production.py` imports `base.py`, sets `DEBUG = False`, requires a strong `DJANGO_SECRET_KEY` and non-empty `DJANGO_ALLOWED_HOSTS`, reads `DJANGO_CSRF_TRUSTED_ORIGINS`, and enables HTTPS/cookie hardening.
+- `manage.py`, `config/wsgi.py`, and `config/asgi.py` default `DJANGO_SETTINGS_MODULE` to `config.settings.development`; production must set `DJANGO_SETTINGS_MODULE=config.settings.production` explicitly.
+- Database access goes through the Django ORM to SQLite (`BASE_DIR / "db.sqlite3"`). No other datastore is used.
+
+## 7. Documentation and validation flow
+
+```text
+.lazy-lanzy.json + project files (read-only inspection)
+        |
+        v
+lazy-lanzy docs   -> renders managed Markdown blocks -> replaces only managed blocks
+lazy-lanzy check  -> validates manifest, files, settings, assets, links -> reports, writes nothing
+```
+
+Inspection is intentionally conservative. It reads the manifest, checks file presence, parses `apps/*/apps.py` and `apps/*/models.py` without importing them, reads `labb.yaml`, and measures `[[ css_output ]]`. Detected apps, models, and migrations appear in generated blocks; routes, fields, and custom behavior do not, so project-specific documentation belongs in user-maintained blocks.
+
+[% if ai_docs %]
+Current managed facts: [[ apps | length ]] project app(s) detected[% if apps %] ([[ apps | map(attribute="label") | join(", ") ]])[% endif %]; concrete models detected: [[ concrete_models | length ]]; abstract models detected: [[ abstract_models | length ]]; migration files detected: [[ migration_files | length ]].
+[% endif %]
+
+## 8. State, persistence, and side effects
+
+- **Persistent data:** SQLite database file and committed source/assets. No file uploads, caches, or media directory are configured.
+- **Request state:** Django sessions and messages are installed but unused by the starter pages; Django admin relies on both.
+- **Background work:** none; all work happens during a request or an explicit command.
+- **External services:** none at runtime. Network access is needed only for installing Python/Node packages; `uv lock` and `uv sync` contact package indexes, and `npm install` fetches Node packages.
+
+## 9. Extension points and their constraints
+
+| Change | Extend here | Constraints |
+| --- | --- | --- |
+| New page | App `views.py`, `urls.py`, `templates/<app>/...` | Extend `base.html`; keep routes namespaced; rebuild CSS if new utility classes appear. |
+| New project component | `templates/cotton/components/<name>.html` | Use it as `<c-components.<name> />`; rebuild CSS; keep it accessible. |
+| New app | `apps/<name>/` with `apps.py`, register `apps.<name>` in `INSTALLED_APPS` | Use `AppConfig.name = "apps.<name>"`; add migrations; update docs. |
+| New model | `apps/<app>/models.py`, then `makemigrations` | Inherit `TimeStampedModel` when timestamps are wanted; never hand-edit applied migrations. |
+| New labb component usage | Templates only | Verify the exact component and prop names in labb documentation first; typos can fail silently. Icons require the optional `labbicons` package, which is not installed. |
+| New styles | `[[ css_input ]]` (custom CSS) or template utility classes | Rebuild with labb; commit the rebuilt output. |
+| Reactive behavior | Templates using labb reactivity | Read labb's reactivity docs first; the `reactivity` package group is configured and the middleware is installed. Avoid duplicating the same interaction with HTMX (not installed). |
+| Production deployment | External server/proxy plus `config/settings/production.py` env vars | See [DEPLOYMENT.md](DEPLOYMENT.md). |
+
+## 10. Known architectural limits
+
+- Server-rendered pages with a small amount of included CSS; no API layer or client-side application.
+- SQLite is single-host and not suitable for multiple application instances writing concurrently.
+- No cache, task queue, email configuration, or observability integration.
+- `accounts` is a placeholder app and no custom user model exists; changing user models after data exists is costly.
+- Documentation inspection covers only the facts listed in section 7; it does not analyze views, URLs, or model fields.

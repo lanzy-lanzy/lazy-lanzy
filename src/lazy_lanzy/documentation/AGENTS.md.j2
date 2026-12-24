@@ -1,0 +1,133 @@
+# AGENTS.md
+
+This is the primary instruction file for every coding agent working on **[[ project_title ]]**. `GEMINI.md` and `CLAUDE.md` point here and add no conflicting rules; project-specific notes belong in the user-maintained section at the end of this file.
+
+The generated block describes the scaffold as Lazy-Lanzy produced it. When the project evolves, record new behavior in the user-maintained block of this file and in the relevant documents instead of treating the scaffold description as exhaustive.
+
+## 1. Project overview
+
+- **What it is:** a server-rendered Django web application generated from the Lazy-Lanzy `[[ template_id ]]` template (v[[ template_version ]]).
+- **Request handling:** Django views render Django Templates. Project components are django-cotton components; `labb` supplies the `<c-lb.*>` component library and theme attributes.
+- **Styling:** Tailwind CSS [[ tailwind_series ]] and daisyUI [[ daisyui_series ]], compiled into `[[ css_output ]]` by the `labb` CLI. A compiled stylesheet ships with the project.
+- **Data:** [[ database_display ]] at `db.sqlite3` through the Django ORM.
+- **Python:** [[ python_version ]] with uv (`pyproject.toml`, `.python-version`).
+- **Implemented surface:** `/` (home), `/health/` (JSON liveness), and `/admin/` (Django admin). `apps.accounts` is a registered placeholder; the starter uses Django's built-in auth and default user model.
+
+## 2. Required reading order
+
+1. This file (`AGENTS.md`).
+2. [ARCHITECTURE.md](ARCHITECTURE.md) for the module map, boundaries, request lifecycle, and design rationale.
+3. [DEVELOPMENT.md](DEVELOPMENT.md) for commands, environment setup, migrations, CSS builds, and troubleshooting.
+4. The task-relevant deep references in `docs/`:
+   - [docs/PROJECT_OVERVIEW.md](docs/PROJECT_OVERVIEW.md) and [docs/SYSTEM_ARCHITECTURE.md](docs/SYSTEM_ARCHITECTURE.md) for scope and data flow.
+   - [docs/DATABASE_DESIGN.md](docs/DATABASE_DESIGN.md) before touching models or migrations.
+   - [docs/UI_GUIDELINES.md](docs/UI_GUIDELINES.md) before changing templates, components, or styles.
+   - [docs/CODING_STANDARDS.md](docs/CODING_STANDARDS.md) for style and structure conventions.
+   - [docs/SECURITY.md](docs/SECURITY.md) before handling auth, forms, settings, or secrets.
+   - [docs/TESTING.md](docs/TESTING.md) before adding or changing tests.
+   - [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) before changing settings or preparing a release.
+5. The user-maintained section at the end of each relevant document, which records project-specific decisions made after generation.
+
+## 3. Folder ownership
+
+| Path | Owns | Rules |
+| --- | --- | --- |
+| `config/settings/base.py` | Installed apps, middleware, templates, database, static files, labb settings | Shared by every environment. Keep environment-specific values out of it. |
+| `config/settings/development.py` | Local defaults, insecure fallback secret | Never use these values in production. |
+| `config/settings/production.py` | Strict production settings | Fails fast when required environment variables are missing. Do not weaken silently. |
+| `config/urls.py` | Root URL routing | Mounts `admin/` and includes `apps.core.urls` at the root. |
+| `config/asgi.py`, `config/wsgi.py` | ASGI/WSGI entry points | Default to `config.settings.development`; production overrides `DJANGO_SETTINGS_MODULE`. |
+| `apps/core/` | Starter views, URLs, and core models/migrations | Owns `/` and `/health/`. |
+| `apps/accounts/` | Placeholder for project-specific authentication | Registered but has no models, views, or URLs yet. |
+| `apps/common/` | Shared building blocks | Contains only the abstract `TimeStampedModel`. |
+| `templates/base.html` | Base HTML document, labb dependencies, blocks | All full-page templates should extend it. |
+| `templates/cotton/components/` | Project-owned Cotton components | Resolved as `<c-components.name />`. |
+| `templates/core/` | Templates for the core app | App-prefixed template names such as `core/home.html`. |
+| `static_src/input.css` | Tailwind/daisyUI/labb entry point and custom CSS | Keep the structure: `@import "tailwindcss";`, `@plugin "daisyui"`, `@import "../.labb/labb.css";`, then custom styles. |
+| `labb.yaml`, `package.json` | labb configuration and Node build dependencies | Change only when you intend to alter the CSS build. |
+| `static/css/output.css` | Compiled stylesheet | **Generated.** Never hand-edit; rebuild with `uv run labb build` and commit the result. |
+| `static/js/`, `static/images/` | Project static assets | No JavaScript or images are used by the starter. |
+| `tests/` | Automated tests | [% if tests_enabled %]Mirror the application areas you touch; keep tests deterministic.[% else %]Not generated in this project (tests were disabled at generation); see `docs/TESTING.md`.[% endif %] |
+| `docs/`, root Markdown | Architecture and process documentation | Generated docs have managed and user-maintained blocks; put project-specific notes in user blocks. |
+| `.lazy-lanzy.json` | Generator manifest | Commit it; do not edit it by hand. |
+| `.venv/`, `node_modules/`, `.labb/`, `db.sqlite3`, `.env` | Local/generated state | Ignored by Git. Never commit or hand-edit. |
+
+## 4. Current implementation facts
+
+- **Apps:** `django.contrib.admin`, `django.contrib.auth`, `django.contrib.contenttypes`, `django.contrib.sessions`, `django.contrib.messages`, `django.contrib.staticfiles`, `django_cotton`, `labb`, `apps.core`, `apps.accounts`, `apps.common`.
+- **Middleware:** Django's security, session, common, CSRF, authentication, messages, and clickjacking middleware, plus `labb.middleware.ReactivityMiddleware` at the end of the list.
+- **Templates:** `APP_DIRS` is `False`; an explicit cached loader chain starts with `django_cotton.cotton_loader.Loader`, and `django_cotton.templatetags.cotton` is a builtin. Context processors are `request`, `auth`, and `messages`.
+- **URLs:** `admin/` → Django admin; `""` → `apps.core.urls` (`""` home, `"health/"` health). View names are `core:home` and `core:health`.
+- **UI:** `templates/base.html` loads `lb_tags`, applies `{% labb_theme %}` to `<html>`, renders `<c-lb.m.dependencies />` in `<head>`, and includes `<c-components.site_header />` and `<c-components.site_footer />`. `templates/core/home.html` extends `base.html` and uses the real labb components listed in `docs/UI_GUIDELINES.md`.
+- **Models:** only the abstract `TimeStampedModel` in `apps/common/models.py`; no concrete models and no app migrations exist yet. Django's own tables are created by `migrate`.
+- **Auth:** Django's built-in auth and admin only. There are no signup, login, logout, or password-reset pages outside the admin, and no custom user model.
+- **Not included:** REST/GraphQL APIs, DRF, HTMX, JavaScript frameworks, background task queues, caching layers, email configuration, Docker, CI pipelines, or a production web server dependency.
+
+## 5. Coding rules
+
+- **Stay server-rendered.** Extend Django Templates; do not introduce React, Vue, Next.js, or a separate frontend build. HTMX is not installed; ask before adding any new interactivity mechanism and never stack overlapping mechanisms on the same element.
+- **Python style:** use `from __future__ import annotations`, type hints on new or changed functions, lines up to 100 characters[% if tests_enabled %], and Ruff rules configured in `pyproject.toml` (`E`, `F`, `I`, `UP`, `B`, `DJ`)[% endif %]. Keep imports ordered and avoid wildcard imports.
+- **Django structure:** put HTTP handling in `views.py`, routes in `urls.py`, models in `models.py`, and reusable business logic in small service functions or modules when a view grows beyond orchestration. Keep templates free of business logic. Set `app_name` and use namespaced URL names. Use `reverse()`/`{% url %}` instead of hard-coded paths.
+- **Models and migrations:** inherit shared timestamp fields from `TimeStampedModel` when appropriate, set deliberate field constraints, and generate migrations with `makemigrations`; never edit applied migrations or the database by hand.
+- **Templates and UI:** use components that are verified to exist in labb or this project. Component names and props are case-sensitive (`btnStyle`, `alertStyle`, `c-lb.stat.group`). Follow `docs/UI_GUIDELINES.md` for accessibility, responsiveness, and theming. Rebuild CSS after adding or changing classes.
+- **Settings and security:** read secrets and deployment-specific values from environment variables. Development may use the documented insecure fallback; production must not. Do not disable CSRF, escaping, or security middleware. Escape output by default and mark only trusted content as safe.
+- **Dependencies:** prefer the standard library and existing dependencies. Do not add a package without a concrete need, and document architecture- or workflow-affecting additions.
+- **Documentation:** when behavior, routes, models, settings, or tooling change, update the relevant docs. Put project-specific changes in user-maintained blocks; generated managed blocks only describe the scaffold.
+
+## 6. Safe-change workflow
+
+Follow these steps for every non-trivial change unless the user explicitly asks for a different process:
+
+1. Read `AGENTS.md` and the relevant architecture/documentation files, including the user-maintained notes.
+2. Inspect the existing implementation before editing; verify assumptions against the code.
+3. Identify the affected files and preserve working behavior and public interfaces unless the task requires changing them.
+4. Implement the smallest coherent change.
+5. Run the relevant checks and tests, plus the CSS rebuild when template classes or components changed.
+6. Update documentation if actual behavior, architecture, data, or commands changed.
+7. Report what changed, what was tested (with results), and what remains unresolved or risky.
+
+## 7. Commands
+
+```bash
+# Environment and Django
+uv sync
+uv run python manage.py check
+uv run python manage.py migrate
+uv run python manage.py runserver
+uv run python manage.py makemigrations <app_label>
+uv run python manage.py createsuperuser
+[% if tests_enabled %]# Tests and lint
+uv run pytest
+uv run pytest tests/test_home.py
+uv run ruff check .
+[% else %]# Tests and lint were disabled at generation; at minimum run:
+uv run python manage.py check
+[% endif %]# Styles (Node.js 20+)
+npm install
+uv run labb build
+uv run labb dev
+
+# Validation and doc refresh when Lazy-Lanzy is installed
+lazy-lanzy check
+lazy-lanzy docs
+```
+
+## 8. Prohibitions and guardrails
+
+- **No destructive actions without explicit authorization for that specific action:** deleting files or directories (`rm -rf`, `Remove-Item -Recurse`, `del /s`), `git reset --hard`, `git clean -fdx`, force-pushing, rewriting history, dropping or flushing database tables, running `migrate <app> zero`, deleting `db.sqlite3`, or overwriting `.env` files.
+- **Never overwrite user-maintained documentation blocks** or the content between the `lazy-lanzy:user:begin` and `lazy-lanzy:user:end` markers. Do not hand-edit managed blocks; refresh them with `lazy-lanzy docs` when possible.
+- **Never hand-edit generated assets:** `static/css/output.css`, `.labb/`, or `.lazy-lanzy.json`.
+- **Never commit or print secrets.** `.env` is ignored; `.env.example` holds placeholders only. Do not weaken `config/settings/production.py` or embed production credentials in code or tests.
+- **Do not invent APIs or components.** Verify that a labb component, prop, Django setting, or view exists before using it. Misspelled labb components or icon props can render nothing without error.
+- **Do not claim success without evidence.** Report only commands you actually ran and their real outcomes.
+- **Do not expand scope silently.** APIs, auth flows, new frontend frameworks, or schema redesigns need an explicit request or confirmation.
+
+## 9. Reporting format
+
+End every task with:
+
+- **Changed:** files and a short description of each change.
+- **Verified:** commands run and their results.
+- **Not verified / remaining:** anything not run, known limitations, and recommended next steps.
+
+---

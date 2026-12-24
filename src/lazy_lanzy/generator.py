@@ -1,0 +1,597 @@
+"""Safe, staging-based project generation."""
+
+from __future__ import annotations
+
+import os
+import shutil
+import subprocess
+import tempfile
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from importlib.resources import files as resource_files
+from importlib.resources.abc import Traversable
+from pathlib import Path, PurePosixPath
+
+from jinja2 import Environment, PackageLoader, StrictUndefined, TemplateError
+
+from lazy_lanzy import config
+from lazy_lanzy.docs_generator import (
+    ALL_DOC_PATHS,
+    DOC_SPECS_BY_PATH,
+    documentation_files_for,
+    new_document_text,
+)
+from lazy_lanzy.errors import CollisionError, GenerationError
+from lazy_lanzy.inspection import (
+    build_manifest,
+    dump_manifest,
+    inspect_project,
+    load_manifest,
+)
+from lazy_lanzy.registry import TemplateSpec, registry
+
+TEMPLATE_PACKAGE = "lazy_lanzy"
+TEMPLATE_ROOT = "django_labb"
+RAW_COPY_TOP_LEVEL_DIRS = frozenset({"static"})
+# Template-only dotfile names are stored with a leading underscore and mapped
+# back on output. This keeps them out of the repository's ignore rules so
+# hatchling always packages them in wheels and sdists.
+FILENAME_OVERRIDES = {"_gitignore": ".gitignore", "_python-version": ".python-version"}
+# Existing documentation files are never overwritten by ``init --force``:
+# they can contain user-maintained blocks that ``lazy-lanzy docs`` preserves.
+DOCUMENTATION_PATHS = frozenset(ALL_DOC_PATHS)
+
+
+def _template_base() -> Traversable:
+    return resource_files(TEMPLATE_PACKAGE).joinpath("templates", TEMPLATE_ROOT)
+
+
+def _walk_resource_files(base: Traversable, prefix: PurePosixPath) -> list[PurePosixPath]:
+    entries: list[PurePosixPath] = []
+    for child in sorted(base.iterdir(), key=lambda item: item.name):
+        rel = prefix / child.name
+        if child.is_dir():
+            entries.extend(_walk_resource_files(child, rel))
+        elif child.is_file():
+            entries.append(rel)
+    return entries
+
+
+def _output_rel(template_rel: PurePosixPath) -> str:
+    parts = list(template_rel.parts)
+    if parts[-1] in FILENAME_OVERRIDES:
+        parts[-1] = FILENAME_OVERRIDES[parts[-1]]
+    return PurePosixPath(*parts).as_posix()
+
+
+def _included_template_files(tests_enabled: bool) -> list[PurePosixPath]:
+    base = _template_base()
+    try:
+        exists = base.is_dir()
+        files = _walk_resource_files(base, PurePosixPath()) if exists else []
+    except OSError as exc:
+        raise GenerationError(
+            f"Could not read the packaged template '{TEMPLATE_ROOT}': {exc}",
+            hint="The Lazy-Lanzy installation may be incomplete; reinstall the package.",
+        ) from exc
+    if not exists or not files:
+        raise GenerationError(
+            f"The packaged template '{TEMPLATE_ROOT}' is missing or empty.",
+            hint="The Lazy-Lanzy installation may be incomplete; reinstall the package.",
+        )
+    if not tests_enabled:
+        files = [rel for rel in files if rel.parts[0] != "tests"]
+    return files
+
+
+def expected_scaffold_files(tests_enabled: bool) -> list[str]:
+    """Return the scaffold file paths (POSIX, relative) for the options."""
+    return sorted(_output_rel(rel) for rel in _included_template_files(tests_enabled))
+
+
+def _is_raw_copy(template_rel: PurePosixPath) -> bool:
+    return bool(template_rel.parts) and template_rel.parts[0] in RAW_COPY_TOP_LEVEL_DIRS
+
+
+def _build_scaffold_environment() -> Environment:
+    return Environment(
+        loader=PackageLoader(TEMPLATE_PACKAGE, "templates"),
+        undefined=StrictUndefined,
+        keep_trailing_newline=True,
+        autoescape=False,
+        variable_start_string="[[",
+        variable_end_string="]]",
+        block_start_string="[%",
+        block_end_string="%]",
+        comment_start_string="[#",
+        comment_end_string="#]",
+    )
+
+
+def scaffold_context(options: config.InitOptions, spec: TemplateSpec) -> dict[str, object]:
+    """Variables available to every scaffold and documentation template."""
+    database_display = "SQLite" if options.database == "sqlite" else options.database
+    return {
+        "project_name": options.project.slug,
+        "project_title": options.project.title,
+        "python_module": options.project.python_module,
+        "template_id": spec.id,
+        "template_title": spec.title,
+        "template_version": spec.version,
+        "python_version": options.python_version,
+        "python_requires": config.python_requires_spec(options.python_version),
+        "python_tag": config.python_tag(options.python_version),
+        "python_short": config.python_short(options.python_version),
+        "database": options.database,
+        "database_display": database_display,
+        "ai_docs": options.ai_docs,
+        "tests_enabled": options.tests_enabled,
+        "generator_name": config.GENERATOR_NAME,
+        "generator_version": config.GENERATOR_VERSION,
+        "django_spec": config.DJANGO_VERSION_SPEC,
+        "django_series": config.DJANGO_SERIES,
+        "labbui_spec": config.LABBUI_VERSION_SPEC,
+        "labbui_series": config.LABBUI_SERIES,
+        "cotton_spec": config.DJANGO_COTTON_VERSION_SPEC,
+        "cotton_series": config.DJANGO_COTTON_SERIES,
+        "pytest_spec": config.PYTEST_VERSION_SPEC,
+        "pytest_django_spec": config.PYTEST_DJANGO_VERSION_SPEC,
+        "ruff_spec": config.RUFF_VERSION_SPEC,
+        "tailwind_version": config.TAILWIND_VERSION,
+        "tailwind_cli_version": config.TAILWIND_CLI_VERSION,
+        "tailwind_series": config.TAILWIND_SERIES,
+        "daisyui_version": config.DAISYUI_VERSION,
+        "daisyui_series": config.DAISYUI_SERIES,
+    }
+
+
+def _render_scaffold(staging: Path, options: config.InitOptions, spec: TemplateSpec) -> list[str]:
+    env = _build_scaffold_environment()
+    context = scaffold_context(options, spec)
+    base = _template_base()
+    rendered: list[str] = []
+    for template_rel in _included_template_files(options.tests_enabled):
+        out_rel = _output_rel(template_rel)
+        target = staging / Path(out_rel)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        resource = base.joinpath(*template_rel.parts)
+        try:
+            if _is_raw_copy(template_rel):
+                try:
+                    contents = resource.read_bytes()
+                except OSError as exc:
+                    raise GenerationError(
+                        f"Failed to read scaffold template resource '{template_rel.as_posix()}': {exc}",
+                        hint="The Lazy-Lanzy installation may be incomplete; reinstall the package.",
+                    ) from exc
+                target.write_bytes(contents)
+            else:
+                template = env.get_template(f"{TEMPLATE_ROOT}/{template_rel.as_posix()}")
+                text = template.render(**context)
+                target.write_text(text, encoding="utf-8", newline="\n")
+        except TemplateError as exc:
+            raise GenerationError(
+                f"Failed to render scaffold template '{template_rel.as_posix()}': {exc}",
+                hint="The Lazy-Lanzy installation may be incomplete; reinstall the package.",
+            ) from exc
+        except OSError as exc:
+            raise GenerationError(
+                f"Could not write generated file '{out_rel}' to the staging area: {exc}",
+                hint="Check available disk space and directory permissions, then retry.",
+            ) from exc
+        rendered.append(out_rel)
+    return sorted(rendered)
+
+
+def _write_documentation(
+    staging: Path,
+    options: config.InitOptions,
+    spec: TemplateSpec,
+    scaffold_files: list[str],
+) -> list[str]:
+    doc_files = documentation_files_for(options.ai_docs)
+    manifest = build_manifest(
+        project_name=options.project.slug,
+        project_title=options.project.title,
+        python_module=options.project.python_module,
+        template_id=spec.id,
+        template_version=spec.version,
+        python_version=options.python_version,
+        database=options.database,
+        ai_docs=options.ai_docs,
+        tests_enabled=options.tests_enabled,
+        scaffold_files=scaffold_files,
+        documentation_files=doc_files,
+    )
+    try:
+        (staging / config.MANIFEST_FILENAME).write_text(
+            dump_manifest(manifest), encoding="utf-8", newline="\n"
+        )
+    except OSError as exc:
+        raise GenerationError(
+            f"Could not write {config.MANIFEST_FILENAME} to the staging area: {exc}",
+            hint="Check available disk space and directory permissions, then retry.",
+        ) from exc
+    staged_manifest = load_manifest(staging)
+    facts = inspect_project(staging, staged_manifest)
+    for doc_path in doc_files:
+        doc_spec = DOC_SPECS_BY_PATH[doc_path]
+        try:
+            target = staging / doc_path
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(new_document_text(doc_spec, facts), encoding="utf-8", newline="\n")
+        except (TemplateError, OSError) as exc:
+            raise GenerationError(
+                f"Failed to generate documentation file '{doc_path}': {exc}",
+                hint="The Lazy-Lanzy installation may be incomplete; reinstall the package.",
+            ) from exc
+    return doc_files
+
+
+@dataclass(frozen=True)
+class LockOutcome:
+    status: str  # "created" | "skipped" | "unavailable" | "failed"
+    message: str = ""
+
+
+@dataclass
+class GenerationResult:
+    destination: Path
+    created_files: list[str] = field(default_factory=list)
+    overwritten_files: list[str] = field(default_factory=list)
+    unchanged_files: list[str] = field(default_factory=list)
+    preserved_existing_files: bool = False
+    preserved_doc_files: list[str] = field(default_factory=list)
+    lock: LockOutcome = field(default_factory=lambda: LockOutcome("skipped"))
+    docs_files: list[str] = field(default_factory=list)
+    scaffold_files: list[str] = field(default_factory=list)
+
+
+def run_uv_lock(project_dir: Path, *, timeout: int = 300) -> LockOutcome:
+    """Run a real ``uv lock`` and report the outcome without raising."""
+    uv_path = shutil.which("uv")
+    if uv_path is None:
+        return LockOutcome(
+            "unavailable",
+            "uv was not found on PATH, so uv.lock was not created. Install uv and run "
+            "`uv lock` inside the project.",
+        )
+    try:
+        completed = subprocess.run(
+            [uv_path, "lock"],
+            cwd=project_dir,
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+            check=False,
+            shell=False,
+        )
+    except subprocess.TimeoutExpired:
+        return LockOutcome(
+            "failed",
+            f"`uv lock` timed out after {timeout} seconds. Run `uv lock` inside the project "
+            "once network access is available.",
+        )
+    except OSError as exc:
+        return LockOutcome(
+            "failed",
+            f"Could not run `uv lock`: {exc}. Run `uv lock` inside the project manually.",
+        )
+    lockfile = project_dir / "uv.lock"
+    if completed.returncode == 0 and lockfile.is_file():
+        return LockOutcome("created", "Resolved dependencies and wrote uv.lock with `uv lock`.")
+    detail_lines = [
+        line
+        for line in ((completed.stderr or "") + "\n" + (completed.stdout or "")).splitlines()
+        if line.strip()
+    ]
+    detail = " | ".join(detail_lines[-3:]) if detail_lines else f"exit code {completed.returncode}"
+    return LockOutcome(
+        "failed",
+        f"`uv lock` failed ({detail}). The project was still generated; run `uv lock` inside "
+        "the project after fixing the cause.",
+    )
+
+
+def _stage_relative_files(staging: Path) -> list[str]:
+    rels: list[str] = []
+    for path in staging.rglob("*"):
+        if path.is_file():
+            rels.append(path.relative_to(staging).as_posix())
+    return sorted(rels)
+
+
+def _check_destination(parent: Path, dest: Path) -> tuple[bool, list[str]]:
+    """Return (exists, entry names) for a validated destination."""
+    if dest.is_symlink():
+        raise GenerationError(
+            f"Refusing to use symbolic link as destination: {dest}",
+            hint="Choose a new project directory that is not a symbolic link.",
+        )
+    if dest.exists():
+        if not dest.is_dir():
+            raise GenerationError(
+                f"Destination exists and is not a directory: {dest}",
+                hint="Choose a different project name or --output-dir.",
+            )
+        try:
+            entries = sorted(entry.name for entry in dest.iterdir())
+        except OSError as exc:
+            raise GenerationError(
+                f"Could not inspect destination directory {dest}: {exc}",
+                hint="Check directory permissions and retry.",
+            ) from exc
+        return True, entries
+    return False, []
+
+
+def _preflight_force_commit(staging: Path, dest: Path) -> tuple[list[str], list[str], list[str]]:
+    """Check path conflicts for a force commit.
+
+    Returns ``(differing, identical, preserved_docs)`` relative file paths.
+    Existing documentation files are never replaced (they may contain
+    user-maintained Markdown); if they differ from the staged content they are
+    returned in ``preserved_docs``. Raises :class:`CollisionError` for
+    structural conflicts (file vs directory, symlinks) before any write
+    happens.
+    """
+    differing: list[str] = []
+    identical: list[str] = []
+    preserved_docs: list[str] = []
+    for rel in _stage_relative_files(staging):
+        if rel.startswith(".lazy-lanzy-backup-"):
+            continue
+        target = dest / rel
+        parts = Path(rel).parts
+        current = dest
+        for part in parts[:-1]:
+            current = current / part
+            if current.is_symlink():
+                raise CollisionError(
+                    f"Destination contains a symbolic link in the path of '{rel}': {current}",
+                    hint="Remove or rename the symbolic link, or choose a different destination.",
+                )
+            if current.exists() and not current.is_dir():
+                raise CollisionError(
+                    f"Cannot create '{rel}': '{current.relative_to(dest).as_posix()}' exists "
+                    "as a file, not a directory.",
+                    hint="Move the conflicting file or choose a different destination.",
+                )
+        if target.is_symlink():
+            raise CollisionError(
+                f"Refusing to overwrite symbolic link: {target}",
+                hint="Remove the symbolic link or choose a different destination.",
+            )
+        if target.exists():
+            if target.is_dir():
+                raise CollisionError(
+                    f"Cannot place file '{rel}': destination path exists as a directory.",
+                    hint="Move the conflicting directory or choose a different destination.",
+                )
+            staged_bytes = (staging / rel).read_bytes()
+            try:
+                existing_bytes = target.read_bytes()
+            except OSError as exc:
+                raise GenerationError(
+                    f"Could not read existing file {target}: {exc}",
+                    hint="Check file permissions and retry.",
+                ) from exc
+            if staged_bytes == existing_bytes:
+                identical.append(rel)
+            elif rel in DOCUMENTATION_PATHS:
+                # Never replace existing Markdown on --force: refresh managed
+                # blocks with `lazy-lanzy docs`, which preserves user blocks.
+                preserved_docs.append(rel)
+            else:
+                differing.append(rel)
+    return sorted(differing), sorted(identical), sorted(preserved_docs)
+
+
+def _commit_force(
+    staging: Path,
+    dest: Path,
+    differing: list[str],
+    identical: list[str],
+    staging_files: list[str],
+    preserved_docs: list[str] | None = None,
+) -> None:
+    """Write staged files into an existing destination without deleting anything."""
+    preserved = set(preserved_docs or ())
+    backup_root = staging / "__backup__"
+    backups: dict[str, Path] = {}
+    for rel in differing:
+        backup = backup_root / rel
+        try:
+            backup.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(dest / rel, backup)
+        except OSError as exc:
+            raise GenerationError(
+                f"Could not back up existing file '{rel}' before overwriting: {exc}",
+                hint="No files were changed. Check file permissions and retry.",
+            ) from exc
+        backups[rel] = backup
+
+    created_files: list[str] = []
+    replaced_files: list[str] = []
+    try:
+        for rel in staging_files:
+            if rel in identical or rel in preserved:
+                continue
+            source = staging / rel
+            target = dest / rel
+            existed = target.exists()
+            target.parent.mkdir(parents=True, exist_ok=True)
+            fd, temp_name = tempfile.mkstemp(
+                prefix=f".{target.name}.", suffix=".tmp", dir=target.parent
+            )
+            temp_path = Path(temp_name)
+            try:
+                with os.fdopen(fd, "wb") as handle:
+                    handle.write(source.read_bytes())
+                os.replace(temp_path, target)
+            except BaseException:
+                temp_path.unlink(missing_ok=True)
+                raise
+            if existed:
+                replaced_files.append(rel)
+            else:
+                created_files.append(rel)
+    except BaseException as exc:
+        # Roll back what this commit changed; extra files were never touched.
+        for rel in replaced_files:
+            backup = backups.get(rel)
+            if backup is not None:
+                try:
+                    target = dest / rel
+                    shutil.copy2(backup, target)
+                except OSError:
+                    pass
+        for rel in created_files:
+            try:
+                (dest / rel).unlink(missing_ok=True)
+            except OSError:
+                pass
+        if isinstance(exc, OSError):
+            raise GenerationError(
+                f"Failed while writing generated files to {dest}: {exc}",
+                hint="No new files were left behind; fix the permission or disk issue and retry.",
+            ) from exc
+        raise
+
+
+def generate_project(
+    options: config.InitOptions,
+    *,
+    confirm_overwrite: Callable[[list[str]], bool] | None = None,
+) -> GenerationResult:
+    """Render the project into a staging directory, then commit it safely."""
+    spec = registry.get(options.template_id)
+    if options.python_version not in spec.python_versions:
+        raise GenerationError(
+            f"Template {spec.id} does not support Python {options.python_version}.",
+            hint=f"Supported versions: {', '.join(spec.python_versions)}.",
+        )
+    if options.database not in spec.databases:
+        raise GenerationError(
+            f"Template {spec.id} does not support database {options.database!r}.",
+            hint=f"Supported databases: {', '.join(spec.databases)}.",
+        )
+
+    output_dir = Path(options.output_dir)
+    if output_dir.exists() and not output_dir.is_dir():
+        raise GenerationError(
+            f"Output directory is not a directory: {output_dir}",
+            hint="Pass --output-dir with a directory path.",
+        )
+    try:
+        output_dir.mkdir(parents=True, exist_ok=True)
+        parent = output_dir.resolve()
+    except OSError as exc:
+        raise GenerationError(
+            f"Could not create output directory {output_dir}: {exc}",
+            hint="Check the path and your write permissions, then retry.",
+        ) from exc
+
+    dest = parent / options.project.slug
+    if dest.parent != parent:  # defensive: validated names never contain separators
+        raise GenerationError(
+            "Refusing to write outside the selected output directory.",
+            hint="Use letters, digits, '-' or '_' in the project name.",
+        )
+
+    dest_exists, dest_entries = _check_destination(parent, dest)
+    if dest_exists and dest_entries and not options.force:
+        preview = ", ".join(dest_entries[:5])
+        more = f" (+{len(dest_entries) - 5} more)" if len(dest_entries) > 5 else ""
+        raise CollisionError(
+            f"Destination already exists and is not empty: {dest}",
+            hint=(
+                "Nothing was changed. Choose a different project name or --output-dir. "
+                "To overwrite only the generated files that differ (extra files, existing "
+                "Markdown documentation, and .env are preserved, nothing is deleted), "
+                f"re-run with --force. Existing entries: {preview}{more}."
+            ),
+        )
+
+    staging: Path | None = None
+    try:
+        try:
+            staging = Path(tempfile.mkdtemp(prefix=".lazy-lanzy-stage-", dir=parent))
+        except OSError as exc:
+            raise GenerationError(
+                f"Could not create a staging directory in {parent}: {exc}",
+                hint="Check write permission and free disk space for the output directory, then retry.",
+            ) from exc
+        scaffold_files = _render_scaffold(staging, options, spec)
+
+        # Lock before writing docs so the generated Markdown reflects the real
+        # presence (or absence) of uv.lock.
+        lock_outcome = LockOutcome("skipped")
+        if options.lock:
+            lock_outcome = run_uv_lock(staging)
+
+        doc_files = _write_documentation(staging, options, spec, scaffold_files)
+
+        result = GenerationResult(
+            destination=dest,
+            lock=lock_outcome,
+            docs_files=doc_files,
+            scaffold_files=scaffold_files,
+        )
+
+        if not dest_exists:
+            try:
+                os.replace(staging, dest)
+            except OSError as exc:
+                raise GenerationError(
+                    f"Could not move generated project into place at {dest}: {exc}",
+                    hint="Check that the destination is writable and no other process is using it.",
+                ) from exc
+            staging = None  # moved; nothing to clean up
+            result.created_files = sorted(_stage_relative_files(dest))
+            return result
+
+        if not dest_entries:
+            try:
+                dest.rmdir()
+            except OSError as exc:
+                raise GenerationError(
+                    f"Could not prepare empty destination {dest}: {exc}",
+                    hint="The destination changed while generating; retry with a fresh directory.",
+                ) from exc
+            try:
+                os.replace(staging, dest)
+            except OSError as exc:
+                try:
+                    dest.mkdir(exist_ok=True)
+                except OSError:
+                    pass
+                raise GenerationError(
+                    f"Could not move generated project into empty destination {dest}: {exc}",
+                    hint="Check that the destination is writable and no other process is using it.",
+                ) from exc
+            staging = None
+            result.created_files = sorted(_stage_relative_files(dest))
+            return result
+
+        # Destination is a non-empty directory and --force was requested.
+        differing, identical, preserved_docs = _preflight_force_commit(staging, dest)
+        if differing and confirm_overwrite is not None and not confirm_overwrite(differing):
+            raise GenerationError(
+                "Aborted: no files were changed.",
+                hint="Re-run with --force and answer yes, or choose a different destination.",
+            )
+        staging_files = [
+            rel for rel in _stage_relative_files(staging) if not rel.startswith("__backup__/")
+        ]
+        _commit_force(staging, dest, differing, identical, staging_files, preserved_docs)
+        created = sorted(set(staging_files) - set(differing) - set(identical) - set(preserved_docs))
+        result.created_files = created
+        result.overwritten_files = differing
+        result.unchanged_files = identical
+        result.preserved_doc_files = preserved_docs
+        result.preserved_existing_files = True
+        return result
+    finally:
+        if staging is not None and staging.exists():
+            shutil.rmtree(staging, ignore_errors=True)

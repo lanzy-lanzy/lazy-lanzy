@@ -1,0 +1,62 @@
+# Contributing
+
+Contributions are welcome. This guide covers local development, checks, and review expectations for **[[ project_title ]]**.
+
+## Before you start
+
+- Read [AGENTS.md](AGENTS.md) for shared engineering rules, [ARCHITECTURE.md](ARCHITECTURE.md) for module ownership, and [DEVELOPMENT.md](DEVELOPMENT.md) for setup.
+- For anything beyond a small fix, describe the problem and proposed approach first (in an issue or discussion where the project is hosted).
+- Follow [docs/CODING_STANDARDS.md](docs/CODING_STANDARDS.md), [docs/UI_GUIDELINES.md](docs/UI_GUIDELINES.md), and [docs/SECURITY.md](docs/SECURITY.md).
+
+## Local setup
+
+```bash
+uv sync
+uv run python manage.py migrate
+[% if tests_enabled %]uv run pytest
+uv run ruff check .
+[% else %]uv run python manage.py check
+[% endif %]```
+
+To work on styles, run `npm install` and then `uv run labb build` (or `uv run labb dev` while iterating). Node.js 20+ is only required for CSS work.
+
+## Making changes
+
+1. Inspect existing code and documentation before editing; preserve behavior that is not part of your change.
+2. Keep changes focused and consistent with the surrounding style.
+3. Add or update tests when behavior changes.[% if not tests_enabled %] Tests are not configured in this generated project; see [docs/TESTING.md](docs/TESTING.md) before adding a suite.[% endif %]
+4. If markup or styles change, rebuild `[[ css_output ]]` and include the rebuilt file in the same change.
+5. If models change, commit the generated migration alongside the model change; never edit applied migrations.
+6. Update documentation when actual behavior, architecture, commands, or data change. Put project-specific notes in the user-maintained block of the relevant document and leave generated managed blocks to `lazy-lanzy docs`.
+7. Do not commit `.env`, `db.sqlite3`, `.venv/`, `node_modules/`, `.labb/`, caches, or collected static files.
+
+## Checks before requesting review
+
+[% if tests_enabled %]- [ ] `uv run pytest` passes.
+- [ ] `uv run ruff check .` passes.
+[% else %]- [ ] `uv run python manage.py check` passes.
+[% endif %]- [ ] `uv run python manage.py check --deploy --settings=config.settings.production` passes with the production environment variables configured (never commit real values).
+- [ ] `uv run python manage.py makemigrations --check --dry-run` reports no missing migrations.
+- [ ] `uv run labb build` was run if templates, components, `labb.yaml`, or `static_src/input.css` changed, and the rebuilt `[[ css_output ]]` is included.
+- [ ] New pages, forms, or models have appropriate tests and documentation updates.[% if not tests_enabled %] (Add tests first if the project has adopted a test suite.)[% endif %]
+- [ ] No secrets, credentials, or personal data are present in the diff.
+
+## Review conventions
+
+- **Scope:** changes should solve the stated problem without unrelated refactoring, dependency additions, or framework swaps.
+- **Readability:** prefer clear names, small focused functions, explicit imports, and type hints on new Python code.
+- **Templates and UI:** use verified labb components and project Cotton components; keep accessibility attributes and semantic landmarks; avoid inline styles and custom CSS when a Tailwind utility or daisyUI component class fits.
+- **Security:** validate input at boundaries, keep CSRF and escaping enabled, and read secrets from the environment. Do not weaken production settings to make a check pass.
+- **Migrations:** review generated migrations before committing; include data migrations when existing rows need transformation.
+- **Documentation:** user-facing changes need accurate docs. Do not edit generated managed blocks by hand.
+- **Reporting:** describe what changed, how it was verified, and any follow-up work or limitations.
+
+## Reporting security issues
+
+Do not open a public issue for vulnerabilities or leaked secrets. Report them privately to the project maintainers through the channel they publish for security reports. If a secret was committed, rotate it immediately; removing it from the latest commit is not enough.
+
+## Generated starter notes
+
+This repository was generated from the Lazy-Lanzy `[[ template_id ]]` template (v[[ template_version ]]) with Lazy-Lanzy [[ generator_version ]]; `.lazy-lanzy.json` records the options. No CI pipeline, issue templates, or code of conduct are bundled with the scaffold. Add whatever contribution infrastructure the hosting project needs in its own repository.
+
+---

@@ -1,0 +1,90 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "lazy-lanzy"
+dynamic = ["version"]
+description = "AI-first project foundation generator: runnable Django + labb starter projects with documentation coding agents can trust."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Lazy-Lanzy contributors" }]
+keywords = [
+    "ai",
+    "coding-agents",
+    "django",
+    "django-cotton",
+    "labb",
+    "project-generator",
+    "scaffold",
+    "tailwindcss",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Software Development :: Build Tools",
+    "Topic :: Software Development :: Code Generators",
+    "Typing :: Typed",
+]
+dependencies = [
+    "jinja2>=3.1,<4.0",
+    "pyyaml>=6.0,<7.0",
+    "rich>=14.0,<16.0",
+    "typer>=0.19,<1.0",
+]
+
+[project.scripts]
+lazy-lanzy = "lazy_lanzy.cli:app"
+
+[dependency-groups]
+dev = [
+    "build>=1.2",
+    "pytest>=8.3",
+    "ruff>=0.11",
+]
+
+[tool.hatch.version]
+path = "src/lazy_lanzy/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/lazy_lanzy"]
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "/src",
+    "/tests",
+    "/README.md",
+    "/CHANGELOG.md",
+    "/LICENSE",
+    "/PUBLISHING.md",
+    "/pyproject.toml",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+markers = [
+    "integration: tests that install and run a generated project (set LAZY_LANZY_INTEGRATION=1)",
+    "packaging: tests that build and inspect distributions (set LAZY_LANZY_PACKAGING=1)",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+extend-exclude = ["src/lazy_lanzy/templates", "src/lazy_lanzy/documentation"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+# Long string literals (diagnostics, prompts, hints) are kept readable on one
+# line; code formatting is handled by `ruff format`.
+ignore = ["E501"]

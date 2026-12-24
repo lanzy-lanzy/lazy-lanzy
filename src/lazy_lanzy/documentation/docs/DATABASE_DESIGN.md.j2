@@ -1,0 +1,142 @@
+# Database Design
+
+This document reflects the database configuration and models that actually exist. It deliberately does not claim tables or relationships that are not implemented.
+
+## 1. Database configuration
+
+- **Engine:** `django.db.backends.sqlite3` (SQLite), configured in `config/settings/base.py`.
+- **File:** `db.sqlite3` in the project root (`BASE_DIR / "db.sqlite3"`).
+- **Credentials:** none; SQLite is file-based. The database file is not created until `migrate` runs and is ignored by Git.
+- **Default field type:** `BigAutoField` (`DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"`).
+- **Time zone:** `USE_TZ = True`; `TIME_ZONE` comes from `DJANGO_TIME_ZONE` and defaults to `UTC`.
+- **Scope:** v0.1.0 supports SQLite only. No PostgreSQL, MySQL, or other backend configuration exists.
+
+## 2. Project apps and models
+
+[% if apps %]
+| App label | Module | Models file | Migrations directory |
+| --- | --- | --- | --- |
+[% for app in apps %]| `[[ app.label ]]` | `[[ app.module ]]` | [[ "`models.py`" if app.has_models else "not present" ]] | [[ "present" if app.has_migrations else "missing" ]] |
+[% endfor %]
+[% else %]
+No project apps were detected under `apps/` when this block was generated.
+[% endif %]
+
+The table above is generated from `apps/*/apps.py` and the presence of `models.py`. Models are detected by parsing `models.py` with Python's `ast` module without importing the project.
+
+### Concrete models
+
+[% if concrete_models %]
+| Model | App | Location |
+| --- | --- | --- |
+[% for model in concrete_models %]| `[[ model.name ]]` | `[[ model.app ]]` | `[[ model.file ]]:[[ model.line ]]` |
+[% endfor %]
+Concrete models listed here are candidates for Django-managed tables once migrations are created and applied. Field types, constraints, and relationships are not statically inferred; see the user-maintained notes and the model source for details.
+[% else %]
+**No concrete project models are defined in the generated scaffold.** No project tables are created by `migrate` until you add models and migrations.
+[% endif %]
+
+### Abstract models
+
+[% if abstract_models %]
+| Model | App | Location | Purpose |
+| --- | --- | --- | --- |
+[% for model in abstract_models %]| `[[ model.name ]]` | `[[ model.app ]]` | `[[ model.file ]]:[[ model.line ]]` | Abstract base (no table of its own) |
+[% endfor %]
+`apps/common.models.TimeStampedModel` is the scaffold's shared abstract base:
+
+- `created_at` — `DateTimeField(auto_now_add=True)`; set when the row is first saved.
+- `updated_at` — `DateTimeField(auto_now=True)`; updated on every save.
+- `Meta.abstract = True` — creates no table and no migrations for `apps.common`.
+
+Inherit from it in concrete models when those timestamps fit the domain:
+
+```python
+from django.db import models
+
+from apps.common.models import TimeStampedModel
+
+
+class ExampleRecord(TimeStampedModel):
+    name = models.CharField(max_length=100)
+```
+
+The snippet is an illustration only; `ExampleRecord` does not exist and would require a migration before use.
+[% else %]
+No abstract project models were detected when this block was generated.
+[% endif %]
+
+### Detected migration files
+
+[% if migration_files %]
+[% for migration in migration_files %]- `[[ migration ]]`
+[% endfor %]
+[% else %]
+No project migration files exist yet. Each project app has an empty `migrations/` package with only `__init__.py`; Django's own migrations still create the framework tables listed below.
+[% endif %]
+
+## 3. Framework-managed tables
+
+After `uv run python manage.py migrate`, Django's built-in apps create and manage these tables (names shown as Django generates them for the default configuration):
+
+| Table | Created by | Purpose |
+| --- | --- | --- |
+| `auth_user` | `django.contrib.auth` | Default user accounts and password hashes. |
+| `auth_group`, `auth_permission`, `auth_group_permissions`, `auth_user_groups`, `auth_user_user_permissions` | `django.contrib.auth` | Permissions and group membership. |
+| `django_content_type` | `django.contrib.contenttypes` | Model type registry used by permissions and admin. |
+| `django_admin_log` | `django.contrib.admin` | Admin action history. |
+| `django_session` | `django.contrib.sessions` | Database-backed sessions (used by admin). |
+| `django_migrations` | Django migration framework | Applied migration history. |
+
+These tables belong to Django and its apps. Do not edit them directly; manage changes through migrations or the ORM. The starter defines no project-level foreign keys, unique constraints, or indexes beyond what Django creates for these built-in tables.
+
+## 4. Relationships
+
+- **Project models:** none defined; therefore no project relationships exist.
+- **Framework tables:** Django's built-in permission, group, admin-log, and content-type relations are managed by Django. Project code should treat them through the ORM and documented APIs rather than raw SQL.
+- **Future relationships:** when you add `ForeignKey`, `OneToOneField`, or `ManyToOneField` fields, set an explicit `on_delete` behavior, consider indexes for common query paths, and document the relationship and its deletion semantics in the user-maintained notes below.
+
+## 5. Migrations workflow
+
+```bash
+uv run python manage.py makemigrations <app_label>
+uv run python manage.py migrate
+uv run python manage.py showmigrations
+uv run python manage.py makemigrations --check --dry-run
+```
+
+- Commit model changes together with their generated migrations.
+- Never edit a migration that has already been applied to a shared database; create a new migration instead.
+- `apps.common` has no concrete models, so `makemigrations common` only needs to run after adding some.
+- `migrate <app> zero` and `flush` are destructive. Use them only in disposable local databases and only with explicit authorization.
+- Before deploying schema changes, back up the SQLite file (see [DEPLOYMENT.md](DEPLOYMENT.md)).
+
+## 6. Conventions for future models
+
+These are conventions for code you add; they are not yet present in the project.
+
+- Prefer one app per cohesive domain. Put models in `apps/<app>/models.py` (or a `models/` package if the app grows).
+- Inherit `TimeStampedModel` when `created_at`/`updated_at` are useful; do not inherit it blindly for through tables or append-only logs where `updated_at` is misleading.
+- Give fields explicit `max_length`, `default`, `choices`, and `help_text` where they improve clarity and validation. Use `TextChoices` for enumerations.
+- Add `Meta.constraints` and `Meta.indexes` for invariants and query patterns you actually need.
+- Implement `__str__` for models shown in admin or logs.
+- Keep business rules that span multiple records in service functions and call them from views or management commands. Keep models focused on fields, relationships, queries, and single-record invariants.
+- Add tests for model validation, constraints, and any service logic.
+
+## 7. Future models (proposals only)
+
+The generated scaffold proposes **no domain models**. Any model you plan must be designed, reviewed, implemented, and migrated before it can be treated as part of the system. Record planned models in the user-maintained notes below, clearly marked as proposals (for example with a "Status: proposed" label), and remove the proposal marker once migrations exist and tests cover the behavior.
+
+Common candidates that are **not** implemented and would need deliberate design include: a custom user model in `apps.accounts` (decide before first production data), domain entities for your product, audit/event tables, and background-job result tables if workers are added. None of these exist in the scaffold.
+
+## 8. SQLite cautions
+
+- Use SQLite on a local disk only. Network file systems and multiple application instances writing concurrently can corrupt data or cause `database is locked` errors.
+- SQLite allows one writer at a time; keep write transactions short and avoid long-running interactive transactions in views.
+- Back up with SQLite's backup API or file copy while the app is stopped, and verify the backup by restoring it. Backups contain password hashes and sessions; protect them like the database itself.
+- Schema changes that rebuild tables can take time on large SQLite databases. Plan migrations for a maintenance window and back up first.
+- For multi-instance or high-write production workloads, moving to a client-server database is a future architectural change; it is not configured or supported by this scaffold.
+
+## Project-specific database notes
+
+Record schema decisions, proposed models, relationships, data-retention rules, and migration notes added after generation below.

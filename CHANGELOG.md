@@ -1,0 +1,30 @@
+# Changelog
+
+All notable changes to Lazy-Lanzy are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses semantic versioning within the `0.x` line.
+
+## [0.1.0] - Unreleased
+
+Initial source release candidate. Not yet published to PyPI or TestPyPI.
+
+### Added
+
+- **CLI (`lazy-lanzy` / `python -m lazy_lanzy`)** built with Typer and Rich with `init`, `check`, `docs`, and `templates` commands plus `--version` and per-command `--help`.
+- **`init`** with interactive prompts and noninteractive flags/prompts for project name, output directory, template, Python version (`3.11`–`3.14`), database (`sqlite`), AI documentation toggle, and tests/lint toggle; `--yes`, `--force`, and `--lock`.
+- **Template registry** with explicit template IDs, versions, required variables, supported runtimes/databases, and post-generation steps. `django-labb` is available; `django-basic`, `django-enterprise`, `django-htmx`, `fastapi`, `python-cli`, and `python-library` are registered only as planned roadmap presets with helpful errors and a clear `templates` listing.
+- **Runnable `django-labb` scaffold**: Django 5.2 LTS + Django Templates, labb 0.5 components via django-cotton 2.10, Tailwind CSS 4.3 + daisyUI 5.7 through `labb.yaml`/`package.json`/`static_src/input.css`, a real prebuilt `static/css/output.css`, SQLite, three registered apps (`core`, `accounts`, `common`), split settings with production hardening guards, a working home page using real labb components, a JSON `/health/` endpoint, Django admin registration, `.env.example`, `.gitignore`, `.python-version`, `pyproject.toml`, `manage.py`, and `.lazy-lanzy.json`.
+- **Generated tests and lint** (optional): pytest + pytest-django tests for the home page, health endpoint, installed apps/middleware, abstract timestamp model, and production settings guards; Ruff configuration with `E`, `F`, `I`, `UP`, `B`, `DJ` rules.
+- **Generated AI-facing documentation** (optional): `AGENTS.md` (main cross-agent instruction file with a seven-step workflow), `GEMINI.md` and `CLAUDE.md` pointers, `README.md`, `ARCHITECTURE.md`, `DEVELOPMENT.md`, `CONTRIBUTING.md`, and eight references under `docs/` (project overview, system architecture, database design, coding standards, UI guidelines, security, testing, deployment), rendered from the manifest and read-only inspection with managed and user-maintained marker blocks.
+- **Safe generation**: staging directory with commit only on success, atomic replacement of empty destinations, pre-write collision detection and non-empty destination refusal without `--force`, `--force` replacement limited to differing generated code/config files with backups, rollback on failure/interruption, preservation of existing Markdown documentation (so user blocks are never clobbered by `init --force`), and preservation of unrelated files, `.env`, and user content.
+- **Real `uv.lock` support**: `--lock` runs an actual `uv lock` in staging before docs are rendered and reports success, missing `uv`, failure, or timeout with next steps; lockfiles are never fabricated.
+- **`check`**: read-only, idempotent validation with structured results, `--strict`, `--json`, actionable hints, and exit codes.
+- **`docs`**: deterministic managed-block planning/applying with `--dry-run` and `--diff`, creation of missing guides, safe skipping of unmanaged files, conflict reporting without overwriting conflicting files, and manifest synchronization.
+- **Packaging**: Hatchling build backend, `src/` layout, `importlib.resources`-based asset loading, packaged scaffold and documentation templates in wheel and sdist, console script entry point, MIT license, and publishing documentation for TestPyPI and PyPI Trusted Publishing.
+
+### Known limitations
+
+- SQLite is the only supported database in 0.1.0.
+- Only the `django-labb` template is implemented; roadmap presets cannot be selected.
+- Future commands such as `add authentication`, `add audit-logs`, and `docs sync` are roadmap ideas only.
+- No CI workflow is included in the repository.
+
+[0.1.0]: https://pypi.org/project/lazy-lanzy/

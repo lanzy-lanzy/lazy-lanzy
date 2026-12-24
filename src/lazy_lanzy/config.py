@@ -1,0 +1,183 @@
+"""Shared constants, option validation, and naming helpers."""
+
+from __future__ import annotations
+
+import keyword
+import re
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from lazy_lanzy import __version__
+from lazy_lanzy.errors import UsageError
+
+GENERATOR_NAME = "lazy-lanzy"
+GENERATOR_VERSION = __version__
+
+MANIFEST_FILENAME = ".lazy-lanzy.json"
+MANIFEST_SCHEMA_VERSION = 1
+
+DEFAULT_TEMPLATE = "django-labb"
+DEFAULT_PYTHON_VERSION = "3.12"
+SUPPORTED_PYTHON_VERSIONS: tuple[str, ...] = ("3.11", "3.12", "3.13", "3.14")
+DEFAULT_DATABASE = "sqlite"
+SUPPORTED_DATABASES: tuple[str, ...] = ("sqlite",)
+DEFAULT_AI_DOCS = True
+DEFAULT_TESTS = True
+
+MAX_PROJECT_NAME_LENGTH = 64
+
+# Dependency constraints written into generated pyproject.toml files and used
+# by documentation templates. Keep them in sync with the verified stack.
+DJANGO_VERSION_SPEC = ">=5.2,<5.3"
+LABBUI_VERSION_SPEC = ">=0.5.0,<0.6.0"
+DJANGO_COTTON_VERSION_SPEC = ">=2.10.0,<3.0.0"
+PYTEST_VERSION_SPEC = ">=8.3"
+PYTEST_DJANGO_VERSION_SPEC = ">=4.9"
+RUFF_VERSION_SPEC = ">=0.11"
+
+DJANGO_SERIES = "5.2 LTS"
+LABBUI_SERIES = "0.5"
+DJANGO_COTTON_SERIES = "2.x"
+TAILWIND_VERSION = "4.3.5"
+TAILWIND_SERIES = "4.3"
+TAILWIND_CLI_VERSION = "4.3.5"
+DAISYUI_VERSION = "5.7.50"
+DAISYUI_SERIES = "5.7"
+
+_PROJECT_NAME_RE = re.compile(r"^[A-Za-z][A-Za-z0-9]*(?:[-_][A-Za-z0-9]+)*$")
+_WINDOWS_RESERVED = {
+    "con",
+    "prn",
+    "aux",
+    "nul",
+    *(f"com{i}" for i in range(1, 10)),
+    *(f"lpt{i}" for i in range(1, 10)),
+}
+
+
+@dataclass(frozen=True)
+class ProjectName:
+    """Validated project name with derived display and Python forms."""
+
+    slug: str
+    title: str
+    python_module: str
+    raw: str
+
+
+@dataclass(frozen=True)
+class InitOptions:
+    """Fully resolved options for one ``init`` run."""
+
+    project: ProjectName
+    template_id: str = DEFAULT_TEMPLATE
+    python_version: str = DEFAULT_PYTHON_VERSION
+    database: str = DEFAULT_DATABASE
+    ai_docs: bool = DEFAULT_AI_DOCS
+    tests_enabled: bool = DEFAULT_TESTS
+    output_dir: Path = field(default_factory=Path)
+    force: bool = False
+    lock: bool = False
+
+
+def derive_title(slug: str) -> str:
+    """Turn ``procurement-system`` into ``Procurement System``."""
+    return " ".join(part.capitalize() for part in re.split(r"[-_]", slug) if part)
+
+
+def derive_python_module(slug: str) -> str:
+    """Turn ``procurement-system`` into ``procurement_system``."""
+    return slug.replace("-", "_")
+
+
+def validate_project_name(raw: str) -> ProjectName:
+    """Validate a user-supplied project name and derive its normalized forms.
+
+    Rules keep names safe on Windows, Linux, and macOS and valid as directory
+    names, PyPI-style distribution names, and Python identifiers.
+    """
+    if raw is None:
+        raise UsageError("A project name is required.", hint="Example: lazy-lanzy init my-project")
+
+    candidate = raw.strip()
+    if not candidate:
+        raise UsageError(
+            "The project name cannot be empty.",
+            hint="Use letters, digits, '-' or '_', starting with a letter (for example my-project).",
+        )
+    if len(candidate) > MAX_PROJECT_NAME_LENGTH:
+        raise UsageError(
+            f"The project name is too long ({len(candidate)} characters; "
+            f"maximum is {MAX_PROJECT_NAME_LENGTH}).",
+            hint="Choose a shorter name (for example my-project).",
+        )
+    if not candidate.isascii():
+        raise UsageError(
+            "The project name must contain only ASCII letters, digits, '-' and '_'.",
+            hint="Use an ASCII name such as my-project; the display title is derived automatically.",
+        )
+    if not _PROJECT_NAME_RE.match(candidate):
+        raise UsageError(
+            f"Invalid project name: {candidate!r}.",
+            hint=(
+                "Start with a letter and use only letters, digits, single '-' or '_' "
+                "separators (for example procurement-system). Path separators, spaces, "
+                "dots, and leading digits are not allowed."
+            ),
+        )
+
+    slug = candidate.lower()
+    if slug in _WINDOWS_RESERVED:
+        raise UsageError(
+            f"The project name {slug!r} is reserved on Windows and cannot be used as a directory name.",
+            hint="Choose a different name, for example my-project.",
+        )
+
+    module = derive_python_module(slug)
+    if not module.isidentifier() or keyword.iskeyword(module):
+        raise UsageError(
+            f"The project name {candidate!r} does not produce a valid Python identifier.",
+            hint="Choose a name whose lower-case form with '-' replaced by '_' is a valid identifier.",
+        )
+
+    return ProjectName(slug=slug, title=derive_title(slug), python_module=module, raw=candidate)
+
+
+def validate_python_version(value: str) -> str:
+    """Validate the requested Python version for the generated project."""
+    candidate = (value or "").strip()
+    if candidate not in SUPPORTED_PYTHON_VERSIONS:
+        supported = ", ".join(SUPPORTED_PYTHON_VERSIONS)
+        raise UsageError(
+            f"Unsupported Python version: {value!r}. Supported versions: {supported}.",
+            hint=f"Pass --python-version with one of: {supported}.",
+        )
+    return candidate
+
+
+def validate_database(value: str) -> str:
+    """Validate the database option (SQLite only in v0.1.0)."""
+    candidate = (value or "").strip().lower()
+    if candidate not in SUPPORTED_DATABASES:
+        supported = ", ".join(SUPPORTED_DATABASES)
+        raise UsageError(
+            f"Unsupported database: {value!r}. Supported databases in v0.1.0: {supported}.",
+            hint="SQLite is the only supported database in v0.1.0; omit --database or pass sqlite.",
+        )
+    return candidate
+
+
+def python_requires_spec(python_version: str) -> str:
+    """Return the ``requires-python`` specifier for a validated version."""
+    return f">={python_version}"
+
+
+def python_tag(python_version: str) -> str:
+    """Return ``py312``-style tag used by Ruff's target-version."""
+    major, minor = python_version.split(".")[:2]
+    return f"py{major}{minor}"
+
+
+def python_short(python_version: str) -> str:
+    """Return ``312``-style short version used in uv docs and classifiers."""
+    return python_version.replace(".", "")

@@ -1,0 +1,161 @@
+# Deployment
+
+This guide covers moving the generated project toward a production deployment. The scaffold does not include deployment automation, so treat this as an operational checklist rather than a description of existing infrastructure.
+
+## 1. What the scaffold provides
+
+- Hardened production settings in `config/settings/production.py`.
+- WSGI entry point `config.wsgi:application` and ASGI entry point `config.asgi:application`.
+- `collectstatic`-ready static assets (`STATIC_ROOT = staticfiles/`).
+- A liveness endpoint at `/health/`.
+- Environment documentation in `.env.example`.
+
+It does **not** include a production application server, reverse-proxy configuration, container image, CI/CD pipeline, process manager, log aggregation, or backups automation. Choose and document those for your hosting environment.
+
+## 2. Settings selection
+
+`manage.py`, `config/wsgi.py`, and `config/asgi.py` default `DJANGO_SETTINGS_MODULE` to `config.settings.development`. Production processes must set:
+
+```text
+DJANGO_SETTINGS_MODULE=config.settings.production
+```
+
+Every management command run for production must also have this variable set, for example:
+
+```bash
+DJANGO_SETTINGS_MODULE=config.settings.production uv run python manage.py check --deploy
+```
+
+On Windows PowerShell, set variables with `$env:NAME = "value"`; in containers or service managers, use their environment configuration. Never add production secrets to source files.
+
+## 3. Environment variables
+
+| Variable | Required in production | Meaning |
+| --- | --- | --- |
+| `DJANGO_SETTINGS_MODULE` | Yes | Must be `config.settings.production`. |
+| `DJANGO_SECRET_KEY` | Yes | Unique random secret of at least 50 characters. Startup fails if missing, too short, uses the `django-insecure-` prefix, or equals the `.env.example` placeholder. Generate with `uv run python -c "from django.core.management.utils import get_random_secret_key as k; print(k())"`. |
+| `DJANGO_ALLOWED_HOSTS` | Yes | Comma-separated hostnames clients use, for example `app.example.com,www.example.com`. Startup fails if empty. Do not use `*`. |
+| `DJANGO_CSRF_TRUSTED_ORIGINS` | If needed | Comma-separated origins including scheme, for example `https://app.example.com,https://www.example.com`. Required for HTTPS POSTs when the origin is not covered by defaults. |
+| `DJANGO_TIME_ZONE` | No | IANA zone name; defaults to `UTC`. |
+| `DJANGO_BEHIND_TLS_PROXY` | No | Set to `true` only when a trusted proxy terminates TLS and sets `X-Forwarded-Proto`. |
+
+Store secrets in your platform's secret manager or protected environment, not in images or Git. Rotating `DJANGO_SECRET_KEY` logs out all sessions.
+
+## 4. Pre-deployment steps
+
+Run these from the project root with production environment variables available:
+
+```bash
+uv sync --frozen
+DJANGO_SETTINGS_MODULE=config.settings.production uv run python manage.py check --deploy
+DJANGO_SETTINGS_MODULE=config.settings.production uv run python manage.py migrate --noinput
+DJANGO_SETTINGS_MODULE=config.settings.production uv run python manage.py collectstatic --noinput
+```
+
+- `uv sync --frozen` requires a committed `uv.lock`; if none exists yet[% if not uv_lock_present %] (none was generated with this project)[% endif %], run `uv lock`, commit it, and use `--frozen` afterwards.
+- `check --deploy` must pass without security warnings. It validates the hardened settings, not your infrastructure.
+- Back up the production database before running new migrations.
+- `createsuperuser` can create an admin account when needed; manage admin users deliberately.
+- Rebuild CSS in CI or before packaging if templates or `static_src/input.css` changed: `npm install && uv run labb build`, then commit or include `[[ css_output ]]` in the release artifact.
+
+## 5. Application server
+
+Use a production WSGI or ASGI server. Neither is installed by the scaffold; add one as a deployment dependency or install it in your runtime image, and document the choice.
+
+- **WSGI (synchronous):** point the server at `config.wsgi:application` with `DJANGO_SETTINGS_MODULE=config.settings.production` set in the environment. Common choices include Gunicorn, uWSGI, or Waitress; pick one compatible with your platform.
+- **ASGI:** point an ASGI server at `config.asgi:application` with the same settings module. The starter serves only synchronous views, so use ASGI only if your hosting standard requires it.
+
+Do not use `manage.py runserver` in production. Configure the server to forward the original host header and scheme (or enable `DJANGO_BEHIND_TLS_PROXY` only behind a trusted proxy that strips client-supplied `X-Forwarded-Proto`).
+
+## 6. HTTPS, proxy, and hosts
+
+- Terminate TLS at a reverse proxy, load balancer, or managed platform edge. Production settings redirect HTTP to HTTPS, mark session and CSRF cookies secure, send one-year HSTS with subdomains and preload, set `X-Content-Type-Options: nosniff`, and use `X-Frame-Options: DENY`.
+- **HSTS caution:** `includeSubDomains` and `preload` affect every subdomain. Confirm that all subdomains are HTTPS-only before deploying, and treat enabling preload as a long-lived decision. If you must adjust HSTS, make it an explicit, reviewed settings change and note it in the user-maintained security notes.
+- Set `DJANGO_ALLOWED_HOSTS` to exactly the hostnames clients use; health checks from a load balancer must send one of those hostnames.
+- Set `DJANGO_CSRF_TRUSTED_ORIGINS` to the HTTPS origins users visit if the site is served behind a proxy under a different hostname or port.
+- Client IP-based controls may need proxy header configuration on the proxy itself; the Django settings do not configure `USE_X_FORWARDED_HOST`.
+
+## 7. Static and media files
+
+- `collectstatic` copies `static/` (including the prebuilt `[[ css_output ]]`) into `staticfiles/`. The directory is ignored by Git and must be regenerated or shipped with each release.
+- Serve `/static/` from the web server or a CDN, not through Django. `StaticFilesHandler` is only active for `runserver` with `DEBUG = True`.
+- No media upload configuration exists (`MEDIA_ROOT`/`MEDIA_URL` are not set). If you add uploads, store them outside the code directory, serve them from a controlled location, validate file types and sizes, and never serve user uploads through the template loader.
+- Browser caching: hashed asset names are not generated. Configure cache headers at the proxy with care; bump URLs or add cache-busting if updates appear stale.
+
+Illustrative Nginx location for collected static files (adapt paths and TLS settings to your environment):
+
+```nginx
+location /static/ {
+    alias /srv/[[ project_name ]]/staticfiles/;
+    access_log off;
+    expires 7d;
+}
+```
+
+## 8. SQLite in production
+
+SQLite works for small, single-host deployments, prototypes, and internal tools with modest write concurrency. It is not appropriate for multi-instance deployments, serverless platforms with ephemeral disks, container replicas sharing a volume, network file systems, or write-heavy workloads. Limits and cautions:
+
+- Keep `db.sqlite3` on a local, persistent disk with restrictive file permissions; it contains password hashes and sessions.
+- Run only one application instance writing to the database. SQLite permits one writer at a time; concurrent writers will see `database is locked`.
+- Scale vertically first. For horizontal scaling, migrating to a client-server database is a future project decision; it is not supported by the scaffold and requires dependency, settings, and migration-environment changes.
+- Back up before every migration and on a regular schedule while writes are paused or using SQLite's online backup API. Example cross-platform backup command:
+
+```bash
+uv run python -c "import sqlite3; src=sqlite3.connect('db.sqlite3'); dst=sqlite3.connect('backups/db-backup.sqlite3'); src.backup(dst); dst.close(); src.close()"
+```
+
+Create the `backups/` directory first, verify that a restored backup opens and contains expected data, and protect backups like production data. Do not commit backups.
+
+- Migrations on SQLite may rebuild tables. Prefer deploying schema changes during a maintenance window with a verified backup; stop old and new code from running concurrently against the same schema.
+- The default `db.sqlite3` path is inside the project directory. If your platform treats the application directory as read-only, configure a writable location and document the change in settings.
+
+## 9. Health checks and smoke tests
+
+`/health/` returns `200` with `{"status": "ok", "service": "[[ project_name ]]"}` when the process can handle requests. It does not check the database, static files, or dependencies; use it for liveness checks and add a separate, authenticated readiness endpoint if you need deeper checks.
+
+After deployment, verify:
+
+```bash
+curl -fsS https://app.example.com/health/
+curl -fsSI https://app.example.com/static/css/output.css
+curl -fsSI https://app.example.com/
+curl -fsSI https://app.example.com/admin/
+```
+
+- `/` returns 200 styled HTML.
+- `/static/css/output.css` returns 200 with a CSS content type.
+- `/health/` returns the JSON payload.
+- `/admin/` redirects to the admin login page; confirm a superuser can sign in.
+- HTTP requests to port 80 redirect to HTTPS.
+
+## 10. Logging, monitoring, and limits
+
+- Django logging uses framework defaults; no `LOGGING` setting is configured. Send server logs to your platform's logging system and keep secrets out of them.
+- Configure uptime checks against `/health/`, error alerting, and resource monitoring in your platform.
+- No Dockerfile, Compose file, Kubernetes manifests, Procfile, systemd unit, CI workflow, or infrastructure-as-code is included. Add what your platform requires.
+- No email backend is configured; password-reset and contact forms would need SMTP or an API-based provider.
+- No cache or CDN is configured. Static assets are the main cacheable resource.
+
+## 11. Rollback checklist
+
+1. Keep the previous release artifact and static files available.
+2. For code-only rollbacks, switch back and confirm `/health/`.
+3. Database migrations are usually forward-only in practice. If a release included a schema change, restore the pre-deployment backup only after confirming which data would be lost, and do it with explicit authorization.
+4. Re-check `/`, `/static/css/output.css`, `/health/`, and admin login after rollback.
+
+## 12. Deployment checklist
+
+- [ ] `DJANGO_SETTINGS_MODULE=config.settings.production` is set for every production process.
+- [ ] Strong `DJANGO_SECRET_KEY` (50+ characters) and the real `DJANGO_ALLOWED_HOSTS` come from the secret manager/environment.
+- [ ] TLS terminates at a trusted proxy; `DJANGO_BEHIND_TLS_PROXY` is enabled only if that proxy sets `X-Forwarded-Proto`.
+- [ ] `check --deploy`, `migrate --noinput`, and `collectstatic --noinput` succeeded.
+- [ ] Static files are served by the web server/CDN at `/static/`.
+- [ ] A verified database backup exists and its restore path was tested.
+- [ ] `/`, `/health/`, static CSS, and `/admin/` pass post-deployment smoke checks.
+- [ ] Logging, uptime monitoring, and alerting are configured for the environment.
+- [ ] No secrets, `.env`, database files, or backups are present in the repository or build artifact.
+
+## Project-specific deployment notes
+
+Record hosting details, server choice, backup schedule, environment variables, and rollback contacts added after generation below.

@@ -1,0 +1,18 @@
+{
+  "name": "[[ project_name ]]",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Tailwind CSS and daisyUI build tooling for [[ project_title ]].",
+  "scripts": {
+    "css:build": "uv run labb build",
+    "css:dev": "uv run labb dev"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "[[ tailwind_cli_version ]]",
+    "daisyui": "[[ daisyui_version ]]",
+    "tailwindcss": "[[ tailwind_version ]]"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

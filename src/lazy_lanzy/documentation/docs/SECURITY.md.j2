@@ -1,0 +1,115 @@
+# Security
+
+This document describes the security posture of the generated scaffold and the rules for keeping it sound. It is not a claim of complete protection; the "Not implemented" list and production checklist below are as important as the features that exist.
+
+## 1. Current security posture at a glance
+
+| Area | What the scaffold does |
+| --- | --- |
+| Authentication | Django's built-in authentication (`django.contrib.auth`) and admin only. No public signup, login, logout, or password-reset views outside the admin. |
+| User model | Django's default `User` model; no custom user model or custom fields. |
+| Authorization | Admin access is restricted to staff/superuser accounts by Django. No project-specific permissions, groups, or object-level rules exist yet. |
+| Passwords | Four Django validators are configured: user-attribute similarity, minimum length, common password, and numeric-only. Admin login uses them. No custom password policy or MFA is configured. |
+| CSRF | `django.middleware.csrf.CsrfViewMiddleware` is enabled. New POST forms must include `{% csrf_token %}`. |
+| Output escaping | Django templates autoescape HTML by default. The scaffold does not use the `safe` filter, `mark_safe`, or raw SQL. |
+| Clickjacking | `X_FRAME_OPTIONS = "DENY"` is set explicitly in production; Django's default is also `DENY`. |
+| Sessions | Database-backed sessions via `django.contrib.sessions`; used by admin. Production enables secure cookies. |
+| HTTPS/cookies | Production enables `SECURE_SSL_REDIRECT`, `SESSION_COOKIE_SECURE`, `CSRF_COOKIE_SECURE`, HSTS for one year with subdomains and preload, `SECURE_CONTENT_TYPE_NOSNIFF`, and `X_FRAME_OPTIONS = "DENY"`. |
+| Secrets | Read from environment variables. No real secret is generated or committed. `.env` is ignored; `.env.example` contains placeholders. |
+| Debug mode | `True` only in `config/settings/development.py`; `False` in production. |
+| Host validation | `ALLOWED_HOSTS` is configured from `DJANGO_ALLOWED_HOSTS`; production fails fast if empty. |
+| Dependencies | Runtime and development packages are declared in `pyproject.toml`; Node build dependencies are declared in `package.json`. |
+
+## 2. Authentication and permissions
+
+- `/admin/` is the only authentication surface. Anonymous visitors are redirected to `/admin/login/`; non-staff users cannot enter. Create accounts deliberately with `uv run python manage.py createsuperuser`.
+- `apps.accounts` is registered as a placeholder and has no models, views, or URLs. Do not assume profile pages, registration, or account settings exist.
+- When adding views, apply explicit access control: `@login_required` for authenticated access, `@permission_required(..., raise_exception=True)` or equivalent checks for specific permissions. Test both allowed and denied cases.
+- Changing from the default `User` model to a custom one after tables and users exist requires a manual migration and is error-prone. Decide before the first production data exists if you need a custom user model in `apps.accounts`.
+- Keep staff flags minimal. Superusers bypass permission checks; use them only for administration.
+
+## 3. Request and output protection
+
+- **CSRF:** keep `CsrfViewMiddleware` enabled. Include `{% csrf_token %}` in every POST form and send CSRF tokens with AJAX requests if you add JavaScript. Never exempt views with `@csrf_exempt` unless a reviewed machine-to-machine design requires it; the starter has no such endpoints.
+- **XSS:** rely on template autoescaping. Do not pass user-controlled data to `|safe` or `mark_safe`. If you must render trusted HTML, sanitize it first with a maintained library and document why. The starter passes only static labels and URL tags into templates.
+- **SQL injection:** use the ORM or parameterized `raw()` queries. Do not format SQL with user input; none of the starter code uses raw SQL.
+- **Host header attacks:** configure `DJANGO_ALLOWED_HOSTS` with the real production hostnames. Do not use `*` in production.
+- **Origin trust:** set `DJANGO_CSRF_TRUSTED_ORIGINS` only to origins you control, including the scheme (for example `https://app.example.com`). It is unrelated to `ALLOWED_HOSTS`, which lists hostnames only.
+- **Clickjacking and sniffing:** `X_FRAME_OPTIONS = "DENY"` prevents framing. Do not relax it without a concrete embedding requirement and compensating controls.
+- **Open redirects:** validate any `next` or return URL with `django.utils.http.url_has_allowed_host_and_scheme`. No redirect parameters exist in the starter.
+
+## 4. Secrets and environment variables
+
+| Variable | Development | Production |
+| --- | --- | --- |
+| `DJANGO_SECRET_KEY` | Optional; falls back to a fixed insecure development key. | Required. Must be at least 50 characters and must not start with `django-insecure-` or equal the `.env.example` placeholder; otherwise startup raises `ImproperlyConfigured`. |
+| `DJANGO_ALLOWED_HOSTS` | Optional; defaults to `localhost,127.0.0.1,[::1]`. | Required, comma-separated; empty raises `ImproperlyConfigured`. |
+| `DJANGO_CSRF_TRUSTED_ORIGINS` | Not read (empty). | Optional, comma-separated origins with scheme. |
+| `DJANGO_TIME_ZONE` | Optional; default `UTC`. | Optional; default `UTC`. |
+| `DJANGO_BEHIND_TLS_PROXY` | Not read. | Optional; when `true`, `1`, or `yes`, sets `SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")`. |
+
+- **Generating a key:** Django's `get_random_secret_key()` produces 50 characters. Run it locally and store the value in your secret manager or deployment environment, never in Git:
+  `uv run python -c "from django.core.management.utils import get_random_secret_key as k; print(k())"`
+- **`.env` files:** copy `.env.example` only for local convenience; `.env` is ignored by Git. The placeholder secret in `.env.example` is rejected by production settings. The development fallback key (`django-insecure-...`) is deliberately public and must never protect real data.
+- **Rotation:** rotating `DJANGO_SECRET_KEY` invalidates existing sessions (users must log in again) and makes pending password-reset/admin tokens signed with the old key invalid. If a key leaks, rotate it immediately and review logs and database access.
+- **Never** log secrets, embed them in templates or static files, pass them as command-line arguments visible in process listings, or commit real values to `.env.example`.
+- **SQLite file protection:** `db.sqlite3` stores password hashes, sessions, and application data. Restrict file permissions, keep backups encrypted/access-controlled, and never commit the database.
+
+## 5. HTTPS and production settings
+
+`config/settings/production.py` sets:
+
+- `DEBUG = False`
+- `SECURE_SSL_REDIRECT = True`
+- `SESSION_COOKIE_SECURE = True`
+- `CSRF_COOKIE_SECURE = True`
+- `SECURE_HSTS_SECONDS = 31536000`, `SECURE_HSTS_INCLUDE_SUBDOMAINS = True`, `SECURE_HSTS_PRELOAD = True`
+- `SECURE_CONTENT_TYPE_NOSNIFF = True`
+- `X_FRAME_OPTIONS = "DENY"`
+
+Operational cautions:
+
+- Terminate TLS at a trusted reverse proxy or load balancer. Enable `DJANGO_BEHIND_TLS_PROXY=true` only if that proxy sets `X-Forwarded-Proto` and strips client-supplied values. Activating it without a trustworthy proxy allows clients to spoof HTTPS.
+- HSTS with `includeSubDomains` and `preload` is a long-lived commitment for your domain and all subdomains. Review it before the first production deployment and avoid enabling preload until every subdomain is HTTPS-ready. Do not silently weaken production settings; make any change a reviewed decision and document it.
+- `runserver` is not a production server. Use a production WSGI/ASGI server behind the TLS proxy as described in [DEPLOYMENT.md](DEPLOYMENT.md).
+- Development uses HTTP on localhost; secure-cookie and HSTS settings are intentionally not applied there.
+
+## 6. Information disclosure and error handling
+
+- Production keeps `DEBUG = False`, so detailed tracebacks are not shown to users. Do not enable `DEBUG` in a production environment for troubleshooting; inspect logs or reproduce locally.
+- `/health/` returns only `{"status": "ok", "service": "[[ project_name ]]"}`, with no version, host, path, environment, or database details.
+- `/admin/` is reachable on the public internet unless you restrict it at the proxy (for example by IP allow-list or VPN). Restricting admin paths at the proxy is a reasonable defense-in-depth step and does not require code changes.
+- Keep error messages user-safe; log diagnostic details server-side without secrets. No custom logging configuration is included yet.
+
+## 7. Dependencies and supply chain
+
+- Python dependencies have bounded version ranges in `pyproject.toml`; keep `uv.lock`[% if not uv_lock_present %] (create it with `uv lock`)[% endif %] committed and install with `uv sync --frozen` for reproducible deployments. Review and update dependencies deliberately, including Django security releases.
+- Node packages (`tailwindcss`, `@tailwindcss/cli`, `daisyui`) are pinned exact versions in `package.json` and are only needed at build time. `npm install` runs package lifecycle scripts; run it in a trusted environment and review changes to `package.json` or lockfiles.
+- Do not add packages from untrusted sources or copy unreviewed template snippets. Keep `labb` component usage verified against installed labb documentation.
+
+## 8. Not implemented (do not assume these protections exist)
+
+- No MFA, SSO, rate limiting, account lockout, CAPTCHA, or login anomaly detection.
+- No public authentication flows, email verification, or password-reset emails (email backends are not configured).
+- No Content Security Policy, Permissions-Policy, Referrer-Policy customization, or CORS configuration (no API endpoints).
+- No CSRF-exempt endpoints, token API, or webhook signature verification.
+- No field-level encryption, encrypted SQLite database, audit log beyond Django admin's log, or centralized security monitoring.
+- No automated dependency scanning, SAST, secret scanning, or CI pipeline.
+
+## 9. Security checklist for changes
+
+- [ ] New views enforce authentication and permissions explicitly where required.
+- [ ] New forms use POST, include `{% csrf_token %}`, validate through Django forms or explicit server-side validation, and redirect after success.
+- [ ] No user input reaches `|safe`, raw SQL, shell commands, file paths, or redirect URLs without strict validation.
+- [ ] No secret, credential, or personal data enters the repository, `.env.example`, tests, documentation, or logs.
+- [ ] Production settings remain strict; any change to hardening flags is reviewed and documented.
+- [ ] New dependencies are necessary, current, and recorded in `pyproject.toml` (and `uv.lock` when present).
+- [ ] Before deployment, run `uv run python manage.py check --deploy --settings=config.settings.production` with production environment variables set and resolve every warning (use a secret of at least 50 characters).
+
+## 10. Reporting a vulnerability
+
+Do not open a public issue for a vulnerability or leaked secret. Report it privately to the project maintainers through the security contact they publish. Include reproduction steps and affected versions. If a secret was committed, rotate it first; deleting the commit alone does not revoke a leaked secret.
+
+## Project-specific security notes
+
+Record threat-model decisions, added controls, accepted risks, and security contacts below.

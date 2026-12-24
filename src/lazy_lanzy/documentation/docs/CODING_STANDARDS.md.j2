@@ -1,0 +1,99 @@
+# Coding Standards
+
+These conventions apply to all code and documentation added to **[[ project_title ]]**. The scaffold is small and follows them already; keep new work consistent with the surrounding code.
+
+## 1. Python
+
+- **Version:** Python [[ python_version ]] or newer within the project's `requires-python = "[[ python_requires ]]"` constraint. Use modern syntax (`X | None`, built-in generic types such as `list[str]`).
+- **Annotations:** start modules with `from __future__ import annotations`; add type hints to new or changed functions, methods, and non-trivial variables. Annotate Django views as `HttpRequest` / `HttpResponse` (or `JsonResponse`) like the starter views.
+- **Formatting:** 4-space indentation, double quotes, trailing commas where helpful, and a maximum line length of 100 characters.
+[% if tests_enabled %]- **Linting:** Ruff is configured in `pyproject.toml` with rules `E`, `F`, `I` (import order), `UP` (pyupgrade), `B` (bugbear), and `DJ` (Django), target `[[ python_tag ]]`. Run `uv run ruff check .` before handing off work. `uv run ruff format .` uses the same 100-character line length.
+- **Dependencies:** runtime dependencies belong in `[project].dependencies`; development tools belong in `[dependency-groups].dev`. Do not add a dependency without a concrete need.
+[% else %]- **Linting:** no linter or formatter is configured in this generated project, so apply the formatting rules above manually and keep diffs clean. If the project adopts Ruff later, follow [TESTING.md](TESTING.md).
+- **Dependencies:** runtime dependencies are listed in `[project].dependencies`; put development tools in a dev dependency group if you add one. Do not add a dependency without a concrete need.
+[% endif %]- **Imports:** group standard library, third-party, and first-party imports, with a blank line between groups. Import project code by full module path (`from apps.common.models import TimeStampedModel`, `from config...` is not used by apps); relative imports are acceptable within one package (`from . import views`).
+- **Strings and output:** prefer f-strings; never build SQL by string concatenation or interpolation. Use the ORM or parameterized queries.
+
+### Naming
+
+| Kind | Convention | Example |
+| --- | --- | --- |
+| Modules and packages | `lowercase_with_underscores` | `apps/common/models.py` |
+| Classes | `PascalCase` | `TimeStampedModel`, `CoreConfig` |
+| Functions, methods, variables | `snake_case` | `home`, `health`, `site_header` |
+| Constants and settings | `UPPER_SNAKE_CASE` | `BASE_DIR`, `INSTALLED_APPS` |
+| App labels | short lowercase without the `apps.` prefix | `core`, `accounts`, `common` |
+| URL names | namespaced with `app_name`, snake_case | `core:home`, `core:health` |
+| Templates | `templates/<app>/<snake_case>.html` | `templates/core/home.html` |
+| Project Cotton components | `templates/cotton/components/<snake_case>.html`, used as `<c-components.<name> />` | `site_header.html` |
+| Tests[% if tests_enabled %] | `tests/test_<area>.py`, functions `test_<behavior>` | `tests/test_health.py` |[% else %] | `tests/test_<area>.py`, functions `test_<behavior>` (if added later) | `tests/test_health.py` |[% endif %]
+
+## 2. Django
+
+- **Project layout:** project configuration lives in `config/`; project apps live under `apps/<name>/` and are registered by full module path with an explicit `AppConfig.name = "apps.<name>"` and a short `label`.
+- **Settings:** `config/settings/base.py` holds environment-independent settings. Environment reads and changes belong in `development.py` or `production.py`, which import `base.py` with `from .base import *`. Application code must not import settings modules; use `django.conf.settings` for configured values. Every new environment variable must be documented in `.env.example` and `docs/DEPLOYMENT.md`.
+- **URLs:** every app `urls.py` sets `app_name`. Name every route and reference it with `{% url %}` or `reverse()`; avoid hard-coded internal paths. Mount app URL modules from `config/urls.py` with `include()`.
+- **Views:** keep views small and focused on HTTP concerns: validate input, call a service or ORM query, choose a template or response. The starter uses function-based views with `@require_GET`; reach for class-based views only when they reduce repetition. Use `get_object_or_404` for lookups derived from URLs. Return correct status codes and JSON via `JsonResponse` for API-like endpoints.
+- **Business logic and services:** the scaffold has no `services.py` yet. When logic exceeds a few lines or spans several models, place plain functions or small classes in `apps/<app>/services.py` (or similarly focused modules). Pass explicit values in and return results rather than mutating request state. Services should be usable from views and management commands without HTTP dependencies.
+- **Models and migrations:** follow [DATABASE_DESIGN.md](DATABASE_DESIGN.md). Set explicit `on_delete` behavior for relations, define `__str__`, add indexes/constraints for real query patterns, and keep validation rules close to the data. Commit each model change with its generated migration; never edit migrations that have already been applied to a shared database.
+- **Requests and forms:** the starter has no custom forms. When adding POST handling, prefer Django `Form`/`ModelForm` classes for validation, include `{% csrf_token %}` in every POST form, use POST for state changes (never GET), and redirect after a successful POST (Post/Redirect/Get). Do not disable CSRF or autoescaping.
+- **Authentication and permissions:** the starter relies on Django's built-in auth and admin only. Protect new views with `@login_required`, `@permission_required`, or explicit checks as appropriate, and test both allowed and denied access. `apps.accounts` is the intended home for project-specific auth work.
+- **Error handling:** return `404` for missing objects and `400` for invalid input rather than raising generic exceptions to the user. Catch specific exception types. Do not expose secrets, stack traces, or internal paths in responses. When running with `DEBUG = False`, Django's technical error pages are disabled.
+
+## 3. Templates and UI
+
+- Every full-page template extends `base.html` and fills the `title` and `content` blocks; use `extra_head` and `extra_body` only when needed. Keep one `<h1>` per page and preserve the landmark structure (`header`, `main`, `footer`).
+- Template logic stays presentational: loop, conditionals, and filters are fine; database queries, complex calculations, and permission decisions belong in views or services. Do not call methods with side effects from templates.
+- Keep autoescaping enabled. Use `{% static '...' %}` for project static files and `{% url 'namespace:name' %}` for internal links. Do not mark user-controlled content as safe; `|safe` is reserved for content that is already trusted and sanitized.
+- Use only verified labb components and props, project Cotton components, and documented daisyUI/Tailwind classes. Follow [UI_GUIDELINES.md](UI_GUIDELINES.md); typos in labb component or prop names can fail silently.
+- No inline `style` attributes or inline scripts in the scaffold. Custom styles go in `static_src/input.css` before a rebuild; future scripts go in `static/js/` and are loaded with `defer` from a template block.
+- Do not introduce React, Vue, Next.js, or another frontend runtime. HTMX is not installed. labb reactivity is available at the framework level, but adding it is a design decision that should be documented and should not overlap with other interactivity mechanisms on the same element.
+
+## 4. Static assets and CSS
+
+- Author styles in `static_src/input.css` or through utility/component classes in templates. Never edit `static/css/output.css`, `.labb/`, or `node_modules/` by hand.
+- After changing templates, components, or CSS sources, run `npm install` (first time only) and `uv run labb build`, then commit the rebuilt `static/css/output.css` with the triggering change.
+- Put images in `static/images/` and scripts in `static/js/`; use descriptive lowercase file names. The starter includes no images or scripts.
+
+## 5. Configuration and secrets
+
+- Never hardcode secrets, tokens, passwords, or personal data in source, templates, tests, fixtures, or docs. Use environment variables; keep `.env` untracked and `.env.example` limited to placeholders.
+- Do not weaken `config/settings/production.py`. Production must keep `DEBUG = False`, validate `DJANGO_SECRET_KEY` and `DJANGO_ALLOWED_HOSTS`, and retain HTTPS/cookie hardening unless a documented, reviewed decision says otherwise.
+- Tests against production settings must supply fake values through environment variables and must assert the fail-fast guards, as the starter tests do.
+
+## 6. Logging and diagnostics
+
+- No custom `LOGGING` configuration exists; Django's defaults apply. If you add logging configuration, use it consciously and never log secrets, session identifiers, passwords, or personal data.
+- The `/health/` endpoint returns only `{"status": "ok", "service": "[[ project_name ]]"}`. Keep it small and fast; add separate endpoints for deeper checks rather than exposing internals.
+- Use clear exception messages and include actionable hints in management commands or services. User-facing errors belong in the messages framework or templates, not tracebacks.
+
+## 7. Tests
+
+[% if tests_enabled %]- Tests live in `tests/` with pytest configuration in `pyproject.toml`. Name files `test_<area>.py` and test functions `test_<behavior>`.
+- Use `@pytest.mark.django_db` only for tests that touch the database. Use the `client` fixture for request/response tests and `reverse()` for URLs instead of duplicating paths.
+- Cover the success path and the important failure path for every new view, service, or model rule. Add a regression test for every bug fix.
+- Keep tests deterministic: no reliance on current time, external network, or test ordering. Monkeypatch environment variables through pytest's `monkeypatch` fixture.
+- Run `uv run pytest` and `uv run ruff check .` before considering work complete. No coverage tool or threshold is configured; judge completeness by behavior covered. See [TESTING.md](TESTING.md).
+[% else %]- Tests and linting are not configured in this generated project. `docs/TESTING.md` explains how to add pytest, pytest-django, and Ruff. If you add them, put tests in `tests/`, name files `test_<area>.py`, functions `test_<behavior>`, and keep them deterministic.
+- Until a suite exists, run `uv run python manage.py check` and verify behavior manually against a development server.
+[% endif %]
+## 8. Documentation
+
+- Documentation Markdown files have a generated managed block and a user-maintained block. Never edit inside managed markers; refresh managed blocks with `lazy-lanzy docs` when Lazy-Lanzy is available.
+- Record project-specific architecture, data, routes, and workflow decisions in the user-maintained block of the relevant document.
+- Update the relevant documentation in the same change as any behavior, command, route, setting, schema, or dependency change. Documentation must describe what exists, not what is planned, unless clearly labeled as a proposal.
+- Write docstrings for non-trivial modules, classes, and functions. Use comments to explain why something is done, not to restate the code.
+
+## 9. Definition of done
+
+A change is ready for review when:
+
+1. It is the smallest coherent change that satisfies the request.
+2. It follows the conventions above and does not weaken security settings or documentation guarantees.
+3. [% if tests_enabled %]Relevant tests exist and pass (`uv run pytest`), and lint passes (`uv run ruff check .`).[% else %]`uv run python manage.py check` passes, and the behavior has been verified manually.[% endif %]
+4. Any affected CSS has been rebuilt with labb and the committed output is included.
+5. Documentation reflects the actual behavior, and the final report lists what changed, what was verified, and what remains open.
+
+## Project-specific coding conventions
+
+Add conventions specific to this project below, with a short rationale for each.

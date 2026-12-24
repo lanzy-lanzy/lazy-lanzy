@@ -1,0 +1,198 @@
+# Testing
+
+[% if tests_enabled %]
+The generated project includes a working pytest suite and Ruff configuration. Use this guide to run, extend, and review tests.
+
+## 1. Test stack and configuration
+
+- `pytest[[ pytest_spec ]]` with `pytest-django[[ pytest_django_spec ]]` runs tests.
+- `ruff[[ ruff_spec ]]` lints Python with rules `E`, `F`, `I`, `UP`, `B`, and `DJ`, line length 100, target `[[ python_tag ]]`.
+- Configuration lives in `pyproject.toml`:
+
+```toml
+[dependency-groups]
+dev = ["pytest[[ pytest_spec ]]", "pytest-django[[ pytest_django_spec ]]", "ruff[[ ruff_spec ]]"]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings.development"
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 100
+target-version = "[[ python_tag ]]"
+extend-exclude = ["static", "staticfiles", ".venv", "node_modules", ".labb"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "DJ"]
+```
+
+Tests run against `config.settings.development`, never production. pytest-django creates a separate test database and adds `testserver` to the allowed test environment, so the development `ALLOWED_HOSTS` default is sufficient for the Django test client.
+
+## 2. Test layout and current coverage
+
+| File | What it verifies |
+| --- | --- |
+| `tests/conftest.py` | Shared pytest fixtures; currently defines `home_url` returning `/`. |
+| `tests/test_home.py` | `GET /` returns 200 with the page title and "Django starter ready"; the rendered HTML links `/static/css/output.css` and contains daisyUI component classes (`navbar`, `btn`); `POST /` returns 405. |
+| `tests/test_health.py` | `GET /health/` returns 200 with exact JSON `{"status": "ok", "service": "[[ project_name ]]"}`; `POST /health/` returns 405. |
+| `tests/test_settings.py` | `django_cotton`, `labb`, and `labb.middleware.ReactivityMiddleware` are configured; `core`, `accounts`, and `common` apps are registered; `TimeStampedModel` is abstract with `created_at` and `updated_at`; production settings reject a missing secret, a missing host list, and a short secret, and load with valid environment values. |
+
+Notes on current tests:
+
+- The home-page rendering tests use `@pytest.mark.django_db`; the request-only tests and settings guards do not need database access, although the pytest-django test database is still set up by the plugin.
+- Settings tests use `monkeypatch.setenv` and clear `config.settings.production` from `sys.modules` so each case imports a fresh module. They do not modify files or real environment variables.
+- The tests do not start a browser, run Node, or rebuild CSS. They assert the built stylesheet URL is referenced, not that a real HTTP static-file request succeeds (Django's test client does not serve static files).
+- There is no coverage measurement or threshold configured, and no CI workflow is included.
+
+## 3. Running tests and lint
+
+```bash
+uv run pytest                       # full suite with short summary
+uv run pytest -q                    # quieter output
+uv run pytest tests/test_home.py    # one file
+uv run pytest tests/test_home.py::test_home_page_renders
+uv run pytest -k production         # tests whose names match
+uv run ruff check .                 # lint all Python files
+uv run ruff check . --fix           # apply safe automatic fixes
+```
+
+Run both `uv run pytest` and `uv run ruff check .` before handing off a change. If you changed templates, components, or CSS, also rebuild styles (`npm install` once, then `uv run labb build`) and verify the page in a browser.
+
+## 4. Coverage expectations
+
+No numeric coverage target is enforced. Judge tests by the behavior they protect:
+
+- Every new or changed view, URL, service, model rule, or form behavior has at least one test for the expected path and one for an important failure path (permission denied, invalid input, missing object, wrong HTTP method).
+- Every bug fix includes a regression test that fails without the fix.
+- Template changes that affect structure, links, or visible calls to action are covered by assertions on rendered HTML where practical.
+- Settings or environment-variable logic is covered with `monkeypatch`, including fail-fast cases.
+- Tests are deterministic and isolated: no reliance on execution order, wall-clock time, external network, real secrets, or shared mutable state. Use fixtures for setup and `tmp_path` for files.
+
+## 5. Writing new tests
+
+- Put tests in the matching `tests/test_<area>.py` file (or create one for a new app). Use `test_<behavior>` names and plain `assert` statements.
+- Prefer `reverse("core:home")` or the `home_url` fixture over duplicated literal paths. For admin checks, use `reverse("admin:index")`.
+- Use the `client` fixture for request/response tests. Mark database access with `@pytest.mark.django_db`; keep it off tests that do not touch the database.
+- For templates, assert on meaningful content or attributes rather than fragile whitespace-sensitive full-HTML matches, because Cotton and labb add whitespace around component output.
+- For environment-dependent code, use `monkeypatch.setenv` / `monkeypatch.delenv` and restore modules from `sys.modules` as `tests/test_settings.py` does.
+- Example pattern for a new page:
+
+```python
+from django.test import Client
+from django.urls import reverse
+
+
+def test_example_page_renders(client: Client) -> None:
+    response = client.get(reverse("core:home"))
+
+    assert response.status_code == 200
+    assert "<h1" in response.content.decode()
+```
+
+## 6. Manual acceptance checks
+
+Automated tests do not replace a quick real-server check, especially for static files:
+
+```bash
+uv run python manage.py check
+uv run python manage.py migrate
+[% if tests_enabled %]uv run pytest
+[% endif %]uv run python manage.py runserver
+```
+
+Then confirm in a browser or with an HTTP client:
+
+- `/` returns 200, is styled, and the stylesheet at `/static/css/output.css` returns 200.
+- `/health/` returns the JSON payload.
+- `/admin/` redirects to the admin login page and a superuser can sign in.
+- After changing styles or markup, the rebuilt pages reflect the change (restart or refresh after `uv run labb build`).
+
+## 7. Current gaps
+
+- No browser end-to-end tests, visual regression tests, or automated accessibility audits.
+- No JavaScript tests (the project has no JavaScript).
+- No coverage reporting, mutation testing, or load testing.
+- No CI pipeline; integrate the commands above into your chosen CI provider when the project is hosted.
+[% else %]
+Tests and linting were **disabled** when this project was generated (`--no-tests`). This document explains what that means and how to add a test suite later.
+
+## 1. What exists now
+
+- No `tests/` directory was generated, and `pyproject.toml` contains no dev dependency group, `[tool.pytest.ini_options]`, or `[tool.ruff]` configuration.
+- `pytest`, `pytest-django`, and `ruff` are not installed in the project environment.
+- `uv run python manage.py check` still validates Django configuration. You can also run `uv run python manage.py test` if you add Django `TestCase` classes under an app, but no test classes are generated.
+
+## 2. Enabling tests and linting in this project
+
+Lazy-Lanzy's `django-labb` template ships a tested configuration when tests are enabled. To add equivalent tooling to an existing project:
+
+1. Add the development dependencies to the `dev` group (this also updates `uv.lock` if you use one):
+
+   ```bash
+   uv add --dev pytest pytest-django ruff
+   ```
+
+2. Add this configuration to `pyproject.toml` (adjust the Ruff target if you change Python versions):
+
+   ```toml
+   [dependency-groups]
+   dev = [
+       "pytest[[ pytest_spec ]]",
+       "pytest-django[[ pytest_django_spec ]]",
+       "ruff[[ ruff_spec ]]",
+   ]
+
+   [tool.pytest.ini_options]
+   DJANGO_SETTINGS_MODULE = "config.settings.development"
+   pythonpath = ["."]
+   testpaths = ["tests"]
+   addopts = "-ra"
+
+   [tool.ruff]
+   line-length = 100
+   target-version = "[[ python_tag ]]"
+   extend-exclude = ["static", "staticfiles", ".venv", "node_modules", ".labb"]
+
+   [tool.ruff.lint]
+   select = ["E", "F", "I", "UP", "B", "DJ"]
+   ```
+
+   `uv add --dev` already records the dependencies, so merge the `[dependency-groups]` entry carefully instead of duplicating it.
+
+3. Create `tests/__init__.py` and a minimal smoke test, for example `tests/test_smoke.py`:
+
+   ```python
+   from django.test import Client
+   from django.urls import reverse
+
+
+   def test_home_page_renders(client: Client) -> None:
+       response = client.get(reverse("core:home"))
+
+       assert response.status_code == 200
+       assert "[[ project_title ]]" in response.content.decode()
+   ```
+
+4. Run the checks:
+
+   ```bash
+   uv run pytest
+   uv run ruff check .
+   ```
+
+Tests run against `config.settings.development`. pytest-django creates a separate test database and adds `testserver` for the Django test client, so the development `ALLOWED_HOSTS` default works in tests.
+
+## 3. Coverage expectations once added
+
+No numeric threshold is required. Add tests for the success and failure paths of each new view, service, model rule, and form; add a regression test for every bug fix; keep tests deterministic with fixtures and `monkeypatch`; and keep access to production settings limited to guard tests with fake environment variables.
+
+## 4. Current gaps
+
+No tests, linter, coverage reporting, browser tests, accessibility audits, or CI pipeline are configured in this generated project.
+[% endif %]
+
+## Project-specific testing notes
+
+Add project-specific test commands, fixtures, environments, or known flaky areas below.

@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+
+{% block title %}Home | [[ project_title ]]{% endblock %}
+
+{% block content %}
+<section class="mx-auto max-w-6xl px-4 py-12 sm:py-16">
+    <div class="grid items-start gap-10 lg:grid-cols-[1.15fr_0.85fr]">
+        <div>
+            <c-lb.badge variant="primary" style="soft" size="sm">Django starter ready</c-lb.badge>
+            <h1 class="mt-4 text-4xl font-semibold tracking-tight sm:text-5xl">[[ project_title ]]</h1>
+            <p class="mt-4 max-w-2xl text-lg text-base-content/70">
+                A runnable, server-rendered Django foundation with labb components, Tailwind CSS, daisyUI, and SQLite[% if ai_docs %], plus AI-ready project documentation[% endif %].
+            </p>
+            <div class="mt-6 flex flex-wrap gap-3">
+                <c-lb.button as="a" href="{% url 'admin:index' %}" variant="primary" size="md">Open Django admin</c-lb.button>
+                <c-lb.button as="a" href="{% url 'core:health' %}" btnStyle="outline" size="md">Health check</c-lb.button>
+            </div>
+        </div>
+
+        <c-lb.card border class="bg-base-100 shadow-sm">
+            <c-lb.card.body>
+                <div class="flex items-center justify-between gap-2">
+                    <c-lb.card.title class="text-lg">Starter checklist</c-lb.card.title>
+                    <c-lb.badge variant="success" style="soft" size="sm">Ready</c-lb.badge>
+                </div>
+                <c-lb.list>
+                    <c-lb.list.row>
+                        <div class="min-w-0">
+                            <p class="font-medium">Run migrations</p>
+                            <p class="text-sm text-base-content/60"><code class="text-xs">uv run python manage.py migrate</code></p>
+                        </div>
+                    </c-lb.list.row>
+                    <c-lb.list.row>
+                        <div class="min-w-0">
+                            <p class="font-medium">Start the development server</p>
+                            <p class="text-sm text-base-content/60"><code class="text-xs">uv run python manage.py runserver</code></p>
+                        </div>
+                    </c-lb.list.row>
+                    <c-lb.list.row>
+                        <div class="min-w-0">
+                            <p class="font-medium">Watch CSS while editing templates</p>
+                            <p class="text-sm text-base-content/60"><code class="text-xs">npm install &amp;&amp; uv run labb dev</code></p>
+                        </div>
+                    </c-lb.list.row>
+                </c-lb.list>
+                [% if ai_docs %]
+                <c-lb.alert alertStyle="soft" variant="info" class="mt-2 text-sm">
+                    Coding agents should read <code class="text-xs">AGENTS.md</code> before changing code.
+                </c-lb.alert>
+                [% endif %]
+            </c-lb.card.body>
+        </c-lb.card>
+    </div>
+
+    <c-lb.stat.group class="mt-10 w-full border border-base-300 bg-base-100 shadow-none">
+        <c-lb.stat>
+            <c-lb.stat.title>Backend</c-lb.stat.title>
+            <c-lb.stat.value class="text-2xl">Django [[ django_series ]]</c-lb.stat.value>
+            <c-lb.stat.desc>Server-rendered with Django Templates</c-lb.stat.desc>
+        </c-lb.stat>
+        <c-lb.stat>
+            <c-lb.stat.title>UI layer</c-lb.stat.title>
+            <c-lb.stat.value class="text-2xl">labb + Cotton</c-lb.stat.value>
+            <c-lb.stat.desc>Tailwind CSS [[ tailwind_series ]] and daisyUI [[ daisyui_series ]]</c-lb.stat.desc>
+        </c-lb.stat>
+        <c-lb.stat>
+            <c-lb.stat.title>Database</c-lb.stat.title>
+            <c-lb.stat.value class="text-2xl">[[ database_display ]]</c-lb.stat.value>
+            <c-lb.stat.desc>Zero-config local storage</c-lb.stat.desc>
+        </c-lb.stat>
+        <c-lb.stat>
+            <c-lb.stat.title>Quality</c-lb.stat.title>
+            [% if tests_enabled %]
+            <c-lb.stat.value class="text-2xl">Tests + lint</c-lb.stat.value>
+            <c-lb.stat.desc>pytest, pytest-django, and Ruff</c-lb.stat.desc>
+            [% elif ai_docs %]
+            <c-lb.stat.value class="text-2xl">AI docs</c-lb.stat.value>
+            <c-lb.stat.desc>Agent instructions included</c-lb.stat.desc>
+            [% else %]
+            <c-lb.stat.value class="text-2xl">Starter</c-lb.stat.value>
+            <c-lb.stat.desc>Clean minimal foundation</c-lb.stat.desc>
+            [% endif %]
+        </c-lb.stat>
+    </c-lb.stat.group>
+
+    <c-lb.alert alertStyle="soft" class="mt-8 text-sm">
+        [% if ai_docs %]
+        <span><strong>Next:</strong> read <code class="text-xs">README.md</code> for the full quick start, or <code class="text-xs">AGENTS.md</code> if a coding agent is working on this project.</span>
+        [% else %]
+        <span><strong>Next:</strong> read <code class="text-xs">README.md</code> for the full quick start and development commands.</span>
+        [% endif %]
+    </c-lb.alert>
+</section>
+{% endblock %}

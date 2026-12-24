@@ -1,0 +1,166 @@
+# Development Guide
+
+Everything below runs from the project root (the directory containing `manage.py`).
+
+## 1. Prerequisites
+
+- **uv** — environment and command runner (<https://docs.astral.sh/uv/>).
+- **Python [[ python_version ]]** — pinned in `.python-version`. uv uses it automatically and can download it when missing.
+- **Node.js 20+** — only needed to rebuild CSS (`npm install`, `uv run labb build`, `uv run labb dev`). Not needed to run the Django app.
+
+## 2. First-time setup
+
+```bash
+uv sync
+uv run python manage.py migrate
+uv run python manage.py createsuperuser
+uv run python manage.py runserver
+```
+
+- `uv sync` creates `.venv/` and installs `django[[ django_spec ]]`, `labbui[[ labbui_spec ]]`, and `django-cotton[[ cotton_spec ]]`[% if tests_enabled %], plus the dev group (`pytest`, `pytest-django`, `ruff`)[% else %] (no dev dependency group is declared in this project)[% endif %].
+- `migrate` creates `db.sqlite3` and Django's built-in tables. No project app migrations exist until you add concrete models.
+- Open <http://127.0.0.1:8000/> for the home page, <http://127.0.0.1:8000/health/> for JSON health, and <http://127.0.0.1:8000/admin/> for admin.
+- `createsuperuser` is optional; skip it if you do not need admin access.
+
+[% if uv_lock_present %]
+`uv.lock` is present. Commit it, and use `uv sync --frozen` in automation so installs match the lockfile exactly.
+[% else %]
+No `uv.lock` is present yet. Run `uv lock` once, commit the result, and prefer `uv sync --frozen` for reproducible installs afterwards.
+[% endif %]
+
+## 3. Environment variables
+
+Development works without any `.env` file. For local overrides, copy `.env.example` to `.env` (never commit `.env`) and load it explicitly:
+
+```bash
+uv run --env-file .env python manage.py runserver
+```
+
+| Variable | Used by | Effect |
+| --- | --- | --- |
+| `DJANGO_SECRET_KEY` | development, production | Development falls back to a fixed insecure key. Production requires a unique value of at least 50 characters and rejects the dev prefix and the `.env.example` placeholder. |
+| `DJANGO_ALLOWED_HOSTS` | development, production | Comma-separated hostnames. Development defaults to `localhost,127.0.0.1,[::1]`; production has no default and must be set. |
+| `DJANGO_CSRF_TRUSTED_ORIGINS` | production | Comma-separated origins (scheme included) trusted for unsafe requests. |
+| `DJANGO_TIME_ZONE` | base | IANA time zone name; defaults to `UTC`. |
+| `DJANGO_BEHIND_TLS_PROXY` | production | Set to `true`, `1`, or `yes` only when a trusted proxy sets `X-Forwarded-Proto`; enables `SECURE_PROXY_SSL_HEADER`. |
+
+Secrets are read only from the environment. Production settings are selected with `DJANGO_SETTINGS_MODULE=config.settings.production`.
+
+## 4. Daily commands
+
+| Task | Command |
+| --- | --- |
+| Install/sync dependencies | `uv sync` |
+| Django system check | `uv run python manage.py check` |
+| Development server | `uv run python manage.py runserver` |
+| Interactive shell | `uv run python manage.py shell` |
+| Make migrations for an app | `uv run python manage.py makemigrations <app_label>` |
+| Apply migrations | `uv run python manage.py migrate` |
+| Create admin user | `uv run python manage.py createsuperuser` |
+| Collect static files for deployment | `uv run python manage.py collectstatic --noinput` |
+| Install Node build tools | `npm install` |
+| Build CSS once (minified) | `uv run labb build` |
+| Watch templates/components and rebuild CSS | `uv run labb dev` |
+[% if tests_enabled %]| Run tests | `uv run pytest` |
+| Lint | `uv run ruff check .` |
+[% else %]| Tests and lint | Not configured in this project; see [docs/TESTING.md](docs/TESTING.md) |
+[% endif %]
+## 5. Database and migrations
+
+SQLite lives at `db.sqlite3` (gitignored). Workflow after changing models:
+
+```bash
+uv run python manage.py makemigrations core
+uv run python manage.py migrate
+uv run python manage.py showmigrations core
+```
+
+- The app label for `apps/core/` is `core`; `accounts` and `common` work the same way.
+- `apps.common.models.TimeStampedModel` is abstract and creates no table. Inherit from it in concrete models if you want `created_at` and `updated_at`.
+- The starter uses Django's default `User` model. If you introduce a custom user model later, do it before your first production data exists; changing it afterwards is a manual data migration.
+- If `db.sqlite3` becomes corrupted during local work, stop the server and remove the local file only after confirming with the user; you can always recreate it with `migrate`. Never delete a database you did not create.
+- Reset a single app's local migration history only when you are sure it is safe (`migrate core zero` is destructive and requires explicit user authorization).
+
+## 6. Adding a page or endpoint
+
+1. Add the view in the relevant `apps/<app>/views.py` (start with `apps.core.views`).
+2. Register the route in that app's `urls.py` with a name, or add a new app URL module and include it from `config/urls.py`.
+3. Create a template under `templates/<app>/...` that starts with `{% extends "base.html" %}` and fills the `title` and `content` blocks. Use blocks `extra_head` or `extra_body` if needed.
+4. Use existing labb components or add a project component under `templates/cotton/components/` (addressed as `<c-components.name />`).
+5. If you introduced Tailwind utility classes or components that are not already in the stylesheet, rebuild CSS (`npm install`, then `uv run labb build`).
+6. [% if tests_enabled %]Add or update a test in `tests/` and run `uv run pytest` plus `uv run ruff check .`.[% else %]Add tests as described in [docs/TESTING.md](docs/TESTING.md) and verify manually with the runserver and test client.[% endif %]
+7. Update the user-maintained sections of the relevant docs.
+
+## 7. CSS workflow with labb
+
+The committed `[[ css_output ]]` is a real compiled build, so the app is styled immediately. Rebuild it whenever you change templates, add component classes, or edit `[[ css_input ]]`.
+
+```bash
+npm install          # once; installs tailwindcss, @tailwindcss/cli, daisyui from package.json
+uv run labb build    # regenerate .labb/ and write minified static/css/output.css
+```
+
+While developing styles, run two terminals:
+
+```bash
+# Terminal 1 - watch templates and CSS source
+uv run labb dev
+
+# Terminal 2 - Django development server
+uv run python manage.py runserver
+```
+
+Rules and notes:
+
+- Do not edit `[[ css_output ]]`, `.labb/`, or `node_modules/` by hand. Only `[[ css_input ]]`, `labb.yaml`, `package.json`, and template markup are sources of truth.
+- `.labb/` is generated by labb on every build; `labb.yaml` lists package groups `[[ labb_packages | join(", ") ]]`. Keep `@import "../.labb/labb.css";` in `[[ css_input ]]`; the build depends on it.
+- Keep the `@property --tw-shadow-color` block and the `@import "tailwindcss";` and `@plugin "daisyui"` lines; labb's official setup uses them.
+- `labb` needs Node's `npx` and `node_modules/@tailwindcss/cli`; if `uv run labb build` reports missing modules, run `npm install` first.
+- `labb.yaml` scans `templates/**/*.html`. Class names that only appear inside Python strings will not be detected as utility classes; use component classes or add explicit markup/CSS when needed.
+
+## 8. Tests and lint
+
+[% if tests_enabled %]```bash
+uv run pytest                 # full suite
+uv run pytest -q              # quiet summary
+uv run pytest tests/test_home.py
+uv run ruff check .           # lint
+uv run ruff check . --fix     # apply safe fixes
+```
+
+Pytest is configured in `pyproject.toml` with `DJANGO_SETTINGS_MODULE = "config.settings.development"`, `pythonpath = ["."]`, `testpaths = ["tests"]`, and `addopts = "-ra"`. Tests that touch the database use `@pytest.mark.django_db`. The suite covers the home page, labb integration, health endpoint, installed apps/middleware, the abstract timestamp model, and production-settings guards. See [docs/TESTING.md](docs/TESTING.md) for expectations.
+
+Do not run tests against production settings; the production module requires real environment variables and enables HTTPS redirects.
+[% else %]Tests and linting were disabled when this project was generated (`--no-tests`), so `tests/`, pytest, and Ruff are not present. Run `uv run python manage.py check` to validate Django configuration. [docs/TESTING.md](docs/TESTING.md) describes how to add pytest, pytest-django, and Ruff later; keep new tests in a top-level `tests/` directory and use `DJANGO_SETTINGS_MODULE=config.settings.development`.
+[% endif %]
+## 9. Checking and refreshing generated documentation
+
+If Lazy-Lanzy is installed, run these from the project root:
+
+```bash
+lazy-lanzy check          # read-only validation of manifest, scaffold, settings, CSS, and docs links
+lazy-lanzy check --strict # treat warnings as failures
+lazy-lanzy docs           # refresh managed documentation blocks, preserving user blocks
+lazy-lanzy docs --dry-run # preview proposed changes without writing
+lazy-lanzy docs --diff    # preview with unified diffs
+```
+
+Limits of inspection: the tool reads `.lazy-lanzy.json`, file presence, `apps/*/apps.py`, `apps/*/models.py` (via `ast`), `labb.yaml`, and the CSS artifact. It cannot see routes, view behavior, field definitions, or business rules; record those in the user-maintained block of the relevant document.
+
+## 10. Troubleshooting
+
+- **`ModuleNotFoundError: django` or missing `labb`:** run `uv sync`; make sure commands use `uv run ...`.
+- **`DisallowedHost` with a custom hostname:** add it to `DJANGO_ALLOWED_HOSTS` (comma-separated) or use `localhost`/`127.0.0.1` in development.
+- **`ImproperlyConfigured` with production settings:** set a real `DJANGO_SECRET_KEY` (50+ characters) and `DJANGO_ALLOWED_HOSTS`.
+- **Unstyled page or 404 on `/static/css/output.css`:** confirm `STATICFILES_DIRS` points at `static/`, that `static/css/output.css` exists and is not empty, and rebuild with `npm install && uv run labb build`. In production, run `collectstatic` and serve `staticfiles/` from your web server.
+- **A labb component renders nothing or unstyled:** verify the exact component and prop names in labb's documentation and [docs/UI_GUIDELINES.md](docs/UI_GUIDELINES.md); names and props are case-sensitive and typos fail silently. Then rebuild CSS.
+- **`uv run labb build` says `node_modules` not found:** run `npm install` in the project root.
+- **Port 8000 already in use:** `uv run python manage.py runserver 8001`.
+- **`database is locked`:** stop other processes using `db.sqlite3`; avoid concurrent writers to the same SQLite file.
+- **`manage.py check` passes but a page fails:** run with `DEBUG = True` in development and read the traceback; check the test output for template or URL errors.
+- **`uv sync` tries to download Python:** that is expected when Python [[ python_version ]] is not installed; let uv manage it, or install the version yourself.
+- **Windows console shows garbled output:** use Windows Terminal or PowerShell 7; the project files are UTF-8.
+
+## 11. Project-specific development notes
+
+Use the user-maintained section below for commands, quirks, or workflows added after generation.
