@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import sys
 from collections.abc import Callable
@@ -17,11 +18,13 @@ from lazy_lanzy.docs_generator import USER_END
 from lazy_lanzy.generator import LockOutcome
 from lazy_lanzy.inspection import load_manifest
 
-runner = CliRunner()
+_ANSI_RE = re.compile(r"\x1b\[[0-9;]*m")
+
+runner = CliRunner(env={"NO_COLOR": "1", "TERM": "dumb"})
 
 
 def _flat(text: str) -> str:
-    return " ".join(text.split())
+    return " ".join(_ANSI_RE.sub("", text).split())
 
 
 def _init_project(
