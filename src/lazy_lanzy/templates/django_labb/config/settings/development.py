@@ -34,6 +34,22 @@ STORAGES = {
     },
 }
 
+# Disable the cached template loader in development so Django and Cotton
+# template edits reflect immediately without restarting the dev server.
+TEMPLATES = [
+    {
+        **TEMPLATES[0],  # noqa: F405
+        "OPTIONS": {
+            **TEMPLATES[0]["OPTIONS"],  # noqa: F405
+            "loaders": [
+                "django_cotton.cotton_loader.Loader",
+                "django.template.loaders.filesystem.Loader",
+                "django.template.loaders.app_directories.Loader",
+            ],
+        },
+    }
+]
+
 # Automatically reload the browser in development when templates or CSS change.
 if importlib.util.find_spec("django_browser_reload") is not None:
     INSTALLED_APPS = [*INSTALLED_APPS, "django_browser_reload"]  # noqa: F405

@@ -15,6 +15,7 @@ from lazy_lanzy.config import (
     DEFAULT_DATABASE,
     DEFAULT_PYTHON_VERSION,
     DEFAULT_TEMPLATE,
+    GENERATOR_VERSION,
     SUPPORTED_DATABASES,
     SUPPORTED_PYTHON_VERSIONS,
 )
@@ -80,7 +81,7 @@ class TemplateRegistry:
             roadmap = spec.roadmap or "It is planned for a future release."
             raise PlannedTemplateError(
                 f"Template {spec.id!r} is registered as a roadmap preset and is not available "
-                "in lazy-lanzy 0.1.0.",
+                f"in lazy-lanzy {GENERATOR_VERSION}.",
                 hint=f"{roadmap} Use --template django-labb for now.",
             )
         return spec
@@ -102,7 +103,7 @@ def build_default_registry() -> TemplateRegistry:
         TemplateSpec(
             id=DEFAULT_TEMPLATE,
             title="Django + labb",
-            version="0.1.1",
+            version=GENERATOR_VERSION,
             description=(
                 "Runnable server-rendered Django project with Django Templates, labb components "
                 "(django-cotton), Tailwind CSS 4, daisyUI 5, SQLite, tests, and AI documentation."
@@ -153,17 +154,17 @@ def build_default_registry() -> TemplateRegistry:
         (
             "fastapi",
             "FastAPI service preset.",
-            "It is planned as a Python API service preset; no files exist for it in 0.1.0.",
+            f"It is planned as a Python API service preset; no files exist for it in {GENERATOR_VERSION}.",
         ),
         (
             "python-cli",
             "Python command-line application preset.",
-            "It is planned as a Python CLI preset; no files exist for it in 0.1.0.",
+            f"It is planned as a Python CLI preset; no files exist for it in {GENERATOR_VERSION}.",
         ),
         (
             "python-library",
             "Python library package preset.",
-            "It is planned as a distributable library preset; no files exist for it in 0.1.0.",
+            f"It is planned as a distributable library preset; no files exist for it in {GENERATOR_VERSION}.",
         ),
     ]
     for template_id, title, note in roadmap:

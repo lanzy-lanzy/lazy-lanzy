@@ -51,11 +51,11 @@ Secrets are read only from the environment. Production settings are selected wit
 | Task | Command |
 | --- | --- |
 | Install/sync dependencies | `uv sync` |
-| Django system check | `uv run python manage.py check` |
-| Development server | `uv run python manage.py runserver` |
-| Interactive shell | `uv run python manage.py shell` |
-| Make migrations for an app | `uv run python manage.py makemigrations <app_label>` |
-| Apply migrations | `uv run python manage.py migrate` |
+| Django system check | `uv run python manage.py check` (or `uv run django c`) |
+| Development server (with live reload) | `uv run python manage.py runserver` (or `uv run django r`) |
+| Interactive shell | `uv run python manage.py shell` (or `uv run django s`) |
+| Make migrations for an app | `uv run python manage.py makemigrations <app_label>` (or `uv run django mm <app_label>`) |
+| Apply migrations | `uv run python manage.py migrate` (or `uv run django m`) |
 | Create admin user | `uv run python manage.py createsuperuser` |
 | Collect static files for deployment | `uv run python manage.py collectstatic --noinput` |
 | Install Node build tools | `npm install` |
@@ -65,6 +65,7 @@ Secrets are read only from the environment. Production settings are selected wit
 | Lint | `uv run ruff check .` |
 [% else %]| Tests and lint | Not configured in this project; see [docs/TESTING.md](docs/TESTING.md) |
 [% endif %]
+`django-shortcuts` is included so you can use short commands like `uv run django r` (runserver), `uv run django m` (migrate), and `uv run django mm` (makemigrations). In local development (`DEBUG = True`), `django-browser-reload` automatically refreshes the browser when templates or rebuilt CSS change, and uncached template loaders ensure template edits appear immediately.
 ## 5. Database and migrations
 
 SQLite lives at `db.sqlite3` (gitignored). Workflow after changing models:

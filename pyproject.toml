@@ -43,6 +43,12 @@ dependencies = [
     "typer>=0.19,<1.0",
 ]
 
+[project.urls]
+Homepage = "https://github.com/lanzy-lanzy/lazy-lanzy"
+Repository = "https://github.com/lanzy-lanzy/lazy-lanzy"
+Issues = "https://github.com/lanzy-lanzy/lazy-lanzy/issues"
+Changelog = "https://github.com/lanzy-lanzy/lazy-lanzy/blob/main/CHANGELOG.md"
+
 [project.scripts]
 lazy-lanzy = "lazy_lanzy.cli:app"
 

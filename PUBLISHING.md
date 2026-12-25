@@ -2,7 +2,7 @@
 
 This document describes how to verify and publish `lazy-lanzy` through **TestPyPI first** and then **PyPI**, using PyPI Trusted Publishing (OIDC) so no long-lived API tokens live in source code. It is a runbook; it is not a claim that publication has happened.
 
-> Publication status: **not published** as of the 0.1.0 source tree. Do not state or imply that `pip install lazy-lanzy`, `uv tool install lazy-lanzy`, or `uvx lazy-lanzy` works from PyPI/TestPyPI until the uploads below have actually succeeded and been verified.
+> Publication status: **published on PyPI** at <https://pypi.org/project/lazy-lanzy/>. Automated releases use PyPI Trusted Publishing (OIDC) via `.github/workflows/publish.yml` whenever a GitHub Release is published.
 
 ## 1. Pre-release checklist
 

@@ -2,7 +2,7 @@
 
 **AI-first project foundation generator.** One command produces a runnable, documented starter project plus Markdown instructions that coding agents can read before they change code — and refresh safely later without clobbering project notes.
 
-> **Project status:** `lazy-lanzy` 0.1.0 is prepared for publishing but is **not yet available on PyPI**. Until it is published, install it from this source tree as shown under [Local development](#local-development-from-source). See [PUBLISHING.md](PUBLISHING.md) for the TestPyPI and PyPI release process.
+> **PyPI:** `lazy-lanzy` is published at <https://pypi.org/project/lazy-lanzy/>. Run it directly with `uvx lazy-lanzy@latest --help` or install it with `uv tool install lazy-lanzy` / `pip install lazy-lanzy`. See [PUBLISHING.md](PUBLISHING.md) for the release and Trusted Publishing process.
 
 ## What is in 0.1.0
 
@@ -37,18 +37,24 @@ Planned presets (`django-basic`, `django-enterprise`, `django-htmx`, `fastapi`, 
 
 ## Installation
 
-After a release is published to PyPI, the intended usage is:
+Install from PyPI or run directly with `uvx`:
 
 ```bash
-# Run without installing
-uvx lazy-lanzy --help
+# Run the latest release without installing
+uvx lazy-lanzy@latest --help
 
 # Or install as a persistent tool
 uv tool install lazy-lanzy
 lazy-lanzy --help
+
+# Upgrade an existing tool installation
+uv tool upgrade lazy-lanzy
+
+# Or install with pip
+pip install lazy-lanzy
 ```
 
-Until publication, use [Local development from source](#local-development-from-source) below. Do not rely on `pip install lazy-lanzy` until the package actually appears on PyPI.
+For developing Lazy-Lanzy itself from a local checkout, see [Local development from source](#local-development-from-source).
 
 ## Quick start
 
@@ -159,13 +165,13 @@ Deterministic documentation refresh:
 - updates `.lazy-lanzy.json` to list all 15 documents and `ai_docs: true` when files are written;
 - `--dry-run` shows the plan without writing; `--diff` additionally prints unified diffs and never writes.
 
-### `lazy-lanzy templates`
+### `lazy-lanzy templates [--json]`
 
-Shows available templates with version, supported Python versions/database, description, and post-generation steps, followed by the roadmap table where each preset is explicitly marked **not available**.
+Shows available templates with version, supported Python versions/database, description, and post-generation steps, followed by the roadmap table where each preset is explicitly marked **not available**. Pass `--json` for machine-readable output.
 
 ### Global options
 
-`--help` shows command help for the root command and every subcommand. `--version` prints `lazy-lanzy 0.1.0`.
+`--help` shows command help for the root command and every subcommand. `--version` prints the installed version (for example `lazy-lanzy 0.1.2`). Shell completion is available via `--install-completion` and `--show-completion`.
 
 ### Exit codes
 
@@ -218,15 +224,15 @@ Scaffold and documentation templates are loaded with `importlib.resources` / Jin
 
 ## Publishing
 
-See [PUBLISHING.md](PUBLISHING.md) for the verified build, wheel/sdist smoke test, TestPyPI upload, and PyPI Trusted Publishing workflow. This repository does **not** claim that `lazy-lanzy` has been published; credentials are never stored in source.
+See [PUBLISHING.md](PUBLISHING.md) for the build, wheel/sdist smoke test, and PyPI Trusted Publishing workflow (automated via `.github/workflows/publish.yml` on GitHub Releases). Credentials are never stored in source.
 
 ## Known limitations and roadmap
 
 - Only `django-labb` is implemented. The six other registered presets are roadmap entries only.
-- SQLite is the only database option in 0.1.0.
+- SQLite is the only database option in 0.1.x.
 - `docs`/`check` inspection is intentionally static and conservative: it parses `apps/*/apps.py`, `apps/*/models.py` via `ast`, reads `labb.yaml`, and checks file presence; it does not import project code or infer routes, field types, relationships, or business rules. Document those in user-maintained blocks.
 - `uv.lock` generation requires `uv` and network access; without `--lock`, no lockfile is created.
-- No CI workflow, authentication feature commands, audit-log commands, or `docs sync` command exist in 0.1.0; they are documented only as future ideas.
+- Authentication feature commands, audit-log commands, and `docs sync` do not exist yet; they are documented only as future ideas.
 - The generated project deliberately does not use React, Vue, Next.js, or any JavaScript framework; it uses Django Templates, django-cotton, labb, Tailwind CSS, and daisyUI.
 
 ## License

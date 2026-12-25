@@ -55,7 +55,7 @@ app = typer.Typer(
         "documentation coding agents can trust."
     ),
     no_args_is_help=True,
-    add_completion=False,
+    add_completion=True,
     rich_markup_mode="rich",
 )
 
@@ -828,10 +828,54 @@ def docs(
 
 
 @app.command("templates")
-def list_templates() -> None:
+def list_templates(
+    json_output: Annotated[
+        bool,
+        typer.Option("--json", help="Output available and roadmap templates as JSON."),
+    ] = False,
+) -> None:
     """List available templates and the clearly marked roadmap."""
     available = registry.available()
     planned = registry.planned()
+
+    if json_output:
+        payload = {
+            "available": [
+                {
+                    "id": spec.id,
+                    "title": spec.title,
+                    "version": spec.version,
+                    "description": spec.description,
+                    "status": spec.status,
+                    "python_versions": list(spec.python_versions),
+                    "default_python": spec.default_python,
+                    "databases": list(spec.databases),
+                    "default_database": spec.default_database,
+                    "post_generation_steps": [
+                        {
+                            "id": step.id,
+                            "description": step.description,
+                            "optional": step.optional,
+                            "requires_network": step.requires_network,
+                        }
+                        for step in spec.post_generation_steps
+                    ],
+                    "tags": list(spec.tags),
+                }
+                for spec in available
+            ],
+            "planned": [
+                {
+                    "id": spec.id,
+                    "title": spec.title,
+                    "status": spec.status,
+                    "roadmap": spec.roadmap,
+                }
+                for spec in planned
+            ],
+        }
+        typer.echo(json.dumps(payload, indent=2))
+        raise typer.Exit(code=0)
 
     if available:
         table = Table(title="Available templates", header_style="bold cyan")

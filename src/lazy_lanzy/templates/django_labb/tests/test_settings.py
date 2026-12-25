@@ -58,6 +58,15 @@ def test_development_enables_browser_reload() -> None:
     assert "django_browser_reload.middleware.BrowserReloadMiddleware" in settings.MIDDLEWARE
 
 
+def test_development_uses_uncached_template_loaders() -> None:
+    loaders = settings.TEMPLATES[0]["OPTIONS"]["loaders"]
+    assert loaders == [
+        "django_cotton.cotton_loader.Loader",
+        "django.template.loaders.filesystem.Loader",
+        "django.template.loaders.app_directories.Loader",
+    ]
+
+
 def test_production_settings_require_secret_key(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("DJANGO_SECRET_KEY", "")
     monkeypatch.setenv("DJANGO_ALLOWED_HOSTS", "example.com")

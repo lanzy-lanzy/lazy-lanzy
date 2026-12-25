@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner
 
-from lazy_lanzy import cli, generator
+from lazy_lanzy import __version__, cli, generator
 from lazy_lanzy.config import InitOptions
 from lazy_lanzy.docs_generator import USER_END
 from lazy_lanzy.generator import LockOutcome
@@ -41,7 +41,7 @@ def test_help_version_and_command_help() -> None:
 
     version = runner.invoke(cli.app, ["--version"])
     assert version.exit_code == 0
-    assert version.output.strip() == "lazy-lanzy 0.1.1"
+    assert version.output.strip() == f"lazy-lanzy {__version__}"
 
     init_help = runner.invoke(cli.app, ["init", "--help"])
     assert init_help.exit_code == 0
@@ -88,7 +88,7 @@ def test_templates_command_separates_available_from_roadmap() -> None:
     flat = _flat(result.output)
     assert "Available templates" in flat
     assert "django-labb" in flat
-    assert "0.1.1" in flat
+    assert __version__ in flat
     assert "uv-lock" in flat
     assert "requires network" in flat
     assert "Roadmap - planned presets, NOT available in this release" in flat
@@ -103,6 +103,18 @@ def test_templates_command_separates_available_from_roadmap() -> None:
         assert planned in flat
     assert "not available" in flat
     assert "cannot be selected yet" in flat
+
+
+def test_templates_command_json_output() -> None:
+    result = runner.invoke(cli.app, ["templates", "--json"])
+    assert result.exit_code == 0
+    payload = json.loads(result.output)
+    assert [item["id"] for item in payload["available"]] == ["django-labb"]
+    assert payload["available"][0]["version"] == __version__
+    assert payload["available"][0]["status"] == "available"
+    planned_ids = {item["id"] for item in payload["planned"]}
+    assert {"django-basic", "django-htmx", "fastapi", "python-cli"} <= planned_ids
+    assert all(item["status"] == "planned" for item in payload["planned"])
 
 
 def test_init_yes_noninteractive_creates_valid_project(tmp_path: Path) -> None:
@@ -621,4 +633,4 @@ def test_python_module_entry_point(tmp_path: Path) -> None:
         check=False,
     )
     assert completed.returncode == 0, completed.stderr
-    assert completed.stdout.strip() == "lazy-lanzy 0.1.1"
+    assert completed.stdout.strip() == f"lazy-lanzy {__version__}"

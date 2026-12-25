@@ -158,13 +158,13 @@ def validate_python_version(value: str) -> str:
 
 
 def validate_database(value: str) -> str:
-    """Validate the database option (SQLite only in v0.1.0)."""
+    """Validate the database option (SQLite only in this release)."""
     candidate = (value or "").strip().lower()
     if candidate not in SUPPORTED_DATABASES:
         supported = ", ".join(SUPPORTED_DATABASES)
         raise UsageError(
-            f"Unsupported database: {value!r}. Supported databases in v0.1.0: {supported}.",
-            hint="SQLite is the only supported database in v0.1.0; omit --database or pass sqlite.",
+            f"Unsupported database: {value!r}. Supported databases in v{GENERATOR_VERSION}: {supported}.",
+            hint=f"SQLite is the only supported database in v{GENERATOR_VERSION}; omit --database or pass sqlite.",
         )
     return candidate
 

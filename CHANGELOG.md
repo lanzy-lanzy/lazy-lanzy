@@ -2,6 +2,23 @@
 
 All notable changes to Lazy-Lanzy are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses semantic versioning within the `0.x` line.
 
+## [0.1.2] - 2026-12-25
+
+### Added
+
+- **CI workflow (`.github/workflows/ci.yml`)**: runs Ruff lint, unit/CLI tests across Python 3.11–3.13, and wheel/sdist packaging verification on pushes to `main` and pull requests.
+- **Pre-publish test gate**: `.github/workflows/publish.yml` now runs `ruff check .` and `pytest` before building and publishing distributions to PyPI.
+- **PyPI project links**: added `[project.urls]` (`Homepage`, `Repository`, `Issues`, `Changelog`) to `pyproject.toml`.
+- **`lazy-lanzy templates --json`**: added machine-readable JSON output for available and roadmap templates.
+- **Shell completion**: enabled Typer `--install-completion` / `--show-completion` flags.
+- **Uncached development template loaders**: `config/settings/development.py` now disables `django.template.loaders.cached.Loader` so Django and Cotton template edits reflect immediately alongside `django-browser-reload`.
+
+### Changed
+
+- Updated `README.md` and `PUBLISHING.md` to reflect live PyPI availability (`uvx lazy-lanzy@latest`, `uv tool install lazy-lanzy`, `pip install lazy-lanzy`) and active Trusted Publishing.
+- Documented `django-shortcuts` commands (`uv run django r`, `m`, `mm`, `t`) and `django-browser-reload` live reload in generated `DEVELOPMENT.md`.
+- Replaced hardcoded `0.1.0` strings in registry/database error messages with `GENERATOR_VERSION`.
+
 ## [0.1.1] - 2026-12-25
 
 ### Added
