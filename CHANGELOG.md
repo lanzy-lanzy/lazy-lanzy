@@ -2,6 +2,15 @@
 
 All notable changes to Lazy-Lanzy are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses semantic versioning within the `0.x` line.
 
+## [0.1.3] - 2026-12-25
+
+### Added
+
+- **Automatic dependency & CSS setup (`--install` / `--no-install`)**:
+  - Interactive `lazy-lanzy init` now prompts to install dependencies (`uv sync`, `npm install`, `uv run labb build`) with default **Yes**, so `node_modules/` and `.venv/` are ready immediately and `uv run labb build` / `uv run labb dev` work out of the box.
+  - Non-interactive `lazy-lanzy init <name> --yes` stays fast and offline-safe by default; pass `--install` (`lazy-lanzy init <name> --install --yes`) to run full setup in one command.
+  - Gracefully skips missing tools (`uv` or `npm`) without failing generation, and tailors the Next Steps panel to show `uv run labb dev` and `uv run labb build`.
+
 ## [0.1.2] - 2026-12-25
 
 ### Added

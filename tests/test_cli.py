@@ -15,7 +15,7 @@ from typer.testing import CliRunner
 from lazy_lanzy import __version__, cli, generator
 from lazy_lanzy.config import InitOptions
 from lazy_lanzy.docs_generator import USER_END
-from lazy_lanzy.generator import LockOutcome
+from lazy_lanzy.generator import InstallOutcome, InstallStepOutcome, LockOutcome
 from lazy_lanzy.inspection import load_manifest
 
 _ANSI_RE = re.compile(r"\x1b\[[0-9;]*m")
@@ -61,6 +61,8 @@ def test_help_version_and_command_help() -> None:
         "--yes",
         "--force",
         "--lock",
+        "--install",
+        "--no-install",
     ):
         assert flag in init_text
 
@@ -230,6 +232,7 @@ def test_init_interactive_prompts(tmp_path: Path, monkeypatch: pytest.MonkeyPatc
             "sqlite",
             "n",
             "y",
+            "n",
             "",
         ]
     )
@@ -248,6 +251,7 @@ def test_init_interactive_prompts(tmp_path: Path, monkeypatch: pytest.MonkeyPatc
     assert "Python version" in result.output
     assert "Generate AI documentation?" in result.output
     assert "Generate tests and lint configuration?" in result.output
+    assert "Install dependencies now" in result.output
 
 
 def test_init_interactive_reprompts_on_invalid_values(
@@ -265,6 +269,7 @@ def test_init_interactive_reprompts_on_invalid_values(
             "3.14",
             "postgres",
             "sqlite",
+            "n",
             "n",
             "n",
         ]
@@ -352,6 +357,7 @@ def test_init_force_interactive_confirmation_decline_and_accept(
         "sqlite",
         "--docs",
         "--tests",
+        "--no-install",
         "--force",
     ]
     declined = runner.invoke(cli.app, base_args, input="n\n")
@@ -364,6 +370,64 @@ def test_init_force_interactive_confirmation_decline_and_accept(
     assert accepted.exit_code == 0, accepted.output
     assert manage.read_text(encoding="utf-8") == fresh
     assert "Replaced (1)" in _flat(accepted.output)
+
+
+def test_init_install_success_updates_next_steps(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    called_dirs: list[Path] = []
+
+    def fake_install(project_dir: Path, *, timeout: int = 300) -> InstallOutcome:
+        called_dirs.append(project_dir)
+        return InstallOutcome(
+            status="completed",
+            steps=(
+                InstallStepOutcome("uv-sync", "ok", "Installed Python dependencies."),
+                InstallStepOutcome("npm-install", "ok", "Installed node_modules."),
+                InstallStepOutcome("labb-build", "ok", "Built CSS."),
+            ),
+        )
+
+    monkeypatch.setattr(generator, "run_post_install", fake_install)
+    result = runner.invoke(
+        cli.app,
+        ["init", "ready-app", "--yes", "--install", "--output-dir", str(tmp_path)],
+    )
+    assert result.exit_code == 0, result.output
+    assert called_dirs == [(tmp_path / "ready-app").resolve()]
+    flat = _flat(result.output)
+    assert "uv-sync: Installed Python dependencies." in flat
+    assert "npm-install: Installed node_modules." in flat
+    assert "labb-build: Built CSS." in flat
+    assert "uv run labb dev" in flat
+    assert "uv run labb build" in flat
+    assert "  uv sync\n" not in result.output
+
+
+def test_init_install_partial_when_npm_unavailable(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def fake_install(project_dir: Path, *, timeout: int = 300) -> InstallOutcome:
+        return InstallOutcome(
+            status="partial",
+            steps=(
+                InstallStepOutcome("uv-sync", "ok", "Installed Python dependencies."),
+                InstallStepOutcome("npm-install", "unavailable", "npm was not found on PATH."),
+                InstallStepOutcome("labb-build", "skipped", "Skipped labb build."),
+            ),
+        )
+
+    monkeypatch.setattr(generator, "run_post_install", fake_install)
+    result = runner.invoke(
+        cli.app,
+        ["init", "partial-app", "--yes", "--install", "--output-dir", str(tmp_path)],
+    )
+    assert result.exit_code == 0, result.output
+    flat = _flat(result.output)
+    assert "npm was not found on PATH." in flat
+    assert "npm install" in flat
+    assert "uv run labb build" in flat
+    assert "uv run labb dev" in flat
 
 
 def test_init_lock_success_and_reporting(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

@@ -130,6 +130,15 @@ def build_default_registry() -> TemplateRegistry:
                     requires_network=True,
                     optional=True,
                 ),
+                PostGenerationStep(
+                    id="install",
+                    description=(
+                        "Install Python and Node dependencies (`uv sync`, `npm install`) "
+                        "and build CSS (`uv run labb build`)."
+                    ),
+                    requires_network=True,
+                    optional=True,
+                ),
             ),
             tags=("django", "labb", "tailwind", "daisyui", "sqlite"),
         )

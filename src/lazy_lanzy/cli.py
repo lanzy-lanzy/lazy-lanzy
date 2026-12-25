@@ -220,6 +220,12 @@ def _print_generation_plan(options: config.InitOptions, spec: TemplateSpec) -> N
         if options.lock
         else "not created (pass --lock to enable)",
     )
+    table.add_row(
+        "Install setup",
+        "uv sync + npm install + uv run labb build (requires network)"
+        if options.install
+        else "skipped (pass --install to install Python & Node dependencies)",
+    )
     if options.force:
         table.add_row(
             "Force overwrite",
@@ -231,13 +237,19 @@ def _print_generation_plan(options: config.InitOptions, spec: TemplateSpec) -> N
 
 def _print_replaced_and_preserved(result: GenerationResult) -> None:
     generated = set(result.scaffold_files) | set(result.docs_files) | {config.MANIFEST_FILENAME}
-    if result.lock.status == "created":
+    if result.lock.status == "created" or result.install.step_succeeded("uv-sync"):
         generated.add("uv.lock")
+    if result.install.step_succeeded("npm-install"):
+        generated.add("package-lock.json")
+    ignored_roots = {".venv", "node_modules", ".labb"}
     extras: list[str] = []
     if result.destination.is_dir():
         for path in result.destination.rglob("*"):
             if path.is_file():
-                rel = path.relative_to(result.destination).as_posix()
+                rel_parts = path.relative_to(result.destination).parts
+                if rel_parts and rel_parts[0] in ignored_roots:
+                    continue
+                rel = "/".join(rel_parts)
                 if rel not in generated:
                     extras.append(rel)
     extras.sort()
@@ -292,23 +304,58 @@ def _print_lock_outcome(result: GenerationResult) -> None:
         )
 
 
-def _print_next_steps(options: config.InitOptions) -> None:
+def _print_install_outcome(result: GenerationResult) -> None:
+    outcome = result.install
+    if outcome.status == "skipped":
+        return
+    console.print()
+    for step in outcome.steps:
+        if step.status == "ok":
+            console.print(f"[green]{escape(step.step)}:[/green] {escape(step.message)}")
+        elif step.status == "skipped":
+            console.print(f"[dim]{escape(step.step)}: {escape(step.message)}[/dim]")
+        else:
+            console.print(f"[yellow]{escape(step.step)}:[/yellow] {escape(step.message)}")
+
+
+def _print_next_steps(options: config.InitOptions, result: GenerationResult) -> None:
     destination = (Path(options.output_dir).expanduser() / options.project.slug).resolve()
     displayed = _display_path(destination)
+    uv_synced = result.install.step_succeeded("uv-sync")
+    npm_installed = result.install.step_succeeded("npm-install")
+    labb_built = result.install.step_succeeded("labb-build")
+
     lines = ["[bold]Next steps:[/bold]"]
     if displayed != ".":
         lines.append(f"  {escape(_cd_command(displayed))}")
+    if not uv_synced:
+        lines.append("  uv sync")
     lines.extend(
         [
-            "  uv sync",
             "  uv run python manage.py migrate",
             "  uv run python manage.py createsuperuser",
             "  uv run python manage.py runserver",
             "",
-            "[dim]Styles are prebuilt. After changing templates or CSS sources: "
-            "npm install && uv run labb build. Validate later with: lazy-lanzy check[/dim]",
         ]
     )
+    if npm_installed and labb_built:
+        lines.append(
+            "[dim]Python & Node dependencies and CSS are ready. Run `uv run labb dev` to "
+            "watch templates and rebuild CSS, or `uv run labb build` for a minified build. "
+            "Validate later with: lazy-lanzy check[/dim]"
+        )
+    elif npm_installed:
+        lines.append(
+            "[dim]node_modules is installed. Run `uv run labb build` (minified) or "
+            "`uv run labb dev` (watch mode) to rebuild CSS. "
+            "Validate later with: lazy-lanzy check[/dim]"
+        )
+    else:
+        lines.append(
+            "[dim]Styles are prebuilt. After changing templates or CSS sources: "
+            "npm install && uv run labb build (or uv run labb dev). "
+            "Validate later with: lazy-lanzy check[/dim]"
+        )
     console.print()
     console.print(Panel("\n".join(lines), border_style="green", title="Project ready"))
 
@@ -325,6 +372,7 @@ def _run_init(
     yes: bool,
     force: bool,
     lock: bool,
+    install: bool | None,
 ) -> None:
     interactive = not yes
     if interactive and not _stdin_is_tty():
@@ -411,6 +459,18 @@ def _run_init(
     else:
         resolved_tests = tests_enabled
 
+    if install is None:
+        resolved_install = (
+            typer.confirm(
+                "Install dependencies now (uv sync, npm install, labb build)?",
+                default=True,
+            )
+            if interactive
+            else False
+        )
+    else:
+        resolved_install = install
+
     options = config.InitOptions(
         project=project,
         template_id=spec.id,
@@ -421,6 +481,7 @@ def _run_init(
         output_dir=output_path,
         force=force,
         lock=lock,
+        install=bool(resolved_install),
     )
 
     _print_generation_plan(options, spec)
@@ -462,7 +523,8 @@ def _run_init(
     )
     _print_replaced_and_preserved(result)
     _print_lock_outcome(result)
-    _print_next_steps(options)
+    _print_install_outcome(result)
+    _print_next_steps(options, result)
 
 
 @app.command()
@@ -544,6 +606,16 @@ def init(
             help="Run `uv lock` to create a real uv.lock (requires uv and network access).",
         ),
     ] = False,
+    install: Annotated[
+        bool | None,
+        typer.Option(
+            "--install/--no-install",
+            help=(
+                "Run `uv sync`, `npm install`, and `uv run labb build` after generation "
+                "(interactive default: yes; with --yes: off unless --install is passed)."
+            ),
+        ),
+    ] = None,
 ) -> None:
     """Create a runnable project from a template.
 
@@ -563,6 +635,7 @@ def init(
             yes=yes,
             force=force,
             lock=lock,
+            install=install,
         )
     except (typer.Abort, KeyboardInterrupt, EOFError):
         _abort()

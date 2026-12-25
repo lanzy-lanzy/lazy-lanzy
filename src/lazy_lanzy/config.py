@@ -80,6 +80,7 @@ class InitOptions:
     output_dir: Path = field(default_factory=Path)
     force: bool = False
     lock: bool = False
+    install: bool = False
 
 
 def derive_title(slug: str) -> str:

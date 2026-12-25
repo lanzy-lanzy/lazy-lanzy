@@ -552,3 +552,48 @@ def test_force_collision_preflight_rejects_file_directory_conflict(
         generate_project(make_options(output_dir=tmp_path, force=True))
     assert apps_dir.is_file()
     assert _staging_dirs(tmp_path) == []
+
+
+def test_run_post_install_all_steps_succeed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    commands: list[list[str]] = []
+
+    monkeypatch.setattr(
+        generator.shutil, "which", lambda name: f"/usr/bin/{name}" if name in {"uv", "npm"} else None
+    )
+
+    def fake_run(cmd: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
+        commands.append(cmd)
+        assert "VIRTUAL_ENV" not in kwargs["env"]  # type: ignore[operator]
+        return subprocess.CompletedProcess(cmd, 0, stdout="ok", stderr="")
+
+    monkeypatch.setattr(generator.subprocess, "run", fake_run)
+    outcome = generator.run_post_install(tmp_path)
+    assert outcome.status == "completed"
+    assert [s.step for s in outcome.steps] == ["uv-sync", "npm-install", "labb-build"]
+    assert all(s.status == "ok" for s in outcome.steps)
+    assert commands == [
+        ["/usr/bin/uv", "sync"],
+        ["/usr/bin/npm", "install"],
+        ["/usr/bin/uv", "run", "labb", "build"],
+    ]
+
+
+def test_run_post_install_gracefully_handles_missing_npm(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(
+        generator.shutil, "which", lambda name: "/usr/bin/uv" if name == "uv" else None
+    )
+    monkeypatch.setattr(
+        generator.subprocess,
+        "run",
+        lambda cmd, **kwargs: subprocess.CompletedProcess(cmd, 0, stdout="ok", stderr=""),
+    )
+    outcome = generator.run_post_install(tmp_path)
+    assert outcome.status == "partial"
+    by_step = {s.step: s for s in outcome.steps}
+    assert by_step["uv-sync"].status == "ok"
+    assert by_step["npm-install"].status == "unavailable"
+    assert by_step["labb-build"].status == "skipped"

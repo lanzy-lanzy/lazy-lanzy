@@ -59,11 +59,14 @@ For developing Lazy-Lanzy itself from a local checkout, see [Local development f
 ## Quick start
 
 ```bash
-# Interactive: prompts for every option
+# Interactive: prompts for every option (including auto-installing uv + npm + labb build)
 lazy-lanzy init
 
-# Noninteractive with defaults
+# Noninteractive with defaults (fast, offline-safe)
 lazy-lanzy init procurement-system --template django-labb --yes
+
+# Noninteractive + install Python & Node dependencies and build CSS in one command
+lazy-lanzy init procurement-system --install --yes
 ```
 
 Then work in the generated project:
@@ -102,6 +105,7 @@ lazy-lanzy init [PROJECT_NAME] [OPTIONS]
 | `--yes`, `-y` | Never prompt; use flags and defaults. Required when stdin is not a terminal | Off |
 | `--force`, `-f` | For a non-empty destination, replace **only** generated non-documentation files that differ; existing Markdown docs and user blocks are preserved, and nothing is deleted | Off |
 | `--lock` | Run a real `uv lock` in staging to create `uv.lock` (requires `uv` and network access) | Off |
+| `--install` / `--no-install` | Run `uv sync`, `npm install`, and `uv run labb build` after generation so `.venv/`, `node_modules/`, and CSS are ready immediately | Prompted (`Yes`) when interactive; off with `--yes` unless `--install` is passed |
 
 Unsafe names (empty, leading digits, spaces, path separators, `.`/`..`, Windows reserved names, non-ASCII) are rejected with exit code 2 before anything is written. Without `--yes`, a non-terminal stdin is rejected with a hint to use `--yes` rather than hanging.
 

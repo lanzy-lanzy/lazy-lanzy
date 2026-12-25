@@ -104,7 +104,7 @@ def test_default_registry_has_one_available_template() -> None:
     assert spec.default_python == "3.12"
     assert spec.databases == ("sqlite",)
     assert spec.required_vars
-    assert [step.id for step in spec.post_generation_steps] == ["uv-lock"]
+    assert [step.id for step in spec.post_generation_steps] == ["uv-lock", "install"]
     assert spec.post_generation_steps[0].requires_network is True
     assert spec.post_generation_steps[0].optional is True
 
@@ -175,3 +175,4 @@ def test_init_options_defaults() -> None:
     assert options.tests_enabled is True
     assert options.force is False
     assert options.lock is False
+    assert options.install is False

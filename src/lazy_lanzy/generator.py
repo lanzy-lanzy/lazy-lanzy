@@ -236,6 +236,22 @@ class LockOutcome:
     message: str = ""
 
 
+@dataclass(frozen=True)
+class InstallStepOutcome:
+    step: str  # "uv-sync" | "npm-install" | "labb-build"
+    status: str  # "ok" | "skipped" | "unavailable" | "failed"
+    message: str = ""
+
+
+@dataclass(frozen=True)
+class InstallOutcome:
+    status: str  # "completed" | "partial" | "skipped" | "failed"
+    steps: tuple[InstallStepOutcome, ...] = ()
+
+    def step_succeeded(self, step_name: str) -> bool:
+        return any(s.step == step_name and s.status == "ok" for s in self.steps)
+
+
 @dataclass
 class GenerationResult:
     destination: Path
@@ -245,6 +261,7 @@ class GenerationResult:
     preserved_existing_files: bool = False
     preserved_doc_files: list[str] = field(default_factory=list)
     lock: LockOutcome = field(default_factory=lambda: LockOutcome("skipped"))
+    install: InstallOutcome = field(default_factory=lambda: InstallOutcome("skipped"))
     docs_files: list[str] = field(default_factory=list)
     scaffold_files: list[str] = field(default_factory=list)
 
@@ -293,6 +310,133 @@ def run_uv_lock(project_dir: Path, *, timeout: int = 300) -> LockOutcome:
         f"`uv lock` failed ({detail}). The project was still generated; run `uv lock` inside "
         "the project after fixing the cause.",
     )
+
+
+def _clean_subprocess_env() -> dict[str, str]:
+    """Return a copy of the environment without an active parent VIRTUAL_ENV."""
+    env = dict(os.environ)
+    env.pop("VIRTUAL_ENV", None)
+    return env
+
+
+def _run_install_command(
+    *,
+    step: str,
+    executable_name: str,
+    args: list[str],
+    display_cmd: str,
+    project_dir: Path,
+    timeout: int,
+    missing_hint: str,
+    success_message: str,
+) -> InstallStepOutcome:
+    exe_path = shutil.which(executable_name)
+    if exe_path is None:
+        return InstallStepOutcome(step, "unavailable", missing_hint)
+    try:
+        completed = subprocess.run(
+            [exe_path, *args],
+            cwd=project_dir,
+            env=_clean_subprocess_env(),
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+            check=False,
+            shell=False,
+        )
+    except subprocess.TimeoutExpired:
+        return InstallStepOutcome(
+            step,
+            "failed",
+            f"`{display_cmd}` timed out after {timeout} seconds. Run `{display_cmd}` inside "
+            "the project manually.",
+        )
+    except OSError as exc:
+        return InstallStepOutcome(
+            step,
+            "failed",
+            f"Could not run `{display_cmd}`: {exc}. Run `{display_cmd}` inside the project "
+            "manually.",
+        )
+    if completed.returncode == 0:
+        return InstallStepOutcome(step, "ok", success_message)
+    detail_lines = [
+        line
+        for line in ((completed.stderr or "") + "\n" + (completed.stdout or "")).splitlines()
+        if line.strip()
+    ]
+    detail = " | ".join(detail_lines[-3:]) if detail_lines else f"exit code {completed.returncode}"
+    return InstallStepOutcome(
+        step,
+        "failed",
+        f"`{display_cmd}` failed ({detail}). Run `{display_cmd}` inside the project after "
+        "fixing the cause.",
+    )
+
+
+def run_post_install(project_dir: Path, *, timeout: int = 300) -> InstallOutcome:
+    """Run ``uv sync``, ``npm install``, and ``uv run labb build`` in ``project_dir``.
+
+    Never raises; each step reports its own outcome so partial environments
+    (e.g. Python/uv available without Node.js) still succeed gracefully.
+    """
+    uv_step = _run_install_command(
+        step="uv-sync",
+        executable_name="uv",
+        args=["sync"],
+        display_cmd="uv sync",
+        project_dir=project_dir,
+        timeout=timeout,
+        missing_hint=(
+            "uv was not found on PATH, so Python dependencies were not installed. "
+            "Install uv and run `uv sync` inside the project."
+        ),
+        success_message="Installed Python environment and dependencies with `uv sync`.",
+    )
+
+    npm_step = _run_install_command(
+        step="npm-install",
+        executable_name="npm",
+        args=["install"],
+        display_cmd="npm install",
+        project_dir=project_dir,
+        timeout=timeout,
+        missing_hint=(
+            "npm was not found on PATH, so node_modules was not installed. "
+            "The prebuilt stylesheet still works; install Node.js 20+ and run "
+            "`npm install` when you want to rebuild CSS."
+        ),
+        success_message="Installed Tailwind CSS and daisyUI into node_modules with `npm install`.",
+    )
+
+    if uv_step.status == "ok" and npm_step.status == "ok":
+        labb_step = _run_install_command(
+            step="labb-build",
+            executable_name="uv",
+            args=["run", "labb", "build"],
+            display_cmd="uv run labb build",
+            project_dir=project_dir,
+            timeout=timeout,
+            missing_hint="uv was not found on PATH, so `uv run labb build` was skipped.",
+            success_message="Built labb/Tailwind stylesheet with `uv run labb build`.",
+        )
+    else:
+        labb_step = InstallStepOutcome(
+            "labb-build",
+            "skipped",
+            "Skipped `uv run labb build` because `uv sync` and `npm install` must both succeed "
+            "first. Prebuilt static/css/output.css is already in place.",
+        )
+
+    steps = (uv_step, npm_step, labb_step)
+    ok_count = sum(1 for s in steps if s.status == "ok")
+    if ok_count == len(steps):
+        status = "completed"
+    elif ok_count > 0:
+        status = "partial"
+    else:
+        status = "failed"
+    return InstallOutcome(status=status, steps=steps)
 
 
 def _stage_relative_files(staging: Path) -> list[str]:
@@ -551,6 +695,8 @@ def generate_project(
                 ) from exc
             staging = None  # moved; nothing to clean up
             result.created_files = sorted(_stage_relative_files(dest))
+            if options.install:
+                result.install = run_post_install(dest)
             return result
 
         if not dest_entries:
@@ -574,6 +720,8 @@ def generate_project(
                 ) from exc
             staging = None
             result.created_files = sorted(_stage_relative_files(dest))
+            if options.install:
+                result.install = run_post_install(dest)
             return result
 
         # Destination is a non-empty directory and --force was requested.
@@ -593,6 +741,8 @@ def generate_project(
         result.unchanged_files = identical
         result.preserved_doc_files = preserved_docs
         result.preserved_existing_files = True
+        if options.install:
+            result.install = run_post_install(dest)
         return result
     finally:
         if staging is not None and staging.exists():
