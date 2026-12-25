@@ -31,25 +31,25 @@ def test_generate_full_project_manifest_and_assets(generated: generator.Generati
     root = generated.destination
     assert root == generated.destination
     assert generated.lock.status == "skipped"
-    assert len(generated.scaffold_files) == 41
+    assert len(generated.scaffold_files) == 42
     assert len(generated.docs_files) == 15
-    assert len(generated.created_files) == 57
+    assert len(generated.created_files) == 58
 
     manifest = load_manifest(root)
     assert manifest.project_name == "demo-site"
     assert manifest.project_title == "Demo Site"
     assert manifest.python_module == "demo_site"
     assert manifest.template_id == "django-labb"
-    assert manifest.template_version == "0.1.0"
+    assert manifest.template_version == "0.1.1"
     assert manifest.python_version == "3.12"
     assert manifest.database == "sqlite"
     assert manifest.ai_docs is True
     assert manifest.tests_enabled is True
-    assert len(manifest.scaffold_files) == 41
+    assert len(manifest.scaffold_files) == 42
     assert len(manifest.documentation_files) == 15
     raw = json.loads((root / ".lazy-lanzy.json").read_text(encoding="utf-8"))
     assert raw["generator"]["name"] == "lazy-lanzy"
-    assert raw["generator"]["version"] == "0.1.0"
+    assert raw["generator"]["version"] == "0.1.1"
 
     for rel in (
         "manage.py",
@@ -65,6 +65,7 @@ def test_generate_full_project_manifest_and_assets(generated: generator.Generati
         "apps/core/views.py",
         "apps/accounts/apps.py",
         "apps/common/models.py",
+        "apps/common/storage.py",
         "templates/base.html",
         "templates/core/home.html",
         "templates/cotton/components/site_header.html",
@@ -117,10 +118,10 @@ def test_generate_full_project_manifest_and_assets(generated: generator.Generati
 @pytest.mark.parametrize(
     ("ai_docs", "tests_enabled", "scaffold_count", "docs_count"),
     [
-        (True, True, 41, 15),
-        (True, False, 36, 15),
-        (False, True, 41, 1),
-        (False, False, 36, 1),
+        (True, True, 42, 15),
+        (True, False, 37, 15),
+        (False, True, 42, 1),
+        (False, False, 37, 1),
     ],
 )
 def test_generate_option_variants_pass_validation(
@@ -447,7 +448,7 @@ def test_generate_with_lock_success_reports_created(
     result = generate_project(make_options(output_dir=tmp_path, lock=True))
     assert result.lock.status == "created"
     assert (result.destination / "uv.lock").read_text(encoding="utf-8") == "version = 1\n"
-    assert len(result.created_files) == 58
+    assert len(result.created_files) == 59
     report = check_project(result.destination, load_manifest(result.destination))
     assert report.ok is True
 

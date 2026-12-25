@@ -7,15 +7,17 @@ dependencies = [
     "django[[ django_spec ]]",
     "labbui[[ labbui_spec ]]",
     "django-cotton[[ cotton_spec ]]",
+    "django-shortcuts[[ django_shortcuts_spec ]]",
 ]
 
-[% if tests_enabled %]
 [dependency-groups]
 dev = [
-    "pytest[[ pytest_spec ]]",
+    "django-browser-reload[[ django_browser_reload_spec ]]",
+[% if tests_enabled %]    "pytest[[ pytest_spec ]]",
     "pytest-django[[ pytest_django_spec ]]",
     "ruff[[ ruff_spec ]]",
-]
+[% endif %]]
+[% if tests_enabled %]
 
 [tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = "config.settings.development"

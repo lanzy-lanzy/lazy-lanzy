@@ -98,7 +98,7 @@ def test_default_registry_has_one_available_template() -> None:
     available = registry.available()
     assert [spec.id for spec in available] == ["django-labb"]
     spec = registry.get("django-labb")
-    assert spec.version == "0.1.0"
+    assert spec.version == "0.1.1"
     assert spec.python_versions == ("3.11", "3.12", "3.13", "3.14")
     assert spec.default_python == "3.12"
     assert spec.databases == ("sqlite",)

@@ -63,7 +63,7 @@ REQUIRED_MIDDLEWARE = (
     "labb.middleware.ReactivityMiddleware",
 )
 
-REQUIRED_RUNTIME_DEPENDENCIES = ("django", "labbui", "django-cotton")
+REQUIRED_RUNTIME_DEPENDENCIES = ("django", "labbui", "django-cotton", "django-shortcuts")
 REQUIRED_DEV_DEPENDENCIES = ("pytest", "pytest-django", "ruff")
 REQUIRED_NODE_DEPENDENCIES = ("tailwindcss", "@tailwindcss/cli", "daisyui")
 
@@ -390,6 +390,7 @@ def _check_files(report: CheckReport, root: Path) -> None:
         "apps/common/__init__.py",
         "apps/common/apps.py",
         "apps/common/models.py",
+        "apps/common/storage.py",
         "apps/common/migrations/__init__.py",
     ]
     missing = _missing_files(root, app_files)
@@ -509,7 +510,7 @@ def _check_pyproject(report: CheckReport, root: Path) -> None:
             report,
             "Python runtime dependencies (pyproject.toml)",
             problems,
-            "Django, labbui, and django-cotton are declared in [project].dependencies.",
+            "Django, labbui, django-cotton, and django-shortcuts are declared in [project].dependencies.",
             hint="Restore the dependencies in pyproject.toml, then run `uv sync`.",
         )
 

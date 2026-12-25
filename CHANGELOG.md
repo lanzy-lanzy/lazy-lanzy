@@ -2,7 +2,15 @@
 
 All notable changes to Lazy-Lanzy are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses semantic versioning within the `0.x` line.
 
-## [0.1.0] - Unreleased
+## [0.1.1] - 2026-12-25
+
+### Added
+
+- **Development CSS cache-busting (`apps/common/storage.py`)**: added `DevCacheBustingStaticFilesStorage` in `config/settings/development.py` so `/static/css/output.css` automatically includes a `?v=<mtime>` query parameter and newly rebuilt labb/daisyUI/Tailwind styles apply immediately without hard-refreshing.
+- **Automatic browser reload (`django-browser-reload`)**: added `django-browser-reload>=1.18` to `[dependency-groups].dev`, enabled it in `config/settings/development.py`, and mounted `/__reload__/` in `config/urls.py` when `DEBUG = True`.
+- **`django-shortcuts`**: added `django-shortcuts>=1.6` to the `django-labb` runtime dependencies and validator checks.
+
+## [0.1.0] - 2026-12-25
 
 Initial source release candidate. Not yet published to PyPI or TestPyPI.
 

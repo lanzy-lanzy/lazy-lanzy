@@ -325,6 +325,8 @@ class ProjectFacts:
     labbui_series: str
     cotton_spec: str
     cotton_series: str
+    django_shortcuts_spec: str
+    django_browser_reload_spec: str
     pytest_spec: str
     pytest_django_spec: str
     ruff_spec: str
@@ -563,6 +565,8 @@ def inspect_project(root: Path, manifest: Manifest) -> ProjectFacts:
         labbui_series=config.LABBUI_SERIES,
         cotton_spec=config.DJANGO_COTTON_VERSION_SPEC,
         cotton_series=config.DJANGO_COTTON_SERIES,
+        django_shortcuts_spec=config.DJANGO_SHORTCUTS_VERSION_SPEC,
+        django_browser_reload_spec=config.DJANGO_BROWSER_RELOAD_VERSION_SPEC,
         pytest_spec=config.PYTEST_VERSION_SPEC,
         pytest_django_spec=config.PYTEST_DJANGO_VERSION_SPEC,
         ruff_spec=config.RUFF_VERSION_SPEC,

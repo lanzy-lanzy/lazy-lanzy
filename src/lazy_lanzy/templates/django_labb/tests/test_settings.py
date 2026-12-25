@@ -9,6 +9,7 @@ import pytest
 from django.apps import apps
 from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
+from django.test import Client
 
 from apps.common.models import TimeStampedModel
 
@@ -32,6 +33,29 @@ def test_timestamped_model_is_abstract() -> None:
     field_names = {field.name for field in TimeStampedModel._meta.fields}
 
     assert {"created_at", "updated_at"} <= field_names
+
+
+def test_development_static_css_url_includes_cache_buster() -> None:
+    from django.contrib.staticfiles.storage import staticfiles_storage
+
+    css_url = staticfiles_storage.url("css/output.css")
+
+    assert css_url.startswith("/static/css/output.css?v=")
+    version = css_url.split("?v=", maxsplit=1)[1]
+    assert version.isdigit()
+
+
+@pytest.mark.django_db
+def test_home_page_stylesheet_link_is_cache_busted(client: Client) -> None:
+    response = client.get("/")
+    html = response.content.decode()
+
+    assert 'href="/static/css/output.css?v=' in html
+
+
+def test_development_enables_browser_reload() -> None:
+    assert "django_browser_reload" in settings.INSTALLED_APPS
+    assert "django_browser_reload.middleware.BrowserReloadMiddleware" in settings.MIDDLEWARE
 
 
 def test_production_settings_require_secret_key(monkeypatch: pytest.MonkeyPatch) -> None:

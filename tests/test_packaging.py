@@ -30,7 +30,7 @@ requires_packaging = pytest.mark.skipif(
 FORBIDDEN_PATH_PARTS = frozenset(
     {"__pycache__", "node_modules", ".labb", ".venv", ".pytest_cache", ".ruff_cache"}
 )
-EXPECTED_TEMPLATE_COUNT = 41
+EXPECTED_TEMPLATE_COUNT = 42
 EXPECTED_DOC_COUNT = 15
 
 
@@ -161,8 +161,8 @@ def distributions(tmp_path_factory: pytest.TempPathFactory) -> Iterator[tuple[Pa
         timeout=600,
     )
     _assert_ok(completed, "python -m build")
-    wheels = sorted(outdir.glob("lazy_lanzy-0.1.0-*.whl"))
-    sdists = sorted(outdir.glob("lazy_lanzy-0.1.0.tar.gz"))
+    wheels = sorted(outdir.glob("lazy_lanzy-0.1.1-*.whl"))
+    sdists = sorted(outdir.glob("lazy_lanzy-0.1.1.tar.gz"))
     assert len(wheels) == 1, f"expected one wheel, found: {wheels}"
     assert len(sdists) == 1, f"expected one sdist, found: {sdists}"
     yield wheels[0], sdists[0]
@@ -189,13 +189,13 @@ def test_wheel_contains_assets_entry_point_and_clean_metadata(
             assert f"lazy_lanzy/documentation/{rel}" in names
 
         dist_infos = sorted(
-            name for name in names if name.startswith("lazy_lanzy-0.1.0.dist-info/")
+            name for name in names if name.startswith("lazy_lanzy-0.1.1.dist-info/")
         )
         assert dist_infos
         metadata_name = next(name for name in dist_infos if name.endswith("/METADATA"))
         metadata = archive.read(metadata_name).decode("utf-8")
         assert "Name: lazy-lanzy" in metadata
-        assert "Version: 0.1.0" in metadata
+        assert "Version: 0.1.1" in metadata
         assert "Requires-Python: >=3.11" in metadata
         for dependency in ("jinja2", "pyyaml", "rich", "typer"):
             assert f"Requires-Dist: {dependency}" in metadata
@@ -215,7 +215,7 @@ def test_sdist_contains_sources_tests_docs_and_publishing_files(
     with tarfile.open(sdist, "r:gz") as archive:
         members = [member for member in archive.getmembers() if member.isfile()]
         names = {member.name for member in members}
-        prefix = "lazy_lanzy-0.1.0/"
+        prefix = "lazy_lanzy-0.1.1/"
         assert all(name.startswith(prefix) for name in names)
         relative = {name[len(prefix) :] for name in names}
 
@@ -285,7 +285,7 @@ def _install_and_smoke(artifact: Path, work_root: Path, label: str) -> None:
     assert cli_exe.is_file()
 
     version = _assert_ok(_run([str(cli_exe), "--version"], cwd=unrelated), f"{label} --version")
-    assert version.strip() == "lazy-lanzy 0.1.0"
+    assert version.strip() == "lazy-lanzy 0.1.1"
 
     installed = _assert_ok(
         _run(
@@ -302,7 +302,7 @@ def _install_and_smoke(artifact: Path, work_root: Path, label: str) -> None:
         f"{label} init",
     )
     assert "Success: generated Packaged App" in installed
-    assert "Files created: 57" in installed
+    assert "Files created: 58" in installed
 
     project = project_parent / "packaged-app"
     assert (project / "manage.py").is_file()

@@ -17,7 +17,7 @@ uv run python manage.py createsuperuser
 uv run python manage.py runserver
 ```
 
-- `uv sync` creates `.venv/` and installs `django[[ django_spec ]]`, `labbui[[ labbui_spec ]]`, and `django-cotton[[ cotton_spec ]]`[% if tests_enabled %], plus the dev group (`pytest`, `pytest-django`, `ruff`)[% else %] (no dev dependency group is declared in this project)[% endif %].
+- `uv sync` creates `.venv/` and installs `django[[ django_spec ]]`, `labbui[[ labbui_spec ]]`, `django-cotton[[ cotton_spec ]]`, and `django-shortcuts[[ django_shortcuts_spec ]]`, plus the dev group (`django-browser-reload`[% if tests_enabled %], `pytest`, `pytest-django`, `ruff`[% endif %]).
 - `migrate` creates `db.sqlite3` and Django's built-in tables. No project app migrations exist until you add concrete models.
 - Open <http://127.0.0.1:8000/> for the home page, <http://127.0.0.1:8000/health/> for JSON health, and <http://127.0.0.1:8000/admin/> for admin.
 - `createsuperuser` is optional; skip it if you do not need admin access.
@@ -117,6 +117,7 @@ Rules and notes:
 - Keep the `@property --tw-shadow-color` block and the `@import "tailwindcss";` and `@plugin "daisyui"` lines; labb's official setup uses them.
 - `labb` needs Node's `npx` and `node_modules/@tailwindcss/cli`; if `uv run labb build` reports missing modules, run `npm install` first.
 - `labb.yaml` scans `templates/**/*.html`. Class names that only appear inside Python strings will not be detected as utility classes; use component classes or add explicit markup/CSS when needed.
+- **Immediate CSS & template reloads in development:** `config/settings/development.py` uses `apps.common.storage.DevCacheBustingStaticFilesStorage` (appending `?v=<mtime>` to `/static/css/output.css`) and enables `django-browser-reload` (mounted at `/__reload__/` when `DEBUG = True`) so rebuilt styles and template edits apply automatically without hard-refreshing.
 
 ## 8. Tests and lint
 

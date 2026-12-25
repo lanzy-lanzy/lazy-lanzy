@@ -17,13 +17,13 @@ A single Django process serves server-rendered HTML pages. Views return Django t
 | `.gitignore` | Ignores `.venv/`, `.env`, `db.sqlite3`, `.labb/`, `node_modules/`, caches, and collected static files. |
 | `.lazy-lanzy.json` | Manifest written by Lazy-Lanzy: generator/template versions, project names, options, and expected file lists. |
 | `config/settings/base.py` | Shared Django settings: apps, middleware, templates, database, static files, labb settings. |
-| `config/settings/development.py` | Local settings: `DEBUG = True`, insecure fallback secret, localhost host allow-list. |
+| `config/settings/development.py` | Local settings: `DEBUG = True`, insecure fallback secret, localhost host allow-list, dev CSS cache-busting, and `django-browser-reload`. |
 | `config/settings/production.py` | Production settings: `DEBUG = False`, required environment variables, HTTPS/cookie hardening. |
 | `config/urls.py` | Root URL configuration: admin and core app routes. |
 | `config/asgi.py`, `config/wsgi.py` | ASGI and WSGI application objects. |
 | `apps/core/` | Starter views (`home`, `health`), routes, app config, and an empty migrations package. |
 | `apps/accounts/` | Registered placeholder app with no models, views, or URLs. |
-| `apps/common/` | Shared building blocks; contains only the abstract `TimeStampedModel`. |
+| `apps/common/` | Shared building blocks: abstract `TimeStampedModel` and `DevCacheBustingStaticFilesStorage`. |
 | `templates/base.html` | Base HTML document: `lb_tags`, theme attribute, labb dependencies, header/footer includes, content blocks. |
 | `templates/cotton/components/site_header.html` | Project-owned navigation component, used as `<c-components.site_header />`. |
 | `templates/cotton/components/site_footer.html` | Project-owned footer component, used as `<c-components.site_footer />`. |
@@ -52,14 +52,16 @@ A single Django process serves server-rendered HTML pages. Views return Django t
 - `django[[ django_spec ]]` — web framework, ORM, templates, authentication, admin.
 - `labbui[[ labbui_spec ]]` — installs the `labb` Django app, the `labb` CLI, and labb's `<c-lb.*>` components.
 - `django-cotton[[ cotton_spec ]]` — component template engine used by labb and by project components in `templates/cotton/`.
+- `django-shortcuts[[ django_shortcuts_spec ]]` — concise Django view/template shortcut helpers.
 
 ### Python development
 
-[% if tests_enabled %]Both development tools are declared in `[dependency-groups].dev`:
+Declared in `[dependency-groups].dev`:
 
-- `pytest[[ pytest_spec ]]`, `pytest-django[[ pytest_django_spec ]]` — test runner and Django integration, configured in `[tool.pytest.ini_options]`.
+- `django-browser-reload[[ django_browser_reload_spec ]]` — automatic browser reload in development when templates or compiled CSS change (enabled only in `config/settings/development.py`).
+[% if tests_enabled %]- `pytest[[ pytest_spec ]]`, `pytest-django[[ pytest_django_spec ]]` — test runner and Django integration, configured in `[tool.pytest.ini_options]`.
 - `ruff[[ ruff_spec ]]` — linting rules `E`, `F`, `I`, `UP`, `B`, `DJ` with line length 100 and target `[[ python_tag ]]`.
-[% else %]No development dependency group, test runner, or linter is configured in this project. `docs/TESTING.md` explains how to add them. The production code only needs the runtime packages above.
+[% else %]No test runner or linter is configured in this project. `docs/TESTING.md` explains how to add them. The production code only needs the runtime packages above.
 [% endif %]
 ### Build-time (Node.js)
 

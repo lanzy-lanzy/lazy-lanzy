@@ -41,7 +41,7 @@ def test_help_version_and_command_help() -> None:
 
     version = runner.invoke(cli.app, ["--version"])
     assert version.exit_code == 0
-    assert version.output.strip() == "lazy-lanzy 0.1.0"
+    assert version.output.strip() == "lazy-lanzy 0.1.1"
 
     init_help = runner.invoke(cli.app, ["init", "--help"])
     assert init_help.exit_code == 0
@@ -88,7 +88,7 @@ def test_templates_command_separates_available_from_roadmap() -> None:
     flat = _flat(result.output)
     assert "Available templates" in flat
     assert "django-labb" in flat
-    assert "0.1.0" in flat
+    assert "0.1.1" in flat
     assert "uv-lock" in flat
     assert "requires network" in flat
     assert "Roadmap - planned presets, NOT available in this release" in flat
@@ -110,7 +110,7 @@ def test_init_yes_noninteractive_creates_valid_project(tmp_path: Path) -> None:
     assert result.exit_code == 0, result.output
     flat = _flat(result.output)
     assert "Success: generated Demo App" in flat
-    assert "Files created: 57" in flat
+    assert "Files created: 58" in flat
     assert "uv.lock: not created" in flat
     assert "Next steps" in flat
     assert "uv sync" in flat
@@ -621,4 +621,4 @@ def test_python_module_entry_point(tmp_path: Path) -> None:
         check=False,
     )
     assert completed.returncode == 0, completed.stderr
-    assert completed.stdout.strip() == "lazy-lanzy 0.1.0"
+    assert completed.stdout.strip() == "lazy-lanzy 0.1.1"

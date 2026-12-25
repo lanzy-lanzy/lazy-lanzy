@@ -102,7 +102,7 @@ def build_default_registry() -> TemplateRegistry:
         TemplateSpec(
             id=DEFAULT_TEMPLATE,
             title="Django + labb",
-            version="0.1.0",
+            version="0.1.1",
             description=(
                 "Runnable server-rendered Django project with Django Templates, labb components "
                 "(django-cotton), Tailwind CSS 4, daisyUI 5, SQLite, tests, and AI documentation."
