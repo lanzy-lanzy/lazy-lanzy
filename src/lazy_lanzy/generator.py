@@ -279,8 +279,11 @@ def run_uv_lock(project_dir: Path, *, timeout: int = 300) -> LockOutcome:
         completed = subprocess.run(
             [uv_path, "lock"],
             cwd=project_dir,
+            env=_clean_subprocess_env(),
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=timeout,
             check=False,
             shell=False,
@@ -313,9 +316,15 @@ def run_uv_lock(project_dir: Path, *, timeout: int = 300) -> LockOutcome:
 
 
 def _clean_subprocess_env() -> dict[str, str]:
-    """Return a copy of the environment without an active parent VIRTUAL_ENV."""
+    """Return a copy of the environment without an active parent VIRTUAL_ENV.
+
+    Forces UTF-8 stdio so child CLIs (such as ``labb build`` emitting emoji)
+    do not fail with ``UnicodeEncodeError`` on Windows legacy code pages.
+    """
     env = dict(os.environ)
     env.pop("VIRTUAL_ENV", None)
+    env["PYTHONUTF8"] = "1"
+    env["PYTHONIOENCODING"] = "utf-8"
     return env
 
 
@@ -340,6 +349,8 @@ def _run_install_command(
             env=_clean_subprocess_env(),
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=timeout,
             check=False,
             shell=False,

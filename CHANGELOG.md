@@ -2,6 +2,12 @@
 
 All notable changes to Lazy-Lanzy are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses semantic versioning within the `0.x` line.
 
+## [0.1.4] - 2026-12-25
+
+### Fixed
+
+- **Windows UTF-8 subprocess encoding**: set `PYTHONUTF8=1`, `PYTHONIOENCODING=utf-8`, and `encoding="utf-8"` / `errors="replace"` when running `uv lock`, `uv sync`, `npm install`, and `uv run labb build` so `labb build` no longer fails with `UnicodeEncodeError: 'charmap' codec can't encode character '\U0001f528'` on Windows legacy code pages.
+
 ## [0.1.3] - 2026-12-25
 
 ### Added

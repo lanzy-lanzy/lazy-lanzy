@@ -565,7 +565,12 @@ def test_run_post_install_all_steps_succeed(
 
     def fake_run(cmd: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
         commands.append(cmd)
-        assert "VIRTUAL_ENV" not in kwargs["env"]  # type: ignore[operator]
+        env = kwargs["env"]
+        assert isinstance(env, dict)
+        assert "VIRTUAL_ENV" not in env
+        assert env["PYTHONUTF8"] == "1"
+        assert env["PYTHONIOENCODING"] == "utf-8"
+        assert kwargs["encoding"] == "utf-8"
         return subprocess.CompletedProcess(cmd, 0, stdout="ok", stderr="")
 
     monkeypatch.setattr(generator.subprocess, "run", fake_run)
