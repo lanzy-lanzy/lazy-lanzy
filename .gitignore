@@ -43,3 +43,6 @@ Thumbs.db
 
 # Generated sample projects used during manual testing
 /sandbox/
+
+# Local prompt notes (not tracked in GitHub)
+Download LAZY_LANZY_MASTER_PROMPT.md
