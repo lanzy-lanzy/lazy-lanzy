@@ -184,7 +184,7 @@ def plan_upgrade(root, keep=()):
     result = Upgrade(root)
     result.originals[MANIFEST] = read(root, MANIFEST)
     m = load_manifest(root)
-    if m.template_version in {__version__, "0.6.2"}:
+    if m.template_version in {__version__, "0.6.2", "0.6.2.post1"}:
         return result
     if m.template_version not in {"0.5.0", "0.6.0", "0.6.1"} or m.template_id != "django-labb":
         raise GenerationError(

@@ -2,6 +2,19 @@
 
 All notable changes to Lazy-Lanzy are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses semantic versioning within the `0.x` line.
 
+## [0.6.3] - 2026-12-27
+
+### Modern CLI design and developer experience
+
+- Added a modular CLI presentation layer under `src/lazy_lanzy/ui/` (`theme.py`, `console.py`, `branding.py`, `prompts.py`, `progress.py`, `summaries.py`, `errors.py`) with isolated per-invocation `UIContext` consoles (no global mutable console state).
+- Introduced centralized semantic color tokens (indigo brand, cyan accent, green success, amber warning, red error, blue info) and restrained Unicode status glyphs (`◆`, `✓`, `✗`, `!`, `›`, `→`, `•`, `…`) with automatic ASCII fallbacks (`[OK]`, `[ERROR]`, `[WARN]`, `[INFO]`, `>`).
+- Added a clean root welcome screen when running `lazy-lanzy` with no arguments.
+- Upgraded interactive `lazy-lanzy init` with arrow-key selection menus (including dashboard style previews and Esc/Left go-back support on interactive TTYs), responsive configuration summaries, real-time task progress with elapsed timing, and tailored next-step completion screens.
+- Redesigned output for `add crud` (with generated permissions and URL modes), `check` (grouped health categories + `--verbose` individual checks), `upgrade` (clear change counts, conflict list, and highlighted diffs), `docs`, and `templates`.
+- Added consistent global output flags (`--quiet`, `--verbose`, `--debug`, `--no-color`, `--plain`) with secret redaction on debug diagnostics and strict stdout/stderr separation.
+- Lazy-loaded heavy backend modules in `cli.py` for faster `--version` and `--help` startup.
+- Decoupled CLI-only version compatibility (`COMPATIBLE_TEMPLATE_VERSIONS`) so existing `0.6.1` and `0.6.2` projects remain valid under `lazy-lanzy check` without forcing unnecessary upgrades.
+
 ## [0.6.2.post1] - 2026-12-27
 
 - Updated `README.md` (PyPI project description) to reflect `v0.6.2`.

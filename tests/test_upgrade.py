@@ -37,9 +37,7 @@ def legacy(tmp_path, docs=True, version="0.5.0"):
         "0.6.1": "reference_061.json",
     }
     reference = json.loads(
-        files("lazy_lanzy")
-        .joinpath(baselines[version])
-        .read_text(encoding="utf8")
+        files("lazy_lanzy").joinpath(baselines[version]).read_text(encoding="utf8")
     )
     env = scaffold_environment().overlay(loader=DictLoader(reference))
     opts = config.InitOptions(

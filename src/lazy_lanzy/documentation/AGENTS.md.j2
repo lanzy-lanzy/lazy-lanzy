@@ -109,9 +109,14 @@ npm install
 uv run labb build
 uv run labb dev
 
-# Validation and doc refresh when Lazy-Lanzy is installed
-lazy-lanzy check
-lazy-lanzy docs
+# Validation, docs, and automation when Lazy-Lanzy is installed
+lazy-lanzy check --strict
+lazy-lanzy check --json              # machine-readable validation report
+lazy-lanzy docs --diff               # preview managed doc updates
+lazy-lanzy docs                      # refresh managed blocks (preserves user notes)
+[% if dashboard %]lazy-lanzy add crud <module> --dry-run
+lazy-lanzy upgrade --check
+[% endif %]# Global CLI flags for scripts/agents: --plain, --no-color, --quiet, --verbose, --debug
 ```
 
 ## 8. Prohibitions and guardrails

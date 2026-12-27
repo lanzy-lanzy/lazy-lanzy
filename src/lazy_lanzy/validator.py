@@ -303,7 +303,10 @@ def _check_manifest(report: CheckReport) -> None:
         )
     else:
         detail = f"{spec.title} (template v{manifest.template_version})."
-        if manifest.template_version != spec.version:
+        if (
+            manifest.template_version != spec.version
+            and manifest.template_version not in config.COMPATIBLE_TEMPLATE_VERSIONS
+        ):
             report.add(
                 STATUS_WARNING,
                 "Template version",
@@ -314,7 +317,10 @@ def _check_manifest(report: CheckReport) -> None:
         else:
             report.add(STATUS_OK, "Template", detail)
 
-    if manifest.generator_version != config.GENERATOR_VERSION:
+    if (
+        manifest.generator_version != config.GENERATOR_VERSION
+        and manifest.generator_version not in config.COMPATIBLE_TEMPLATE_VERSIONS
+    ):
         report.add(
             STATUS_WARNING,
             "Generator version",

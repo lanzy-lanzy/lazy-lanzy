@@ -4,22 +4,23 @@
 
 > **PyPI:** `lazy-lanzy` is published at <https://pypi.org/project/lazy-lanzy/>. Run it directly with `uvx lazy-lanzy@latest --help` or install it with `uv tool install lazy-lanzy` / `pip install lazy-lanzy`. See [PUBLISHING.md](PUBLISHING.md) for the release and Trusted Publishing process.
 
-## What is in 0.6.2
+## What is in 0.6.3
 
-Version 0.6.2 bundles standard local CRUD action SVG icons, adds horizontal `.table-actions` row buttons so action controls never stack vertically, pairs icons with visible labels across core and generated CRUD templates, and adds guided offline upgrades from `0.6.1` (building on the streamlined sidebar and themed Unpoly dialogs from `0.6.1`).
+Version 0.6.3 redesigns the Lazy-Lanzy CLI with a cohesive visual identity, centralized semantic color tokens, Unicode/ASCII-safe status glyphs, an interactive welcome screen, arrow-key interactive prompts (including dashboard style previews), real-time task progress, grouped project health checks, syntax-highlighted diffs, and consistent global output flags (`--quiet`, `--verbose`, `--debug`, `--no-color`, `--plain`). It is a CLI-focused release: existing `0.6.1` and `0.6.2` projects remain valid without requiring unnecessary application upgrades.
 
 | Command | Purpose |
 | --- | --- |
-| `lazy-lanzy init` | Interactive or noninteractive project creation in a staging directory with safe collision handling. |
-| `lazy-lanzy check` | Read-only validation of the manifest, files, Django settings, labb/CSS artifacts, apps, and Markdown links with actionable diagnostics. |
+| `lazy-lanzy` | Displays the welcome screen with available commands and quick-start examples. |
+| `lazy-lanzy init` | Guided interactive or `--yes` noninteractive project creation in a staging directory with safe collision handling. |
+| `lazy-lanzy check` | Read-only grouped project health validation with `--strict`, `--verbose`, and `--json`. |
 | `lazy-lanzy docs` | Idempotent refresh of generated documentation blocks while preserving user-maintained blocks; supports `--dry-run` and `--diff`. |
-| `lazy-lanzy upgrade` | Previews and applies verified 0.5.0, 0.6.0, and 0.6.1 updates offline. |
+| `lazy-lanzy upgrade` | Previews and applies verified 0.5.0, 0.6.0, and 0.6.1 updates offline with highlighted diffs. |
 | `lazy-lanzy add crud` | Adds an editable Django app, permission checks, dashboard views and navigation. |
 | `lazy-lanzy templates` | Lists genuinely available templates separately from clearly marked roadmap presets. |
 
 ### The `django-labb` template
 
-The only implemented template is `django-labb` (v0.6.2):
+The only implemented template is `django-labb` (v0.6.3):
 
 - **Django 5.2 LTS** with Django Templates, split settings (`base`, `development`, `production`), SQLite, and `uv`.
 - **labb 0.5** (`labbui`) component library and **django-cotton 2.10** components: real `<c-lb.*>` components and project components under `templates/cotton/components/`.
@@ -29,7 +30,7 @@ The only implemented template is `django-labb` (v0.6.2):
 - **Tests and lint (optional, enabled by default):** pytest + pytest-django suite and Ruff configuration in the generated `pyproject.toml`.
 - **AI-facing documentation (optional, enabled by default):** `AGENTS.md` is the main cross-agent instruction file; `GEMINI.md` and `CLAUDE.md` point to it; `ARCHITECTURE.md`, `DEVELOPMENT.md`, `CONTRIBUTING.md`, and eight core references plus an optional dashboard guide under `docs/` are generated from the actual scaffold and available metadata, based only on facts the generator and inspection can verify. Every generated Markdown file separates a **managed block** (refreshed by `lazy-lanzy docs`) from a **user-maintained block** (never overwritten).
 
-Planned presets (`django-basic`, `django-enterprise`, `django-htmx`, `fastapi`, `python-cli`, `python-library`) are registered only as clearly marked **roadmap** entries. They are not advertised as working and cannot be selected in 0.6.2; `lazy-lanzy templates` shows the distinction. Future commands such as `add authentication`, `add audit-logs`, and `docs sync` are roadmap ideas only — they do not exist in this release.
+Planned presets (`django-basic`, `django-enterprise`, `django-htmx`, `fastapi`, `python-cli`, `python-library`) are registered only as clearly marked **roadmap** entries. They are not advertised as working and cannot be selected in 0.6.3; `lazy-lanzy templates` shows the distinction. Future commands such as `add authentication`, `add audit-logs`, and `docs sync` are roadmap ideas only — they do not exist in this release.
 
 ## Optional dashboard
 
@@ -110,7 +111,7 @@ After adding modules run `lazy-lanzy docs`, `lazy-lanzy check --strict` and `uv 
 
 ### Upgrade a 0.5.0, 0.6.0, or 0.6.1 application
 
-Commit local changes and back up the database. Run these commands from the application root with Lazy-Lanzy 0.6.2 installed.
+Commit local changes and back up the database. Run these commands from the application root with Lazy-Lanzy 0.6.3 installed.
 
 ```bash
 lazy-lanzy upgrade --check
@@ -214,7 +215,7 @@ lazy-lanzy init [PROJECT_NAME] [OPTIONS]
 | `--template`, `-t` | Template preset ID | `django-labb` |
 | `--output-dir`, `-o` | Directory that will contain the new project folder | Current directory |
 | `--python-version` | Generated project's Python version: `3.11`, `3.12`, `3.13`, or `3.14` | `3.12` |
-| `--database` | Database backend; v0.6.2 supports only `sqlite` | `sqlite` |
+| `--database` | Database backend; v0.6.3 supports only `sqlite` | `sqlite` |
 | `--dashboard` / `--no-dashboard` | Add a protected dashboard, account flows and appearance controls | Disabled |
 | `--dashboard-theme` | Enable the dashboard with `minimalist`, `glass` or experimental `neumorphic` | `minimalist` |
 | `--docs` / `--no-docs` | Generate AI-facing documentation (`AGENTS.md`, pointers, guides, `docs/`) | Enabled |
@@ -292,7 +293,15 @@ Shows available templates with version, supported Python versions/database, desc
 
 ### Global options
 
-`--help` shows command help for the root command and every subcommand. `--version` prints the installed version (for example `lazy-lanzy 0.6.2`). Shell completion is available via `--install-completion` and `--show-completion`.
+`--help` shows command help for the root command and every subcommand. `--version` prints the installed version (for example `lazy-lanzy 0.6.3`). Shell completion is available via `--install-completion` and `--show-completion`.
+
+Output controls supported globally and across commands:
+
+- `--quiet` / `-q`: print only essential results, required prompts, warnings, and errors.
+- `--verbose` / `-v`: display detailed tasks, generated files, individual validation checks, and extra diagnostics.
+- `--debug`: print redacted exception tracebacks for troubleshooting.
+- `--no-color`: disable ANSI color sequences (also respects `NO_COLOR`).
+- `--plain`: disable decorative symbols, animations, branding, and rich formatting for scripts and CI logs.
 
 ### Exit codes
 

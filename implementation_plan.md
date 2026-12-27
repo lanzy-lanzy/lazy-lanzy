@@ -1,8 +1,12 @@
 # Lazy-Lanzy implementation plan and release roadmap
 
-**Current release** — [v0.6.1](CHANGELOG.md). **Proposed next release** — v0.7.0, configurable CRUD modules. The proposed commands and file formats below are design examples. They are unavailable in v0.6.0.
+**Current release** — [v0.6.3](CHANGELOG.md). **Proposed next release** — v0.7.0, configurable CRUD modules. The proposed commands and file formats below are design examples. They are unavailable in v0.6.x.
 
-## v0.6.1 dashboard refinements
+## v0.6.3 modern CLI experience
+
+Refactored the CLI presentation layer under `src/lazy_lanzy/ui/` with semantic colors, Unicode/ASCII-safe status glyphs, a welcome screen, arrow-key interactive prompts, real-time task progress, grouped project health checks, highlighted diffs, global output flags (`--quiet`, `--verbose`, `--debug`, `--no-color`, `--plain`), and backward compatibility for `0.6.1`/`0.6.2` projects.
+
+## v0.6.1–v0.6.2 dashboard refinements
 
 Keep the icon-only desktop toggle on the sidebar divider. Pin Users and Settings below the workspace, keep admin in the staff account menu and preserve direct access to Health and the development gallery. Use Unpoly dialogs for short record details and common writes. Retain full pages for long details and JavaScript-disabled browsers. See the [release notes](CHANGELOG.md) for upgrade coverage.
 

@@ -12,6 +12,11 @@ from lazy_lanzy.errors import UsageError
 
 GENERATOR_NAME = "lazy-lanzy"
 GENERATOR_VERSION = __version__
+# CLI-only releases that share identical template structure with current templates
+# do not invalidate existing projects or force unnecessary application upgrades.
+COMPATIBLE_TEMPLATE_VERSIONS: frozenset[str] = frozenset(
+    {"0.6.1", "0.6.2", "0.6.2.post1", GENERATOR_VERSION}
+)
 
 MANIFEST_FILENAME = ".lazy-lanzy.json"
 MANIFEST_SCHEMA_VERSION = 1
