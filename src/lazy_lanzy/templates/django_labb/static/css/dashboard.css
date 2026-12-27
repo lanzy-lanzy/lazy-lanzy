@@ -86,7 +86,12 @@
     font-weight: 500; gap: 7px; width: fit-content;
 }
 .dash-pop > .dash-action { background: transparent; border: 0 }
-.dash-action svg { width: 16px }
+.dash-action svg { width: 15px; height: 15px; flex: none }
+.table-actions {
+    display: inline-flex; align-items: center; justify-content: flex-end;
+    gap: 8px; flex-wrap: nowrap;
+}
+.table-actions .dash-action { min-height: 32px; padding: 5px 10px; white-space: nowrap }
 .dash-options { position: absolute; right: 0; top: calc(100% + 6px); padding: 18px; width: min(360px,92vw); max-height: calc(100dvh - 90px); overflow: auto; box-shadow: 0 12px 32px #10132120 }
 .dash-switch fieldset { display: flex; flex-wrap: wrap; gap: 6px; margin: 16px 0 }
 .dash-options fieldset:first-child { margin-top: 0 }
@@ -467,6 +472,7 @@ up-modal .record-actions { margin-top:18px }
  .workspace-table tbody th { grid-row:1; grid-column:1 }
  .workspace-table tbody td:first-child { grid-row:1; grid-column:2; text-align:right }
  .workspace-table tbody td:last-child { grid-column:2; justify-self:end }
+ .workspace-table tbody td:last-child:has(.table-actions) { grid-column:1/-1; justify-self:end }
  .workspace-table .dash-filter input { max-width:100% }
  .trend-bars div:nth-child(even) span { display:none }
 }

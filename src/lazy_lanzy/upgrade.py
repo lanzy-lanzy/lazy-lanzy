@@ -116,7 +116,7 @@ Run `lazy-lanzy upgrade --diff` locally. Review means the file is missing,
 customized or could not be verified. Reconcile each change with the original project.
 Keep model fields, project access rules and user notes. Review shared table dependencies,
 the visibility rules in apps/core/tables.py, report queries and the CSV field list.
-From 0.5.0 apply the export permission migration. From 0.6.0 no new migration is needed.
+From 0.5.0 apply the export permission migration. From 0.6.0 or 0.6.1 no new migration is needed.
 Keep local routes and permission checks when merging navigation. Users and Settings
 move to the footer. Admin moves to the staff account menu. Health and the development
 gallery stay available by URL. Replace data-editor links with Unpoly modal links
@@ -186,9 +186,9 @@ def plan_upgrade(root, keep=()):
     m = load_manifest(root)
     if m.template_version == __version__:
         return result
-    if m.template_version not in {"0.5.0", "0.6.0"} or m.template_id != "django-labb":
+    if m.template_version not in {"0.5.0", "0.6.0", "0.6.1"} or m.template_id != "django-labb":
         raise GenerationError(
-            "Verified upgrade references cover v0.5.0 and v0.6.0. Merge older versions manually."
+            "Verified upgrade references cover v0.5.0, v0.6.0, and v0.6.1. Merge older versions manually."
         )
     options = config.InitOptions(
         project=config.validate_project_name(m.project_name),
@@ -202,7 +202,12 @@ def plan_upgrade(root, keep=()):
     context = scaffold_context(options, registry.get(m.template_id))
     env = scaffold_environment()
     legacy = m.template_version == "0.5.0"
-    baseline = "reference_050.json" if legacy else "reference_060.json"
+    baselines = {
+        "0.5.0": "reference_050.json",
+        "0.6.0": "reference_060.json",
+        "0.6.1": "reference_061.json",
+    }
+    baseline = baselines[m.template_version]
     reference = json.loads(files("lazy_lanzy").joinpath(baseline).read_text(encoding="utf8"))
     oldenv = env.overlay(loader=DictLoader(reference))
     oldcontext = dict(

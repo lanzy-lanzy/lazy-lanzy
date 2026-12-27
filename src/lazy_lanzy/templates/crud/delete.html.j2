@@ -7,7 +7,7 @@
     <p>This permanently removes the record.</p>
     <div class="record-actions">
         <a {% if in_modal %}up-dismiss{% endif %} href="{% if record and not request.GET.from_list %}{% url '[[ key ]]:detail' record.pk %}{% else %}{{ table.back }}{% endif %}">Cancel</a>
-        <button class="dash-action danger" type="submit">Delete [[ label ]]</button>
+        <button class="dash-action danger" type="submit"><c-components.icon name="trash" />Delete [[ label ]]</button>
     </div>
 </form>
 {% endblock %}

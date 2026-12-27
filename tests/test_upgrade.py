@@ -31,9 +31,14 @@ def legacy(tmp_path, docs=True, version="0.5.0"):
     assert runner.invoke(cli.app, args).exit_code == 0
     root = tmp_path / "legacy"
     add_crud(root, "projects", None, False)
+    baselines = {
+        "0.5.0": "reference_050.json",
+        "0.6.0": "reference_060.json",
+        "0.6.1": "reference_061.json",
+    }
     reference = json.loads(
         files("lazy_lanzy")
-        .joinpath("reference_050.json" if old else "reference_060.json")
+        .joinpath(baselines[version])
         .read_text(encoding="utf8")
     )
     env = scaffold_environment().overlay(loader=DictLoader(reference))
@@ -150,5 +155,31 @@ def test_modal_upgrade(tmp_path, docs):
     plan.apply()
     assert b"modal_or_redirect" in (root / "apps/projects/views.py").read_bytes()
     assert b"dash-rail-toggle" in (root / "templates/layouts/dashboard.html").read_bytes()
+    assert not plan_upgrade(root).updates
+    assert runner.invoke(cli.app, ["check", "--strict", str(root)]).exit_code == 0
+
+
+@pytest.mark.parametrize("docs", [True, False])
+def test_actions_upgrade(tmp_path, docs):
+    root = legacy(tmp_path, docs, "0.6.1")
+    table = root / "templates/core/table.html"
+    original = table.read_bytes()
+    table.write_bytes(original + b"<!-- custom -->")
+    before = snapshot(root)
+    plan = plan_upgrade(root)
+    assert "templates/core/table.html" in plan.conflicts
+    with pytest.raises(GenerationError):
+        plan.apply()
+    assert snapshot(root) == before
+    table.write_bytes(original)
+    plan = plan_upgrade(root)
+    assert not plan.conflicts
+    assert not any("/migrations/" in x for x in plan.updates)
+    plan.apply()
+    assert b".table-actions" in (root / "static/css/dashboard.css").read_bytes()
+    assert b'class="table-actions"' in table.read_bytes()
+    assert b'name == "eye"' in (root / "templates/cotton/components/icon.html").read_bytes()
+    assert b'name="edit"' in (root / "apps/projects/templates/projects/detail.html").read_bytes()
+    assert b'name="trash"' in (root / "apps/projects/templates/projects/delete.html").read_bytes()
     assert not plan_upgrade(root).updates
     assert runner.invoke(cli.app, ["check", "--strict", str(root)]).exit_code == 0

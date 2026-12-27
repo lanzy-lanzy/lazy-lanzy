@@ -44,11 +44,13 @@ Sign in as a superuser. In Django admin create a separate group, grant `products
 
 By default `/`, `/analytics/` and `/settings/` require sign-in. Set `DJANGO_PUBLIC_LANDING=true` in the process environment and restart to use `/` as a public landing page. The named routes move to `/dashboard/`, `/dashboard/analytics/` and `/dashboard/settings/`. Old Analytics and Settings links redirect with their query strings. Account URLs, the public `/health/` endpoint and the development-only `/components/` URL stay in place. Use named URLs in templates so links work in both modes.
 [% endif %]
-[% if files_present.get("apps/core/reports.py") %][% if template_version == "0.6.1" %]## Sidebar and dialogs
+[% if files_present.get("apps/core/reports.py") %][% if template_version != "0.6.0" %]## Sidebar and dialogs
 
 Users and Settings sit at the bottom of the sidebar. Staff can open Django Admin from the account menu. Health and the development gallery remain available by URL. Use the icon on the sidebar edge to expand or collapse it. Edit `apps/core/navigation.py` to group custom routes. For two links sharing a namespace, list each link's detail and edit routes in `view_names`. An exact route wins over a listed view, then the namespace fallback.
 
 Add, Edit, Delete and short record previews use Unpoly dialogs. Descriptions over 320 characters open on a full page. Keep regular links for complex details. For a custom form, follow the generated module's templates and views. Use `up-layer="new" up-mode="modal" up-target="#record-layer"`, preserve CSRF and permissions, render invalid forms in the same layer and call `modal_or_redirect` only after a successful write. Test Escape with unsaved edits, an invalid submission, a successful save and a direct visit with JavaScript disabled.
+
+Table toolbars, filters, batch controls and CRUD row actions pair visible text labels with local SVG icons from `templates/cotton/components/icon.html` (`eye`, `edit`, `trash`, `plus`, `plus-circle`, `minus-circle`, `download`, `filter`, `sliders`). Wrap multiple `.dash-action` controls in a table cell inside `.table-actions` so row buttons remain horizontal and right-aligned.
 [% endif %]
 ## Work with application records
 
@@ -60,9 +62,9 @@ For example, grant `products.view_product` and `products.export_product` in Djan
 
 After adding modules run `lazy-lanzy docs`, `lazy-lanzy check --strict` and `uv run pytest`. Give an AI assistant the generated AGENTS.md when enabled, the relevant module and a specific task such as "Add a due date to Projects, create a migration and test filtering. Keep it out of CSV." Review the diff and test permission denials before deploying.
 
-### Upgrade a 0.5.0 or 0.6.0 application
+### Upgrade a 0.5.0, 0.6.0 or 0.6.1 application
 
-Commit local changes and back up the database. Run these commands from the application root with Lazy-Lanzy 0.6.1 installed.
+Commit local changes and back up the database. Run these commands from the application root with Lazy-Lanzy [[ template_version ]] installed.
 
 ```bash
 lazy-lanzy upgrade --check

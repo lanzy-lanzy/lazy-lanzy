@@ -11,7 +11,7 @@
 {% if action == 'delete' %}<p>This permanently deletes the selected records.</p>{% endif %}
 <input type="hidden" name="confirm" value="{{ token }}">
 <div class="record-actions"><a {% if in_modal %}up-dismiss{% endif %} href="{{ table.back }}">Cancel</a>
-<button class="dash-action" name="action" value="{{ action }}">Confirm {{ action }}</button></div>
+<button class="dash-action{% if action == 'delete' %} danger{% endif %}" name="action" value="{{ action }}">{% if action == 'delete' %}<c-components.icon name="trash" />{% endif %}Confirm {{ action }}</button></div>
 </form>
 {% endif %}
 <details class="dash-card dash-panel" {% if stale %}open{% endif %}>

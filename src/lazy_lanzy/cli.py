@@ -105,7 +105,7 @@ def upgrade(
         list[str] | None, typer.Option("--keep", help="Preserve a manually reconciled file.")
     ] = None,
 ) -> None:
-    """Preview a 0.5.0 or 0.6.0 upgrade. Use --apply for all-or-nothing updates."""
+    """Preview a 0.5.0, 0.6.0, or 0.6.1 upgrade. Use --apply for all-or-nothing updates."""
     try:
         if (apply or guide) and (dry_run or check or diff or (apply and guide)):
             raise UsageError("Run preview, guide and apply separately.")

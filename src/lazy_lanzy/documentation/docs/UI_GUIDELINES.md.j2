@@ -15,7 +15,8 @@ The initial style is `[[ dashboard_theme ]]`. Edit `static/css/dashboard.css` fo
 [% endif %]
 
 - Keep `{% labb_theme %}` and `<c-lb.m.dependencies />` in the base. The system default lets `theme-init.js` set `data-theme` from local preferences before first paint. Use `data-dashboard-style` for surfaces and test both styles in light and dark mode.
-- Avoid new runtime dependencies for icons. Extend `templates/cotton/components/icon.html` with local SVG paths. Give the control itself a text label.
+- Avoid new runtime dependencies for icons. Extend `templates/cotton/components/icon.html` with local SVG paths. Standard action icons (`eye`, `edit`, `trash`, `plus`, `plus-circle`, `minus-circle`, `download`, `filter`, `sliders`) are bundled alongside the navigation icons. Pair every action icon with a visible text label.
+- Wrap multiple `.dash-action` row controls in a `.table-actions` container inside table cells so buttons stay aligned horizontally right-aligned without wrapping or stacking vertically.
 - Keep the skip link and one main heading per page. Check the compact sidebar, the mobile drawer at 375px, Tab and Shift+Tab, Escape, reduced motion and focus after partial navigation.
 - Keep normal Django links usable without JavaScript. Use full-page links for destinations outside the dashboard shell.
 - The prebuilt stylesheet comes from `[[ css_input ]]`. Run `npm install` and `uv run labb build` after adding Tailwind utilities or labb components. Verify the result before committing `[[ css_output ]]`.

@@ -91,7 +91,11 @@ def verify(browser, url, initial):
     owner.get_by_role("button", name="Confirm deactivate", exact=True).click()
     expect(owner.locator("up-modal")).to_have_count(0)
     expect(owner.locator("tbody")).to_contain_text("Inactive")
-    owner.locator("tbody summary").click()
+    actions = owner.locator("tbody .table-actions .dash-action")
+    expect(actions).to_have_count(3)
+    expect(actions.locator("svg")).to_have_count(3)
+    ys = actions.evaluate_all("els => els.map(el => el.getBoundingClientRect().y)")
+    assert max(ys) - min(ys) <= 2, f"Row action buttons stacked vertically: {ys}"
     owner.get_by_role("link", name="Edit", exact=True).click()
     owner.get_by_label("Name:").fill("Espresso")
     owner.once("dialog", lambda dialog: dialog.dismiss())
@@ -106,7 +110,10 @@ def verify(browser, url, initial):
     owner.set_viewport_size({"width": 360, "height": 740})
     expect(owner.get_by_role("button", name="Open navigation")).to_be_visible()
     owner.wait_for_function("document.documentElement.scrollWidth <= innerWidth")
-    owner.locator("tbody summary").click()
+    mobile_ys = owner.locator("tbody .table-actions .dash-action").evaluate_all(
+        "els => els.map(el => el.getBoundingClientRect().y)"
+    )
+    assert max(mobile_ys) - min(mobile_ys) <= 2, f"Mobile row action buttons stacked: {mobile_ys}"
     owner.get_by_role("link", name="Delete", exact=True).click()
     owner.get_by_role("button", name="Delete product").click()
     expect(owner.locator("up-modal")).to_have_count(0)

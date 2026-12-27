@@ -2,6 +2,13 @@
 
 All notable changes to Lazy-Lanzy are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses semantic versioning within the `0.x` line.
 
+## [0.6.2] - 2026-12-27
+
+- Bundled 9 standard local CRUD action SVG icons (`eye`, `edit`, `trash`, `plus`, `plus-circle`, `minus-circle`, `download`, `filter`, `sliders`) in `templates/cotton/components/icon.html`.
+- Added `.table-actions` CSS helper in `static/css/dashboard.css` so multiple row action buttons sit horizontally side-by-side right-aligned instead of stacking vertically, and normalized `.dash-action svg` sizing.
+- Added icons alongside text labels across table toolbars, filter/batch controls, CRUD row actions (`View`, `Edit`, `Delete`), detail pages, and delete confirmation forms.
+- Added guided upgrades from `0.6.1` without database changes (`0.5.0` and `0.6.0` upgrades remain supported).
+
 ## [0.6.1] - 2026-12-27
 
 - Moved Users and Settings to the sidebar footer and added an icon-only toggle on the desktop divider. Staff can reach Django Admin from the account menu. Health and the development gallery remain available by URL.
