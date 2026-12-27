@@ -2,6 +2,37 @@
 
 All notable changes to Lazy-Lanzy are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses semantic versioning within the `0.x` line.
 
+## [0.5.0] - 2026-12-27
+
+### CRUD generation
+
+- Added `lazy-lanzy add crud` for permission-aware dashboard apps with model migrations, admin registration, forms, filtered and paginated tables and deletion confirmation.
+- Added registry-based routing and navigation, previews, collision checks, generated tests and dashboard upgrade guidance.
+
+### Roles and permissions
+
+- Added Viewer, Analyst and Manager groups and Django permissions for Analytics and Users.
+- Added permission-aware navigation, a searchable user directory, guarded role changes and account activation controls. New registrations start as Viewers.
+- Added migration guidance and access tests covering direct URLs, menu visibility and protected accounts.
+
+### Authentication
+
+- New dashboard projects require sign-in. Added public registration, username login, POST sign-out, a user menu and email password recovery using Django sessions and the default user model.
+- Added the optional public landing page and prefixed dashboard routes with redirects for older links.
+- Added generated account tests, protected-route validation, browser coverage and migration instructions. Clean starters keep their public home page.
+
+### Appearance and component gallery
+
+- Added an independent Bento layout, experimental Neumorphic styling, brand and accent palettes, compact density and a scoped appearance reset. The default sales dashboard retains its standard grid.
+- Added a development-only interactive component gallery at `/components/` and production routing checks.
+- Extended dashboard validation, generated guidance, packaged project tests and browser coverage.
+
+### Dashboard foundation
+
+- Added optional Django dashboard generation, configurable navigation, Cotton components, local Alpine and Unpoly assets, and persistent Minimalist and Glass preferences.
+- Extended manifest inspection, strict checks and generated guidance while retaining the clean default and earlier manifest support.
+- Preserved uncached development loaders by opting out of Cotton's automatic loader configuration.
+
 ## [0.1.4] - 2026-12-25
 
 ### Fixed

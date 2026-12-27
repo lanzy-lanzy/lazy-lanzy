@@ -1,0 +1,7 @@
+{% extends "layouts/auth.html" %}
+{% block heading %}Password updated{% endblock %}
+{% block content %}
+<h1>Password updated</h1>
+<p>Use your new password to access your workspace.</p>
+<a class="account-primary" href="{% url 'accounts:login' %}">Sign in</a>
+{% endblock %}

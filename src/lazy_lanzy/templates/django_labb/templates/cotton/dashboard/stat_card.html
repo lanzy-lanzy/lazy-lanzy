@@ -1,0 +1,5 @@
+<article class="dash-stat">
+    <h2>{{ title }}</h2>
+    <div><strong>{{ value }}</strong>{% if icon %}<c-components.icon :name="icon" />{% endif %}</div>
+    {% if change %}<p><span class="delta {{ direction }}">{% if direction == "up" %}↑{% else %}↓{% endif %} {{ change }}</span> vs May</p>{% endif %}
+</article>

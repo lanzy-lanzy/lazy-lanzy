@@ -92,7 +92,7 @@ These tables belong to Django and its apps. Do not edit them directly; manage ch
 
 ## 4. Relationships
 
-- **Project models:** none defined; therefore no project relationships exist.
+- **Project models:** [% if concrete_models %]see the detected models above. Verify relationships in each app’s model definitions.[% else %]none defined.[% endif %]
 - **Framework tables:** Django's built-in permission, group, admin-log, and content-type relations are managed by Django. Project code should treat them through the ORM and documented APIs rather than raw SQL.
 - **Future relationships:** when you add `ForeignKey`, `OneToOneField`, or `ManyToOneField` fields, set an explicit `on_delete` behavior, consider indexes for common query paths, and document the relationship and its deletion semantics in the user-maintained notes below.
 
@@ -125,9 +125,9 @@ These are conventions for code you add; they are not yet present in the project.
 
 ## 7. Future models (proposals only)
 
-The generated scaffold proposes **no domain models**. Any model you plan must be designed, reviewed, implemented, and migrated before it can be treated as part of the system. Record planned models in the user-maintained notes below, clearly marked as proposals (for example with a "Status: proposed" label), and remove the proposal marker once migrations exist and tests cover the behavior.
+[% if concrete_models %]Review detected models and migrations before adding more.[% else %]The generated scaffold proposes **no domain models**.[% endif %] Any model you plan must be designed, reviewed, implemented, and migrated before it can be treated as part of the system. Record planned models in the user-maintained notes below, clearly marked as proposals (for example with a "Status: proposed" label), and remove the proposal marker once migrations exist and tests cover the behavior.
 
-Common candidates that are **not** implemented and would need deliberate design include: a custom user model in `apps.accounts` (decide before first production data), domain entities for your product, audit/event tables, and background-job result tables if workers are added. None of these exist in the scaffold.
+[% if not concrete_models %]Common candidates that are **not** implemented and would need deliberate design include: a custom user model in `apps.accounts` (decide before first production data), domain entities for your product, audit/event tables, and background-job result tables if workers are added. None of these exist in the scaffold.[% endif %]
 
 ## 8. SQLite cautions
 

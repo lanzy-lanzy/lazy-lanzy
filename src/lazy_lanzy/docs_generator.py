@@ -57,7 +57,14 @@ class DocSpec:
     ai_doc: bool = True
 
 
+DASHBOARD_GUIDE = "docs/DASHBOARD_GUIDE.md"
 DOC_SPECS: tuple[DocSpec, ...] = (
+    DocSpec(
+        DASHBOARD_GUIDE,
+        DASHBOARD_GUIDE + ".j2",
+        "Dashboard Guide",
+        "Extend dashboard views and navigation.",
+    ),
     DocSpec(
         "README.md",
         "README.md.j2",
@@ -156,10 +163,10 @@ ALL_DOC_PATHS: tuple[str, ...] = tuple(spec.path for spec in DOC_SPECS)
 AI_DOC_PATHS: tuple[str, ...] = tuple(spec.path for spec in DOC_SPECS if spec.ai_doc)
 
 
-def documentation_files_for(ai_docs: bool) -> list[str]:
+def documentation_files_for(ai_docs: bool, dashboard: bool = False) -> list[str]:
     """Return the documentation paths produced for the given option."""
     if ai_docs:
-        return list(ALL_DOC_PATHS)
+        return [path for path in ALL_DOC_PATHS if dashboard or path != DASHBOARD_GUIDE]
     return ["README.md"]
 
 
@@ -194,6 +201,11 @@ def _template_context(facts: ProjectFacts) -> dict[str, object]:
     context: dict[str, object] = {
         field.name: getattr(facts, field.name) for field in dataclasses.fields(facts)
     }
+    context["crud"] = facts.dashboard and facts.files_present.get("config/crud.json", False)
+    context["roles"] = facts.dashboard and facts.files_present.get("apps/accounts/roles.py", False)
+    context["authentication"] = facts.dashboard and facts.files_present.get(
+        "apps/accounts/urls.py", False
+    )
     context["root"] = facts.root
     context["output_css_display"] = facts.output_css_display
     context["concrete_models"] = facts.concrete_models
@@ -370,7 +382,8 @@ def plan_docs(root: Path, manifest: Manifest, facts: ProjectFacts) -> DocsPlan:
     """Compute deterministic per-file documentation actions without writing."""
     root = Path(root)
     entries: list[DocPlanEntry] = []
-    for spec in DOC_SPECS:
+    for rel in documentation_files_for(True, manifest.dashboard):
+        spec = DOC_SPECS_BY_PATH[rel]
         path = root / spec.path
         managed = render_managed_block(spec, facts)
         if not path.exists():
@@ -451,7 +464,7 @@ def plan_project_docs(root: Path, manifest: Manifest) -> DocsPlan:
     """Plan documentation actions from the manifest plus read-only inspection.
 
     When AI documentation is currently disabled, running ``docs`` enables the
-    full 15-document set and synchronizes the manifest. Blocks are rendered
+    full layout-specific document set and synchronizes the manifest. Blocks are rendered
     against the post-refresh ``ai_docs=True`` facts so the very first ``docs``
     run produces final, idempotent content (including a refreshed README).
     ``plan.manifest`` intentionally keeps the on-disk manifest so
@@ -460,7 +473,9 @@ def plan_project_docs(root: Path, manifest: Manifest) -> DocsPlan:
     root = Path(root)
     effective = manifest
     if not manifest.ai_docs:
-        effective = manifest.with_documentation(list(ALL_DOC_PATHS), ai_docs=True)
+        effective = manifest.with_documentation(
+            documentation_files_for(True, manifest.dashboard), ai_docs=True
+        )
     from lazy_lanzy.inspection import inspect_project
 
     facts = inspect_project(root, effective)
@@ -489,7 +504,7 @@ def apply_docs_plan(plan: DocsPlan) -> list[DocPlanEntry]:
         return written
 
     manifest = plan.manifest
-    desired_docs = list(ALL_DOC_PATHS)
+    desired_docs = documentation_files_for(True, manifest.dashboard)
     if not manifest.ai_docs or sorted(manifest.documentation_files) != sorted(desired_docs):
         updated = manifest.with_documentation(desired_docs, ai_docs=True)
         atomic_write_text(

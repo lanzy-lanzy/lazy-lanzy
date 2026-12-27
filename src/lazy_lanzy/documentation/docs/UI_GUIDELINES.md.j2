@@ -2,7 +2,25 @@
 
 The UI is server-rendered HTML styled with labb components, Tailwind CSS [[ tailwind_series ]], and daisyUI [[ daisyui_series ]]. These guidelines describe what the scaffold actually uses and the rules for extending it without breaking the build or accessibility.
 
-## 1. Source of truth
+[% if dashboard %]## Layouts and components
+
+The public and dashboard layouts extend `base.html`. Dashboard pages fill `content` in `layouts/dashboard.html`. Use `<c-dashboard.panel>` and `<c-dashboard.stat_card />` for reusable surfaces, and place new links in `apps/core/navigation.py`. The sidebar, breadcrumbs and switcher live in `templates/cotton/components/`. Public pages use the existing header and footer.
+
+The initial style is `[[ dashboard_theme ]]`. Edit `static/css/dashboard.css` for theme variables. Keep focus outlines, opaque fallback surfaces and accessible labels. Local Alpine and Unpoly assets support the drawer and partial navigation. See [Dashboard guide](DASHBOARD_GUIDE.md) for the asset workflow.
+
+## Appearance and behavior
+[% if files_present.get("templates/core/components.html") %]
+- Preview components under `/components/` in development. Test both layouts, both density settings and all three styles, including Neumorphic with shadows disabled. Keep focus outlines and control borders visible.
+- Use `--brand` for project identity and `--accent` for interactive elements. The appearance script validates saved preferences before applying them to the root element.
+[% endif %]
+
+- Keep `{% labb_theme %}` and `<c-lb.m.dependencies />` in the base. The system default lets `theme-init.js` set `data-theme` from local preferences before first paint. Use `data-dashboard-style` for surfaces and test both styles in light and dark mode.
+- Avoid new runtime dependencies for icons. Extend `templates/cotton/components/icon.html` with local SVG paths. Give the control itself a text label.
+- Keep the skip link and one main heading per page. Check the compact sidebar, the mobile drawer at 375px, Tab and Shift+Tab, Escape, reduced motion and focus after partial navigation.
+- Keep normal Django links usable without JavaScript. Use full-page links for destinations outside the dashboard shell.
+- The prebuilt stylesheet comes from `[[ css_input ]]`. Run `npm install` and `uv run labb build` after adding Tailwind utilities or labb components. Verify the result before committing `[[ css_output ]]`.
+
+[% else %]## 1. Source of truth
 
 | Layer | File(s) | Notes |
 | --- | --- | --- |
@@ -97,6 +115,6 @@ The scaffold provides a semantic foundation (`header`, `main`, `footer`, a singl
 - No images or fonts beyond the browser defaults are bundled; Tailwind's preflight and daisyUI defaults define base typography.
 - No visual regression or automated accessibility tests are configured.
 
-## Project-specific UI notes
+[% endif %]## Project-specific UI notes
 
 Record custom components, theme decisions, typography rules, or design constraints added after generation below.

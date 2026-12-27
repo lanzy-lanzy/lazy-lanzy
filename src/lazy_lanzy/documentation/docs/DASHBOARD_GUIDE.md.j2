@@ -1,0 +1,79 @@
+# Extending the dashboard
+
+[% if authentication %]The sign-in protected examples at[% else %]The public examples at[% endif %] `/`, `/analytics/` and `/settings/` share `templates/layouts/dashboard.html`. Keep private information out of these views. The standalone public layout in `templates/layouts/public.html` uses the site header and footer. Health and admin links perform full-page navigation.
+
+[% if authentication %]## Dashboard accounts
+
+Run `uv run python manage.py migrate`, then visit `/register/` to create a normal account or `/login/` to sign in with a username. Use the account menu to sign out. Django admin access remains staff-only. Registration is open, so restrict enrollment and apply permissions before using private data.
+
+[% if roles %]### Roles and permissions
+
+Run `uv run python manage.py createsuperuser` after migrating. Sign in as that user and open **Users** at `/users/` (or `/dashboard/users/` in public landing mode). Search by username or email, select a role and save. A page reload refreshes the menu after a role change.
+
+| Dashboard group | Access |
+| --- | --- |
+| Dashboard Viewer | Overview, personal appearance settings and the development gallery. New registrations receive this group. |
+| Dashboard Analyst | Viewer pages and Analytics via `auth.view_dashboard_analytics`. |
+| Dashboard Manager | Analyst pages and user management via `auth.manage_dashboard_users`. Can assign Viewer or Analyst and activate or deactivate ordinary users. |
+
+Only superusers can appoint or edit Managers through Users. Self-edits, staff, superusers, custom groups and individual grants are protected. Use Django admin for exceptional accounts. Staff access alone grants no dashboard permissions. Views and menus check effective Django permissions, including direct grants. All signed-in users get the base Viewer pages, even without a group.
+
+[% endif %][% if crud %]## Generate a CRUD module
+
+From a generated dashboard project with the Lazy-Lanzy CLI installed, run
+
+~~~powershell
+lazy-lanzy add crud products --dry-run
+lazy-lanzy add crud products
+lazy-lanzy add crud suppliers
+uv run python manage.py migrate
+lazy-lanzy docs
+lazy-lanzy check --strict
+uv run pytest
+~~~
+
+Skip pytest for projects created without tests. The docs command refreshes managed sections and enables documentation if it was disabled. Skip it to keep docs disabled. Restart the server after adding modules. Use `--path` to select a project from elsewhere. Use lowercase Python names such as `stock_items` and specify irregular singulars with `--model Person` for `people`.
+
+Each module creates an app under `apps/` with a model, initial migration, admin registration, form, views, routes, templates and optional tests. Customize the starter name, description and active fields there. Run `makemigrations` and `migrate` after model changes. The registry in `config/crud.json` connects installed apps, URLs and sidebar entries. Existing modules are never regenerated. Check custom URL prefixes for collisions first.
+
+Products appear at `/products/` or `/dashboard/products/` in public landing mode. Search matches name and description. Status filters and pagination keep the current query. Use the named routes `products:list`, `products:detail`, `products:create`, `products:edit` and `products:delete`.
+
+Sign in as a superuser. In Django admin create a separate group, grant `products.view_product` and any of `products.add_product`, `products.change_product` and `products.delete_product`, then add users to it. Keep the reserved dashboard groups unchanged. Accounts with custom groups are managed through Django admin. Refresh the dashboard to update navigation. Every page requires View and each write also requires its own permission. These permissions apply to all records in the module. Scope querysets separately for per-owner or tenant access.
+
+[% endif %]Request recovery at `/password-reset/`. In development the link appears in the runserver terminal. Production uses an SMTP relay with STARTTLS. Set `DJANGO_EMAIL_HOST`, `DJANGO_EMAIL_PORT`, `DJANGO_EMAIL_USER`, `DJANGO_EMAIL_PASSWORD` and `DJANGO_FROM_EMAIL` in the server environment. Never commit real credentials.
+
+By default `/`, `/analytics/` and `/settings/` require sign-in. Set `DJANGO_PUBLIC_LANDING=true` in the process environment and restart to use `/` as a public landing page. The named routes move to `/dashboard/`, `/dashboard/analytics/` and `/dashboard/settings/`. Old Analytics and Settings links redirect with their query strings. Account URLs, the public `/health/` endpoint and the development-only `/components/` URL stay in place. Use named URLs in templates so links work in both modes.
+[% endif %]
+## Replace the sample sales data
+
+The sales overview and channel report use `apps/core/sample_sales.py`. Replace the example aggregates with application queries in the views before using private data, and add access checks first. The chart switches between revenue and orders. Select a channel in the legend to filter Analytics. The sidebar starts compact on desktop and remembers changes on this device.
+
+## Add a page
+
+1. [% if authentication %]Add a GET view with `@never_cache` and `@login_required` in[% else %]Add a GET view in[% endif %] `apps/core/views.py` that returns `dashboard_page(request, "core/orders.html")`. Register it in `apps/core/urls.py` with `name="orders"`.
+2. Append `{"label": "Orders", "icon": "chart", "url_name": "core:orders"}` to the Main group in `apps/core/navigation.py`. Add new icons in `templates/cotton/components/icon.html`.
+3. Create `templates/core/orders.html` with the following content.
+
+~~~html
+{% extends "layouts/dashboard.html" %}
+{% block content %}
+<c-dashboard.page_header title="Orders" description="Review incoming orders." />
+<c-dashboard.stat_card title="Open orders" value="{{ count }}" icon="chart" />
+{% endblock %}
+~~~
+
+Pass `count` as a keyword argument to `dashboard_page`. Use the panel and data_table components for grouped content, filter_bar for GET filters, and empty_state and loading_state for feedback. See `templates/core/analytics.html` for an example.
+
+[% if files_present.get("templates/core/components.html") %]## Appearance controls and component previews
+
+Open Appearance or `/settings/` to select Standard or Bento independently from Minimalist, Glass or the experimental Neumorphic style. Use Compact to fit more rows on screen. Brand colors apply to the project marks and active navigation. Accent colors apply to charts, links and focus outlines. Each palette includes Graphite, Blue, Teal, Violet and Rust.
+
+Reset to defaults removes only the dashboard preference keys. It restores the generated style, system color mode, graphite colors, Standard layout, comfortable density and the compact desktop sidebar. Preferences stay in memory when browser storage is blocked.
+
+Under `config.settings.development`, visit `/components/` to try the dialog, dropdown, notifications, form validation, pagination and display states. The development settings enable `DASHBOARD_SHOWCASE`. Keep that flag out of production. The view uses sample data and the interactions do not save anything to the database.
+[% endif %]
+## Appearance and navigation
+
+The initial style is **[[ dashboard_theme ]]**. Customize the visual style variables in `static/css/dashboard.css`. The early script reads browser preferences before painting. Alpine manages the shared controls in `static/js/dashboard.js`. Unpoly replaces `#dashboard-main`. Test direct loads, sidebar clicks, history, mobile keyboard focus and navigation with JavaScript disabled.
+
+Local files in `static/vendor/` come from alpinejs 3.14.9 (dist/cdn.min.js renamed to alpine.min.js) and unpoly 3.12.0 (unpoly.min.js and unpoly.min.css). When upgrading, copy the pinned npm distribution files and their upstream MIT licenses together, record the versions here and repeat the browser checks. Run `npm install` and `uv run labb build` after changing Tailwind utilities.

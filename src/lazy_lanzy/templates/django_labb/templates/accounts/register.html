@@ -1,0 +1,8 @@
+{% extends "layouts/auth.html" %}
+{% block heading %}Create an account{% endblock %}
+{% block content %}
+<h1>Create an account</h1>
+<p>Choose a username and password to get started.</p>
+{% include "accounts/form.html" with action="Create account" %}
+{% endblock %}
+{% block links %}Already registered? <a href="{% url 'accounts:login' %}">Sign in</a>{% endblock %}

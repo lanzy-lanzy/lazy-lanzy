@@ -1,0 +1,15 @@
+<header class="dash-top">
+    <button id="menu-trigger" class="dash-icon mobile-only" aria-label="Open navigation" aria-controls="sidebar"
+            x-cloak x-bind:aria-expanded="open" @click="showDrawer()"><c-components.icon name="menu" /></button>
+    <c-components.breadcrumbs :section="section" />
+    <c-dashboard.loading_state />
+    <div class="dash-pop" x-data="{shown:false}" x-cloak @focusout="if (!$el.contains($event.relatedTarget)) shown=false" @click.outside="shown=false" @keydown.escape.stop="shown=false; $refs.toggle.focus()">
+        <button class="dash-action" aria-label="Appearance" x-ref="toggle" @click="shown=!shown" x-bind:aria-expanded="shown">
+            <c-components.icon name="palette" />Appearance
+        </button>
+        <div class="dash-card dash-options" x-show="shown">
+            <c-components.theme_switcher />
+        </div>
+    </div>
+    <c-components.user_menu :username="user.username" />
+</header>

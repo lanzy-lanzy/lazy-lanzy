@@ -86,7 +86,7 @@ uv run python manage.py showmigrations core
 
 1. Add the view in the relevant `apps/<app>/views.py` (start with `apps.core.views`).
 2. Register the route in that app's `urls.py` with a name, or add a new app URL module and include it from `config/urls.py`.
-3. Create a template under `templates/<app>/...` that starts with `{% extends "base.html" %}` and fills the `title` and `content` blocks. Use blocks `extra_head` or `extra_body` if needed.
+3. Create a template under `templates/<app>/...` that starts with `{% extends "[% if dashboard %]layouts/dashboard.html[% else %]base.html[% endif %]" %}` and fills the `title` and `content` blocks. Use blocks `extra_head` or `extra_body` if needed.
 4. Use existing labb components or add a project component under `templates/cotton/components/` (addressed as `<c-components.name />`).
 5. If you introduced Tailwind utility classes or components that are not already in the stylesheet, rebuild CSS (`npm install`, then `uv run labb build`).
 6. [% if tests_enabled %]Add or update a test in `tests/` and run `uv run pytest` plus `uv run ruff check .`.[% else %]Add tests as described in [docs/TESTING.md](docs/TESTING.md) and verify manually with the runserver and test client.[% endif %]

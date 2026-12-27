@@ -1,0 +1,80 @@
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required, permission_required
+from django.core.paginator import Paginator
+from django.db.models import Q
+from django.shortcuts import get_object_or_404, redirect
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_GET, require_http_methods
+
+from apps.core.navigation import dashboard_page
+
+from . import models
+from .forms import RecordForm
+
+MODEL = "[[ key ]].{}_[[ model|lower ]]"
+
+
+def protected(action="view"):
+    grants = {MODEL.format("view"), MODEL.format(action)}
+
+    def decorate(view):
+        checked = permission_required(grants, raise_exception=True)(view)
+        return never_cache(login_required(checked))
+
+    return decorate
+
+
+@protected()
+@require_GET
+def index(request):
+    query = request.GET.get("q", "").strip()
+    status = request.GET.get("status", "")
+    records = models.[[ model ]].objects.all()
+    if query:
+        records = records.filter(Q(name__icontains=query) | Q(description__icontains=query))
+    if status in ("active", "inactive"):
+        records = records.filter(active=status == "active")
+    page = Paginator(records, 15).get_page(request.GET.get("page"))
+    return dashboard_page(
+        request, "[[ key ]]/list.html", page=page, query=query, status=status
+    )
+
+
+@protected()
+@require_GET
+def detail(request, pk):
+    record = get_object_or_404(models.[[ model ]], pk=pk)
+    return dashboard_page(request, "[[ key ]]/detail.html", record=record)
+
+
+def _save(request, record=None):
+    data = request.POST if request.method == "POST" else None
+    form = RecordForm(data, instance=record)
+    if form.is_valid():
+        saved = form.save()
+        messages.success(request, f"Saved {saved}.")
+        return redirect("[[ key ]]:detail", pk=saved.pk)
+    return dashboard_page(request, "[[ key ]]/form.html", form=form, record=record)
+
+
+@protected("add")
+@require_http_methods(["GET", "POST"])
+def create(request):
+    return _save(request)
+
+
+@protected("change")
+@require_http_methods(["GET", "POST"])
+def edit(request, pk):
+    return _save(request, get_object_or_404(models.[[ model ]], pk=pk))
+
+
+@protected("delete")
+@require_http_methods(["GET", "POST"])
+def delete(request, pk):
+    record = get_object_or_404(models.[[ model ]], pk=pk)
+    if request.method == "POST":
+        record.delete()
+        messages.success(request, f"Deleted {record}.")
+        return redirect("[[ key ]]:list")
+    return dashboard_page(request, "[[ key ]]/delete.html", record=record)

@@ -1,4 +1,83 @@
-{% extends "base.html" %}
+[% if dashboard %]{% extends "layouts/dashboard.html" %}
+{% block content %}
+<c-dashboard.page_header title="Sales overview" description="[[ project_title ]] · June 2026 · Sample data" />
+<div class="dash-card dash-stats">
+    {% for metric in metrics %}
+    <c-dashboard.stat_card :title="metric.label" :value="metric.value" :icon="metric.icon"
+                           :change="metric.change" :direction="metric.direction" />
+    {% endfor %}
+</div>
+
+<div class="report-grid">
+    <section class="dash-card dash-panel wide" x-data="{series:'revenue'}">
+        <div class="panel-head">
+            <div><h2>Sales trend</h2><p>January – June 2026</p></div>
+            <div class="segments" x-cloak role="group" aria-label="Monthly metric">
+                <button @click="series='revenue'" x-bind:aria-pressed="series==='revenue'">Revenue</button>
+                <button @click="series='orders'" x-bind:aria-pressed="series==='orders'">Orders</button>
+            </div>
+        </div>
+        {% for chart in charts %}
+        <figure class="sales-chart" {% if not forloop.first %}x-cloak{% endif %} x-show="series==='{{ chart.key }}'" aria-label="{{ chart.label }} by month">
+            <div class="scale" aria-hidden="true">{% for tick in chart.ticks %}<span>{{ tick }}</span>{% endfor %}</div>
+            <div class="columns">
+                {% for bar in chart.bars %}
+                <div class="bar" style="--height:{{ bar.height }}%" tabindex="0" aria-label="{{ bar.month }} {{ chart.label }} {{ bar.value }}" role="img">
+                    <span>{{ bar.value }}</span><b>{{ bar.month }}</b>
+                </div>
+                {% endfor %}
+            </div>
+            <figcaption>{{ chart.label }}</figcaption>
+        </figure>
+        {% endfor %}
+    </section>
+
+    <c-dashboard.panel title="Channel mix" description="Share of orders in June">
+        <div class="channel-ring" aria-hidden="true" style="background:conic-gradient({{ gradient }})">
+            <div><strong>{{ total_orders }}</strong>orders</div>
+        </div>
+        <ul class="mix">
+            {% for row in channels %}
+            <li>
+                {% if perms.auth.view_dashboard_analytics %}<a href="{% url 'core:analytics' %}?q={{ row.name|urlencode }}" up-follow up-cache="false" up-feedback up-target="#dashboard-main" up-history="true">{% else %}<span>{% endif %}
+                    <i style="background:var(--slice-{{ forloop.counter }})"></i>{{ row.name }} <b>{{ row.share }}%</b>
+                {% if perms.auth.view_dashboard_analytics %}</a>{% else %}</span>{% endif %}
+            </li>
+            {% endfor %}
+        </ul>
+    </c-dashboard.panel>
+
+    <c-dashboard.panel title="Order status" description="All June orders">
+        <ul class="status-list">
+            {% for status, count, share in statuses %}
+            <li>{{ status }} <strong>{{ count }}</strong><div><i style="width:{{ share }}%"></i></div></li>
+            {% endfor %}
+        </ul>
+    </c-dashboard.panel>
+
+    <section class="dash-card dash-panel wide">
+        <div class="panel-head">
+            <div><h2>Recent orders</h2><p>Latest activity across channels</p></div>
+            {% if perms.auth.view_dashboard_analytics %}<a href="{% url 'core:analytics' %}" up-follow up-cache="false" up-feedback up-target="#dashboard-main" up-history="true">View analytics ↗</a>{% endif %}
+        </div>
+        <c-dashboard.data_table caption="Recent orders">
+            <thead><tr><th scope="col">Customer</th><th scope="col" class="optional">Channel</th><th scope="col">Status</th><th scope="col">Total</th></tr></thead>
+            <tbody>
+                {% for initials, customer, number, channel, status, amount in recent %}
+                <tr>
+                    <th scope="row"><div class="customer"><span aria-hidden="true">{{ initials }}</span>
+                        <div>{{ customer }}<small>#{{ number }}</small></div></div></th>
+                    <td class="optional">{{ channel }}</td>
+                    <td><span class="order-tag {{ status|lower }}">{{ status }}</span></td>
+                    <td>{{ amount }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </c-dashboard.data_table>
+    </section>
+</div>
+{% endblock %}
+[% else %]{% extends "base.html" %}
 
 {% block title %}Home | [[ project_title ]]{% endblock %}
 
@@ -92,3 +171,4 @@
     </c-lb.alert>
 </section>
 {% endblock %}
+[% endif %]

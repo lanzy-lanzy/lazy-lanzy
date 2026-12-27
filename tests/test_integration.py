@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import os
+import secrets
 import shutil
 import socket
 import subprocess
@@ -18,6 +19,7 @@ from pathlib import Path
 import pytest
 
 from lazy_lanzy.config import InitOptions, validate_project_name
+from lazy_lanzy.crud import add_crud
 from lazy_lanzy.generator import generate_project
 from lazy_lanzy.inspection import load_manifest
 from lazy_lanzy.validator import check_project
@@ -86,7 +88,8 @@ def _terminate(process: subprocess.Popen[bytes]) -> None:
 
 
 @pytest.mark.integration
-def test_generated_project_install_tests_css_and_server(tmp_path: Path) -> None:
+@pytest.mark.parametrize("style", [None, "minimalist", "glass", "neumorphic"])
+def test_generated_project_install_tests_css_and_server(tmp_path: Path, style: str | None) -> None:
     if not INTEGRATION_ENABLED:
         pytest.skip("set LAZY_LANZY_INTEGRATION=1 to run the full generated-project test")
     uv = shutil.which("uv")
@@ -98,6 +101,8 @@ def test_generated_project_install_tests_css_and_server(tmp_path: Path) -> None:
         InitOptions(
             project=validate_project_name("integration-site"),
             output_dir=tmp_path,
+            dashboard=bool(style),
+            dashboard_theme=style or "minimalist",
         )
     )
     root = result.destination
@@ -107,6 +112,10 @@ def test_generated_project_install_tests_css_and_server(tmp_path: Path) -> None:
     initial = check_project(root, load_manifest(root), strict=True)
     assert initial.ok is True, [item.to_dict() for item in initial.errors + initial.warnings]
 
+    if style:
+        for name in ("products", "suppliers"):
+            add_crud(root, name, None, False)
+
     # Real dependency resolution happens here, not during init without --lock.
     _ok(_run([uv, "sync"], cwd=root), "uv sync")
     assert (root / "uv.lock").is_file()
@@ -115,6 +124,12 @@ def test_generated_project_install_tests_css_and_server(tmp_path: Path) -> None:
     check_run = _ok(_run([uv, "run", "python", "manage.py", "check"], cwd=root), "manage.py check")
     assert "System check identified no issues" in check_run
     _ok(_run([uv, "run", "python", "manage.py", "migrate", "--noinput"], cwd=root), "migrate")
+    _ok(
+        _run(
+            [uv, "run", "python", "manage.py", "makemigrations", "--check", "--dry-run"], cwd=root
+        ),
+        "migration consistency",
+    )
     pytest_run = _ok(_run([uv, "run", "pytest", "-q"], cwd=root), "generated pytest")
     assert "passed" in pytest_run
     ruff_run = _ok(_run([uv, "run", "ruff", "check", "."], cwd=root), "generated ruff")
@@ -146,6 +161,78 @@ def test_generated_project_install_tests_css_and_server(tmp_path: Path) -> None:
     )
     assert "System check identified no issues" in deploy_run
 
+    production_probe = """
+from django.conf import settings
+from django.test import Client
+from django.urls import resolve, Resolver404
+try:
+    resolve("/components/")
+except Resolver404:
+    pass
+else:
+    raise AssertionError("component showcase registered in production")
+client = Client(HTTP_HOST="example.com")
+response = client.get("/", secure=True)
+if hasattr(settings, "PUBLIC_LANDING"):
+    from django.contrib.auth import get_user_model
+    assert response.status_code == 302 and response.url.startswith("/login/")
+    client.force_login(get_user_model().objects.create_user(username="production-probe"))
+    response = client.get("/", secure=True)
+assert response.status_code == 200 and b"/components/" not in response.content
+assert client.get("/components/", secure=True).status_code == 404
+"""
+    _ok(
+        _run(
+            [
+                uv,
+                "run",
+                "python",
+                "manage.py",
+                "shell",
+                "--settings=config.settings.production",
+                "-c",
+                production_probe,
+            ],
+            cwd=root,
+            env=deploy_env,
+        ),
+        "production showcase isolation",
+    )
+
+    if style:
+        public_probe = """
+from django.test import Client
+from django.urls import reverse
+from django.contrib.auth import get_user_model
+client = Client(HTTP_HOST="localhost")
+assert reverse("core:home") == "/dashboard/"
+assert reverse("core:analytics") == "/dashboard/analytics/"
+assert reverse("core:settings") == "/dashboard/settings/"
+assert reverse("core:users") == "/dashboard/users/"
+assert reverse("products:list") == "/dashboard/products/"
+assert reverse("suppliers:list") == "/dashboard/suppliers/"
+assert client.get("/").status_code == 200
+assert b"/admin/" not in client.get("/").content
+assert client.get("/health/").status_code == 200
+assert client.get("/analytics/?q=Retail").url == "/dashboard/analytics/?q=Retail"
+assert client.get("/settings/").url == "/dashboard/settings/"
+assert client.get("/dashboard/").url == "/login/?next=/dashboard/"
+client.force_login(get_user_model().objects.get(username="production-probe"))
+assert client.get("/dashboard/users/").status_code == 403
+assert client.get("/dashboard/products/").status_code == 403
+assert client.get("/dashboard/analytics/").status_code == 403
+assert b"Open dashboard" in client.get("/").content
+assert b"Sales overview" in client.get("/dashboard/").content
+"""
+        _ok(
+            _run(
+                [uv, "run", "python", "manage.py", "shell", "-c", public_probe],
+                cwd=root,
+                env=_env_with({"DJANGO_PUBLIC_LANDING": "true"}),
+            ),
+            "optional landing page",
+        )
+
     _ok(_run([npm, "install", "--no-audit", "--no-fund"], cwd=root), "npm install")
     build_run = _ok(_run([uv, "run", "labb", "build"], cwd=root), "labb build")
     assert "CSS built successfully" in build_run
@@ -175,23 +262,21 @@ def test_generated_project_install_tests_css_and_server(tmp_path: Path) -> None:
     creationflags = (
         subprocess.CREATE_NEW_PROCESS_GROUP if os.name == "nt" else 0  # type: ignore[attr-defined]
     )
-    process = subprocess.Popen(
-        [str(venv_python), "manage.py", "runserver", f"127.0.0.1:{port}", "--noreload"],
-        cwd=root,
-        env=_env_with({"PYTHONUNBUFFERED": "1"}),
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
-        creationflags=creationflags,
-    )
+    log = tmp_path / "server.log"
+    with log.open("wb") as stream:
+        process = subprocess.Popen(
+            [str(venv_python), "manage.py", "runserver", f"127.0.0.1:{port}", "--noreload"],
+            cwd=root,
+            env=_env_with({"PYTHONUNBUFFERED": "1"}),
+            stdout=stream,
+            stderr=subprocess.STDOUT,
+            creationflags=creationflags,
+        )
     try:
         deadline = time.time() + 40
         while True:
             if process.poll() is not None:
-                output = (
-                    process.stdout.read().decode("utf-8", errors="replace")
-                    if process.stdout
-                    else ""
-                )
+                output = log.read_text(encoding="utf8", errors="replace")
                 pytest.fail(f"development server exited early:\n{output}")
             try:
                 with urllib.request.urlopen(f"{base_url}/health/", timeout=2) as response:
@@ -207,9 +292,44 @@ def test_generated_project_install_tests_css_and_server(tmp_path: Path) -> None:
         with urllib.request.urlopen(f"{base_url}/", timeout=5) as response:
             assert response.status == 200
             html = response.read().decode("utf-8")
-            for expected in ("Integration Site", "Django starter ready", "output.css"):
+            for expected in (
+                "Integration Site",
+                "Sign in" if style else "Django starter ready",
+                "output.css",
+            ):
                 assert expected in html
             assert "{{" not in html and "{%" not in html
+
+        if style and os.environ.get("LAZY_LANZY_BROWSER") == "1":
+            script = Path(__file__).with_name("browser_dashboard.py")
+            browser_env = _env_with({"DJANGO_SUPERUSER_PASSWORD": secrets.token_urlsafe(32)})
+            _ok(
+                _run(
+                    [
+                        uv,
+                        "run",
+                        "python",
+                        "manage.py",
+                        "createsuperuser",
+                        "--noinput",
+                        "--username",
+                        "test-owner",
+                        "--email",
+                        "owner@example.com",
+                    ],
+                    cwd=root,
+                    env=browser_env,
+                ),
+                "browser test owner",
+            )
+            _ok(
+                _run(
+                    [uv, "run", "--with", "playwright", "python", str(script), base_url, style],
+                    cwd=script.parent.parent,
+                    env=browser_env,
+                ),
+                "dashboard browser checks",
+            )
 
         with urllib.request.urlopen(f"{base_url}/static/css/output.css", timeout=5) as response:
             assert response.status == 200

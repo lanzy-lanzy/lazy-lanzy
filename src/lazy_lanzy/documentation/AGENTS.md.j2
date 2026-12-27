@@ -11,7 +11,7 @@ The generated block describes the scaffold as Lazy-Lanzy produced it. When the p
 - **Styling:** Tailwind CSS [[ tailwind_series ]] and daisyUI [[ daisyui_series ]], compiled into `[[ css_output ]]` by the `labb` CLI. A compiled stylesheet ships with the project.
 - **Data:** [[ database_display ]] at `db.sqlite3` through the Django ORM.
 - **Python:** [[ python_version ]] with uv (`pyproject.toml`, `.python-version`).
-- **Implemented surface:** `/` (home), `/health/` (JSON liveness), and `/admin/` (Django admin). `apps.accounts` is a registered placeholder; the starter uses Django's built-in auth and default user model.
+- **Implemented surface:** `/` (home),[% if dashboard %] `/analytics/`, `/settings/`,[% endif %] `/health/` (JSON liveness), and `/admin/` (Django admin). [% if authentication %]`apps.accounts` owns sign-in, registration and password recovery[% else %]`apps.accounts` is a registered placeholder[% endif %]; the starter uses Django's built-in auth and default user model.
 
 ## 2. Required reading order
 
@@ -37,8 +37,8 @@ The generated block describes the scaffold as Lazy-Lanzy produced it. When the p
 | `config/settings/production.py` | Strict production settings | Fails fast when required environment variables are missing. Do not weaken silently. |
 | `config/urls.py` | Root URL routing | Mounts `admin/` and includes `apps.core.urls` at the root. |
 | `config/asgi.py`, `config/wsgi.py` | ASGI/WSGI entry points | Default to `config.settings.development`; production overrides `DJANGO_SETTINGS_MODULE`. |
-| `apps/core/` | Starter views, URLs, and core models/migrations | Owns `/` and `/health/`. |
-| `apps/accounts/` | Placeholder for project-specific authentication | Registered but has no models, views, or URLs yet. |
+| `apps/core/` | Starter views, URLs, and core models/migrations | Owns `/`[% if dashboard %], `/analytics/`, `/settings/`[% endif %] and `/health/`. |
+[% if authentication %]| `apps/accounts/` | Account forms, views and named routes | Uses Django’s built-in user model. |[% else %]| `apps/accounts/` | Placeholder for project-specific authentication | Registered but has no models, views, or URLs yet. |[% endif %]
 | `apps/common/` | Shared building blocks | Contains only the abstract `TimeStampedModel`. |
 | `templates/base.html` | Base HTML document, labb dependencies, blocks | All full-page templates should extend it. |
 | `templates/cotton/components/` | Project-owned Cotton components | Resolved as `<c-components.name />`. |
@@ -46,7 +46,7 @@ The generated block describes the scaffold as Lazy-Lanzy produced it. When the p
 | `static_src/input.css` | Tailwind/daisyUI/labb entry point and custom CSS | Keep the structure: `@import "tailwindcss";`, `@plugin "daisyui"`, `@import "../.labb/labb.css";`, then custom styles. |
 | `labb.yaml`, `package.json` | labb configuration and Node build dependencies | Change only when you intend to alter the CSS build. |
 | `static/css/output.css` | Compiled stylesheet | **Generated.** Never hand-edit; rebuild with `uv run labb build` and commit the result. |
-| `static/js/`, `static/images/` | Project static assets | No JavaScript or images are used by the starter. |
+[% if dashboard %]| `static/js/`, `static/vendor/` | Local scripts and pinned libraries | Maintain theme initialization before stylesheets. |[% else %]| `static/js/`, `static/images/` | Project static assets | No scripts or images are used by the starter. |[% endif %]
 | `tests/` | Automated tests | [% if tests_enabled %]Mirror the application areas you touch; keep tests deterministic.[% else %]Not generated in this project (tests were disabled at generation); see `docs/TESTING.md`.[% endif %] |
 | `docs/`, root Markdown | Architecture and process documentation | Generated docs have managed and user-maintained blocks; put project-specific notes in user blocks. |
 | `.lazy-lanzy.json` | Generator manifest | Commit it; do not edit it by hand. |
@@ -56,12 +56,12 @@ The generated block describes the scaffold as Lazy-Lanzy produced it. When the p
 
 - **Apps:** `django.contrib.admin`, `django.contrib.auth`, `django.contrib.contenttypes`, `django.contrib.sessions`, `django.contrib.messages`, `django.contrib.staticfiles`, `django_cotton`, `labb`, `apps.core`, `apps.accounts`, `apps.common`.
 - **Middleware:** Django's security, session, common, CSRF, authentication, messages, and clickjacking middleware, plus `labb.middleware.ReactivityMiddleware` at the end of the list.
-- **Templates:** `APP_DIRS` is `False`; an explicit cached loader chain starts with `django_cotton.cotton_loader.Loader`, and `django_cotton.templatetags.cotton` is a builtin. Context processors are `request`, `auth`, and `messages`.
-- **URLs:** `admin/` → Django admin; `""` → `apps.core.urls` (`""` home, `"health/"` health). View names are `core:home` and `core:health`.
-- **UI:** `templates/base.html` loads `lb_tags`, applies `{% labb_theme %}` to `<html>`, renders `<c-lb.m.dependencies />` in `<head>`, and includes `<c-components.site_header />` and `<c-components.site_footer />`. `templates/core/home.html` extends `base.html` and uses the real labb components listed in `docs/UI_GUIDELINES.md`.
+- **Templates:** `APP_DIRS` is `False`; an explicit loader chain starts with `django_cotton.cotton_loader.Loader`, and `django_cotton.templatetags.cotton` is a builtin. Context processors are `request`, `auth`, and `messages`.
+[% if dashboard %]- **URLs** — Core owns `core:home`, `core:analytics`, `core:settings` and `core:health`. Admin uses ordinary navigation.[% else %]- **URLs:** `admin/` → Django admin; `""` → `apps.core.urls` (`""` home, `"health/"` health). View names are `core:home` and `core:health`.[% endif %]
+[% if dashboard %]- **UI** — Dashboard overview at `/`, sample Analytics at `/analytics/` and Settings at `/settings/`. The initial style is `[[ dashboard_theme ]]`. [% if authentication %]The dashboard and its development gallery require sign-in. The optional public landing mode moves workspace pages under `/dashboard/`.[% else %]All three example pages are public.[% endif %][% if files_present.get("templates/core/components.html") %] Development also includes the interactive component gallery at `/components/`.[% endif %] Extend `layouts/dashboard.html` and register named routes in `apps/core/navigation.py`. See [Dashboard guide](docs/DASHBOARD_GUIDE.md).[% else %]- **UI:** `templates/base.html` loads `lb_tags`, applies `{% labb_theme %}` to `<html>`, renders `<c-lb.m.dependencies />` in `<head>`, and includes `<c-components.site_header />` and `<c-components.site_footer />`. `templates/core/home.html` extends `[% if dashboard %]layouts/dashboard.html[% else %]base.html[% endif %]` and uses the real labb components listed in `docs/UI_GUIDELINES.md`.[% endif %]
 - **Models:** only the abstract `TimeStampedModel` in `apps/common/models.py`; no concrete models and no app migrations exist yet. Django's own tables are created by `migrate`.
-- **Auth:** Django's built-in auth and admin only. There are no signup, login, logout, or password-reset pages outside the admin, and no custom user model.
-- **Not included:** REST/GraphQL APIs, DRF, HTMX, JavaScript frameworks, background task queues, caching layers, email configuration, Docker, CI pipelines, or a production web server dependency.
+[% if authentication %]- **Auth** — Keep dashboard views behind `@login_required` and `@never_cache`. Use `accounts:login`, `accounts:register` and `accounts:password_reset`. Submit sign-out via POST with CSRF. Keep `core:health` public.[% else %]- **Auth:** Django's built-in auth and admin only. There are no signup, login, logout, or password-reset pages outside the admin, and no custom user model.[% endif %]
+- **Not included:** REST/GraphQL APIs, DRF, HTMX, background task queues, caching layers, [% if authentication %]Docker[% else %]email configuration, Docker[% endif %], CI pipelines, or a production web server dependency.
 
 ## 5. Coding rules
 

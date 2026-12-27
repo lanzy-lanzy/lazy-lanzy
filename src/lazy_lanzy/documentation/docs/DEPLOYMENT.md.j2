@@ -33,7 +33,11 @@ On Windows PowerShell, set variables with `$env:NAME = "value"`; in containers o
 | Variable | Required in production | Meaning |
 | --- | --- | --- |
 | `DJANGO_SETTINGS_MODULE` | Yes | Must be `config.settings.production`. |
-| `DJANGO_SECRET_KEY` | Yes | Unique random secret of at least 50 characters. Startup fails if missing, too short, uses the `django-insecure-` prefix, or equals the `.env.example` placeholder. Generate with `uv run python -c "from django.core.management.utils import get_random_secret_key as k; print(k())"`. |
+[% if authentication %]| `DJANGO_PUBLIC_LANDING` | Optional | Set to `true` and restart to serve the landing page at `/` and prefix dashboard routes with `/dashboard/`. |
+| `DJANGO_EMAIL_HOST`, `DJANGO_EMAIL_PORT` | For recovery | SMTP server supporting STARTTLS. Default port 587. |
+| `DJANGO_EMAIL_USER`, `DJANGO_EMAIL_PASSWORD` | For authenticated relay | Store as server secrets. |
+| `DJANGO_FROM_EMAIL` | For recovery | Verified sender address for reset links. |
+[% endif %]| `DJANGO_SECRET_KEY` | Yes | Unique random secret of at least 50 characters. Startup fails if missing, too short, uses the `django-insecure-` prefix, or equals the `.env.example` placeholder. Generate with `uv run python -c "from django.core.management.utils import get_random_secret_key as k; print(k())"`. |
 | `DJANGO_ALLOWED_HOSTS` | Yes | Comma-separated hostnames clients use, for example `app.example.com,www.example.com`. Startup fails if empty. Do not use `*`. |
 | `DJANGO_CSRF_TRUSTED_ORIGINS` | If needed | Comma-separated origins including scheme, for example `https://app.example.com,https://www.example.com`. Required for HTTPS POSTs when the origin is not covered by defaults. |
 | `DJANGO_TIME_ZONE` | No | IANA zone name; defaults to `UTC`. |
@@ -123,7 +127,7 @@ curl -fsSI https://app.example.com/
 curl -fsSI https://app.example.com/admin/
 ```
 
-- `/` returns 200 styled HTML.
+[% if authentication %]- Test an anonymous redirect to `/login/` and a signed-in dashboard response. In public landing mode check `/` and `/dashboard/` separately.[% else %]- `/` returns 200 styled HTML.[% endif %]
 - `/static/css/output.css` returns 200 with a CSS content type.
 - `/health/` returns the JSON payload.
 - `/admin/` redirects to the admin login page; confirm a superuser can sign in.
@@ -134,7 +138,7 @@ curl -fsSI https://app.example.com/admin/
 - Django logging uses framework defaults; no `LOGGING` setting is configured. Send server logs to your platform's logging system and keep secrets out of them.
 - Configure uptime checks against `/health/`, error alerting, and resource monitoring in your platform.
 - No Dockerfile, Compose file, Kubernetes manifests, Procfile, systemd unit, CI workflow, or infrastructure-as-code is included. Add what your platform requires.
-- No email backend is configured; password-reset and contact forms would need SMTP or an API-based provider.
+[% if authentication %]- Configure the SMTP relay and verify password reset delivery with a test account before deployment. Development uses console mail.[% else %]- No email backend is configured; password-reset and contact forms would need SMTP or an API-based provider.[% endif %]
 - No cache or CDN is configured. Static assets are the main cacheable resource.
 
 ## 11. Rollback checklist
@@ -152,7 +156,7 @@ curl -fsSI https://app.example.com/admin/
 - [ ] `check --deploy`, `migrate --noinput`, and `collectstatic --noinput` succeeded.
 - [ ] Static files are served by the web server/CDN at `/static/`.
 - [ ] A verified database backup exists and its restore path was tested.
-- [ ] `/`, `/health/`, static CSS, and `/admin/` pass post-deployment smoke checks.
+- [ ] `/`, [% if dashboard %]`/analytics/`, `/settings/`, [% endif %]`/health/`, static CSS, and `/admin/` pass post-deployment smoke checks.
 - [ ] Logging, uptime monitoring, and alerting are configured for the environment.
 - [ ] No secrets, `.env`, database files, or backups are present in the repository or build artifact.
 

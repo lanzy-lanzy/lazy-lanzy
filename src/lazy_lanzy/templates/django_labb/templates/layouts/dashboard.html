@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}{{ section }} | [[ project_title ]]{% endblock %}
+{% block body %}
+<div class="dash-shell" data-login-url="{% url 'accounts:login' %}" x-data="dashboardShell" @keydown.escape.window="closeDrawer()">
+    <a x-bind:inert="open" class="dash-skip" href="#dashboard-main">Skip to content</a>
+    <c-components.dashboard_sidebar :groups="navigation" />
+    <div class="dash-workspace" x-bind:inert="open">
+        <c-components.dashboard_topbar :section="section" />
+        <main id="dashboard-main" tabindex="-1" data-section="{{ section }}">
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+    <button class="dash-overlay" x-cloak x-show="open" @click="closeDrawer()" tabindex="-1" aria-label="Dismiss navigation"></button>
+</div>
+{% endblock %}

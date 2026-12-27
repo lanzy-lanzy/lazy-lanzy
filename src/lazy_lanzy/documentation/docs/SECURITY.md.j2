@@ -6,10 +6,10 @@ This document describes the security posture of the generated scaffold and the r
 
 | Area | What the scaffold does |
 | --- | --- |
-| Authentication | Django's built-in authentication (`django.contrib.auth`) and admin only. No public signup, login, logout, or password-reset views outside the admin. |
+[% if authentication %]| Authentication | Django sessions protect the dashboard. Public registration creates ordinary users. Admin access still requires staff privileges. |[% else %]| Authentication | Django's built-in authentication (`django.contrib.auth`) and admin only. No public signup, login, logout, or password-reset views outside the admin. |[% endif %]
 | User model | Django's default `User` model; no custom user model or custom fields. |
-| Authorization | Admin access is restricted to staff/superuser accounts by Django. No project-specific permissions, groups, or object-level rules exist yet. |
-| Passwords | Four Django validators are configured: user-attribute similarity, minimum length, common password, and numeric-only. Admin login uses them. No custom password policy or MFA is configured. |
+| Authorization | Admin access is restricted to staff/superuser accounts by Django. [% if roles %]Analytics and Users require separate Django permissions. Membership updates also check the target account and allowed roles on every POST.[% else %]No project-specific permissions, groups, or object-level rules exist yet.[% endif %] |
+| Passwords | Four Django validators are configured: user-attribute similarity, minimum length, common password, and numeric-only. [% if authentication %]Registration and password reset use them.[% else %]Admin login uses them.[% endif %] No custom password policy or MFA is configured. |
 | CSRF | `django.middleware.csrf.CsrfViewMiddleware` is enabled. New POST forms must include `{% csrf_token %}`. |
 | Output escaping | Django templates autoescape HTML by default. The scaffold does not use the `safe` filter, `mark_safe`, or raw SQL. |
 | Clickjacking | `X_FRAME_OPTIONS = "DENY"` is set explicitly in production; Django's default is also `DENY`. |
@@ -22,8 +22,8 @@ This document describes the security posture of the generated scaffold and the r
 
 ## 2. Authentication and permissions
 
-- `/admin/` is the only authentication surface. Anonymous visitors are redirected to `/admin/login/`; non-staff users cannot enter. Create accounts deliberately with `uv run python manage.py createsuperuser`.
-- `apps.accounts` is registered as a placeholder and has no models, views, or URLs. Do not assume profile pages, registration, or account settings exist.
+[% if authentication %]- Sign in at `/login/`. Sign out with the account menu’s CSRF-protected POST. The admin has a separate sign-in page and requires staff access.[% else %]- `/admin/` is the only authentication surface. Anonymous visitors are redirected to `/admin/login/`; non-staff users cannot enter. Create accounts deliberately with `uv run python manage.py createsuperuser`.[% endif %]
+[% if authentication %]- Registration is open. Anyone can create a workspace account. Add enrollment restrictions and object-level permissions before exposing private records. Keep `/health/` free of confidential details.[% else %]- `apps.accounts` is registered as a placeholder and has no models, views, or URLs. Do not assume profile pages, registration, or account settings exist.[% endif %]
 - When adding views, apply explicit access control: `@login_required` for authenticated access, `@permission_required(..., raise_exception=True)` or equivalent checks for specific permissions. Test both allowed and denied cases.
 - Changing from the default `User` model to a custom one after tables and users exist requires a manual migration and is error-prone. Decide before the first production data exists if you need a custom user model in `apps.accounts`.
 - Keep staff flags minimal. Superusers bypass permission checks; use them only for administration.
@@ -90,7 +90,7 @@ Operational cautions:
 ## 8. Not implemented (do not assume these protections exist)
 
 - No MFA, SSO, rate limiting, account lockout, CAPTCHA, or login anomaly detection.
-- No public authentication flows, email verification, or password-reset emails (email backends are not configured).
+[% if authentication %]- Email verification is not included. Send reset links through a trusted mail relay and restrict allowed hosts. Never use the console mail backend in production.[% else %]- No public authentication flows, email verification, or password-reset emails (email backends are not configured).[% endif %]
 - No Content Security Policy, Permissions-Policy, Referrer-Policy customization, or CORS configuration (no API endpoints).
 - No CSRF-exempt endpoints, token API, or webhook signature verification.
 - No field-level encryption, encrypted SQLite database, audit log beyond Django admin's log, or centralized security monitoring.

@@ -1,0 +1,73 @@
+{% extends "layouts/dashboard.html" %}
+{% block content %}
+<c-dashboard.page_header title="Components" description="Development only · Interactive examples with sample data" />
+<div class="showcase" x-data="{notice:'', samplePage:1}">
+    <c-dashboard.panel title="Actions and feedback" description="Try a confirmation, menu or notification.">
+        <div class="demo-actions">
+            <button class="dash-action primary-action" @click="$refs.confirm.showModal()">Open dialog</button>
+            <details @keydown.escape="$el.open=false" @click.outside="$el.open=false">
+                <summary class="dash-action">Options ▾</summary>
+                <div class="dash-card">
+                    <button class="dash-action" @click="notice='Example selected'; $el.closest('details').open=false">Select example</button>
+                    <button class="dash-action" @click="notice='Archive preview'; $el.closest('details').open=false">Preview archive</button>
+                </div>
+            </details>
+            <button class="dash-action" @click="notice='Your preview is ready.'">Show notification</button>
+        </div>
+        <dialog class="dash-card" x-ref="confirm" aria-labelledby="confirm-title">
+            <h2 id="confirm-title">Confirm example</h2>
+            <p>This preview leaves your project unchanged.</p>
+            <form method="dialog" class="demo-actions">
+                <button class="dash-action">Cancel</button>
+                <button class="dash-action primary-action" @click="notice='Example confirmed.'">Confirm</button>
+            </form>
+        </dialog>
+        <div role="status" class="demo-notice" x-cloak x-show="notice">
+            <span x-text="notice"></span><button aria-label="Dismiss notification" @click="notice=''">×</button>
+        </div>
+    </c-dashboard.panel>
+    <c-dashboard.panel title="Form validation" description="Check an address locally without sending it.">
+        <form class="dash-filter" novalidate x-data="{checked:false, valid:false}"
+              @submit.prevent="checked=true; valid=$refs.email.validity.valid">
+            <label>Email address
+                <input type="email" required x-ref="email" placeholder="name@example.com" @input="checked=false"
+                       aria-describedby="email-result" x-bind:aria-invalid="checked && !valid">
+            </label>
+            <button class="dash-action">Validate</button>
+            <div role="status" id="email-result" x-bind:class="valid ? 'up' : 'down'" x-cloak x-show="checked"
+                 x-text="valid ? 'Valid email format.' : 'Enter a valid email address.'"></div>
+        </form>
+    </c-dashboard.panel>
+    <c-dashboard.panel title="Cards and typography">
+        <div class="dash-card">
+            <c-dashboard.stat_card title="Sample orders" value="370" icon="bag" />
+        </div>
+        <p><strong>Section heading</strong> · Body text · <small>Supporting text</small></p>
+    </c-dashboard.panel>
+    <c-dashboard.panel title="Badges and states">
+        <div class="demo-actions">
+            <span class="order-tag delivered">Delivered</span>
+            <span class="order-tag shipped">Shipped</span>
+            <span class="order-tag processing">Processing</span>
+        </div>
+        <c-dashboard.empty_state>No matching orders. Try another filter.</c-dashboard.empty_state>
+        <c-dashboard.loading_state />
+    </c-dashboard.panel>
+    <section class="dash-card dash-panel demo-table">
+        <h2>Table and pagination</h2>
+        <c-dashboard.data_table caption="Sample channels">
+            <thead><tr><th scope="col">Channel</th><th scope="col">Orders</th><th scope="col">Revenue</th></tr></thead>
+            <tbody>{% for row in rows %}
+                <tr x-show="samplePage === {% if forloop.counter <= 2 %}1{% else %}2{% endif %}">
+                    <th scope="row">{{ row.name }}</th><td>{{ row.orders }}</td><td>{{ row.revenue }}</td>
+                </tr>
+            {% endfor %}</tbody>
+        </c-dashboard.data_table>
+        <nav aria-label="Table pages" class="demo-actions" x-cloak>
+            <button class="dash-action" @click="samplePage=1" x-bind:disabled="samplePage===1">Previous</button>
+            <span aria-live="polite" x-text="'Page '+samplePage+' of 2'"></span>
+            <button class="dash-action" @click="samplePage=2" x-bind:disabled="samplePage===2">Next</button>
+        </nav>
+    </section>
+</div>
+{% endblock %}

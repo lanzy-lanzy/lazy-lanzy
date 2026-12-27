@@ -4,13 +4,55 @@
 
 It ships a working Django project using Django Templates, labb components via django-cotton, Tailwind CSS [[ tailwind_series ]] with daisyUI [[ daisyui_series ]], SQLite, and a uv-based workflow[% if tests_enabled %], plus pytest and Ruff configuration[% endif %].
 
+[% if authentication %]## Dashboard accounts
+
+Run `uv run python manage.py migrate`, then visit `/register/` to create a normal account or `/login/` to sign in with a username. Use the account menu to sign out. Django admin access remains staff-only. Registration is open, so restrict enrollment and apply permissions before using private data.
+
+[% if roles %]### Roles and permissions
+
+Run `uv run python manage.py createsuperuser` after migrating. Sign in as that user and open **Users** at `/users/` (or `/dashboard/users/` in public landing mode). Search by username or email, select a role and save. A page reload refreshes the menu after a role change.
+
+| Dashboard group | Access |
+| --- | --- |
+| Dashboard Viewer | Overview, personal appearance settings and the development gallery. New registrations receive this group. |
+| Dashboard Analyst | Viewer pages and Analytics via `auth.view_dashboard_analytics`. |
+| Dashboard Manager | Analyst pages and user management via `auth.manage_dashboard_users`. Can assign Viewer or Analyst and activate or deactivate ordinary users. |
+
+Only superusers can appoint or edit Managers through Users. Self-edits, staff, superusers, custom groups and individual grants are protected. Use Django admin for exceptional accounts. Staff access alone grants no dashboard permissions. Views and menus check effective Django permissions, including direct grants. All signed-in users get the base Viewer pages, even without a group.
+
+[% endif %][% if crud %]## Generate a CRUD module
+
+From a generated dashboard project with the Lazy-Lanzy CLI installed, run
+
+~~~powershell
+lazy-lanzy add crud products --dry-run
+lazy-lanzy add crud products
+lazy-lanzy add crud suppliers
+uv run python manage.py migrate
+lazy-lanzy docs
+lazy-lanzy check --strict
+uv run pytest
+~~~
+
+Skip pytest for projects created without tests. The docs command refreshes managed sections and enables documentation if it was disabled. Skip it to keep docs disabled. Restart the server after adding modules. Use `--path` to select a project from elsewhere. Use lowercase Python names such as `stock_items` and specify irregular singulars with `--model Person` for `people`.
+
+Each module creates an app under `apps/` with a model, initial migration, admin registration, form, views, routes, templates and optional tests. Customize the starter name, description and active fields there. Run `makemigrations` and `migrate` after model changes. The registry in `config/crud.json` connects installed apps, URLs and sidebar entries. Existing modules are never regenerated. Check custom URL prefixes for collisions first.
+
+Products appear at `/products/` or `/dashboard/products/` in public landing mode. Search matches name and description. Status filters and pagination keep the current query. Use the named routes `products:list`, `products:detail`, `products:create`, `products:edit` and `products:delete`.
+
+Sign in as a superuser. In Django admin create a separate group, grant `products.view_product` and any of `products.add_product`, `products.change_product` and `products.delete_product`, then add users to it. Keep the reserved dashboard groups unchanged. Accounts with custom groups are managed through Django admin. Refresh the dashboard to update navigation. Every page requires View and each write also requires its own permission. These permissions apply to all records in the module. Scope querysets separately for per-owner or tenant access.
+
+[% endif %]Request recovery at `/password-reset/`. In development the link appears in the runserver terminal. Production uses an SMTP relay with STARTTLS. Set `DJANGO_EMAIL_HOST`, `DJANGO_EMAIL_PORT`, `DJANGO_EMAIL_USER`, `DJANGO_EMAIL_PASSWORD` and `DJANGO_FROM_EMAIL` in the server environment. Never commit real credentials.
+
+By default `/`, `/analytics/` and `/settings/` require sign-in. Set `DJANGO_PUBLIC_LANDING=true` in the process environment and restart to use `/` as a public landing page. The named routes move to `/dashboard/`, `/dashboard/analytics/` and `/dashboard/settings/`. Old Analytics and Settings links redirect with their query strings. Account URLs, the public `/health/` endpoint and the development-only `/components/` URL stay in place. Use named URLs in templates so links work in both modes.
+[% endif %]
 ## What is included
 
 - Django [[ django_series ]] with a split settings package (`config/settings/`).
-- A working home page at `/` built with real labb components and daisyUI classes.
+[% if dashboard %]- Dashboard overview at `/`, sample Analytics at `/analytics/` and Settings at `/settings/`. The initial style is `[[ dashboard_theme ]]`. [% if authentication %]The dashboard and its development gallery require sign-in. The optional public landing mode moves workspace pages under `/dashboard/`.[% else %]All three example pages are public.[% endif %][% if files_present.get("templates/core/components.html") %] Development also includes the interactive component gallery at `/components/`.[% endif %][% if ai_docs %] See [Dashboard guide](docs/DASHBOARD_GUIDE.md).[% endif %][% else %]- A working home page at `/` built with real labb components and daisyUI classes.[% endif %]
 - A JSON health endpoint at `/health/`.
 - Django admin at `/admin/` with Django's built-in authentication.
-- Three registered project apps: `apps.core`, `apps.accounts` (placeholder), and `apps.common` (abstract `TimeStampedModel`).
+- Three registered project apps: `apps.core`, [% if authentication %]`apps.accounts` (authentication)[% else %]`apps.accounts` (placeholder)[% endif %], and `apps.common` (abstract `TimeStampedModel`).
 - Tailwind CSS [[ tailwind_series ]] + daisyUI [[ daisyui_series ]] bootstrap in `static_src/input.css`, driven by labb (`labb.yaml`, `package.json`) and prebuilt into `static/css/output.css`.
 - SQLite at `db.sqlite3` (created by migrations; ignored by Git).
 - Environment templates in `.env.example`; real secrets are never generated.
@@ -35,7 +77,7 @@ Then open:
 
 | URL | What it is |
 | --- | --- |
-| <http://127.0.0.1:8000/> | Starter home page rendered with labb components |
+[% if dashboard %]| `/`, `/analytics/`, `/settings/` | Dashboard, sample reports and browser preferences |[% else %]| <http://127.0.0.1:8000/> | Starter home page rendered with labb components |[% endif %]
 | <http://127.0.0.1:8000/health/> | JSON liveness check |
 | <http://127.0.0.1:8000/admin/> | Django admin (create a login first) |
 
@@ -122,7 +164,7 @@ AI-facing documentation was disabled for this project, so only this `README.md` 
 │   └── wsgi.py
 ├── apps/
 │   ├── core/              # home page and health endpoint
-│   ├── accounts/          # placeholder for project-specific auth work
+│   ├── accounts/          # [% if authentication %]registration, login, logout and reset[% else %]placeholder for project-specific auth work[% endif %]
 │   └── common/            # abstract TimeStampedModel
 ├── templates/
 │   ├── base.html
@@ -138,4 +180,4 @@ AI-facing documentation was disabled for this project, so only this `README.md` 
 
 ## Scope and limitations (v0.1.0)
 
-This starter intentionally contains only what it documents: server-rendered pages, the labb/Tailwind/daisyUI styling pipeline, Django admin authentication, SQLite, and[% if tests_enabled %] tests and linting[% else %] optional tests and linting[% endif %]. It does not include a REST API, HTMX, a custom user model, signup/login screens, background workers, Docker, CI configuration, or a production server such as Gunicorn.[% if ai_docs %] `docs/DEPLOYMENT.md` explains how to move toward production.[% else %] Generate the AI-facing documentation (`lazy-lanzy docs`) for deployment guidance.[% endif %]
+This starter intentionally contains only what it documents: server-rendered pages, the labb/Tailwind/daisyUI styling pipeline, Django admin authentication, SQLite, and[% if tests_enabled %] tests and linting[% else %] optional tests and linting[% endif %]. It does not include a REST API, HTMX, a custom user model, [% if authentication %]MFA, [% else %]signup/login screens, [% endif %]background workers, Docker, CI configuration, or a production server such as Gunicorn.[% if ai_docs %] `docs/DEPLOYMENT.md` explains how to move toward production.[% else %] Generate the AI-facing documentation (`lazy-lanzy docs`) for deployment guidance.[% endif %]

@@ -1,0 +1,10 @@
+from django import forms
+
+from . import models
+
+
+class RecordForm(forms.ModelForm):
+    class Meta:
+        model = models.[[ model ]]
+        fields = ("name", "description", "active")
+        widgets = {"description": forms.Textarea(attrs={"rows": 5})}

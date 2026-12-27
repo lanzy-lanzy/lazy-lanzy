@@ -32,8 +32,8 @@ requires_packaging = pytest.mark.skipif(
 FORBIDDEN_PATH_PARTS = frozenset(
     {"__pycache__", "node_modules", ".labb", ".venv", ".pytest_cache", ".ruff_cache"}
 )
-EXPECTED_TEMPLATE_COUNT = 42
-EXPECTED_DOC_COUNT = 15
+EXPECTED_TEMPLATE_COUNT = 92
+EXPECTED_DOC_COUNT = 16
 
 
 def _walk(base: Traversable, prefix: str = "") -> list[str]:
@@ -332,6 +332,39 @@ def _install_and_smoke(artifact: Path, work_root: Path, label: str) -> None:
     )
     assert "no files were written" in " ".join(dry.split())
     assert "15 unchanged" in " ".join(dry.split())
+
+    _assert_ok(
+        _run(
+            [
+                str(cli_exe),
+                "init",
+                "dash",
+                "--dashboard-theme",
+                "neumorphic",
+                "--yes",
+                "-o",
+                str(project_parent),
+            ],
+            cwd=unrelated,
+        ),
+        f"{label} dashboard",
+    )
+    dash = project_parent / "dash"
+    assert (dash / "templates/core/components.html").is_file()
+    assert (dash / "templates/layouts/auth.html").is_file()
+    assert (dash / "apps/accounts/urls.py").is_file()
+    assert (dash / "tests/test_accounts.py").is_file()
+    assert (dash / "static/vendor/alpine.min.js").stat().st_size > 10000
+    _assert_ok(
+        _run([str(cli_exe), "check", "--strict", str(dash)], cwd=unrelated),
+        f"{label} dashboard check",
+    )
+
+    _assert_ok(
+        _run([str(cli_exe), "add", "crud", "products", "--path", str(dash)], cwd=unrelated),
+        f"{label} CRUD generator",
+    )
+    assert (dash / "apps/products/templates/products/list.html").is_file()
 
     roadmap = _assert_ok(_run([str(cli_exe), "templates"], cwd=unrelated), f"{label} templates")
     assert "django-labb" in roadmap

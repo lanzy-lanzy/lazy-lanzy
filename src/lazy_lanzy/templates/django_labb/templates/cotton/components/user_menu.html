@@ -1,0 +1,14 @@
+<details class="account-menu" @click.outside="$el.open=false"
+         @keydown.escape.stop="$el.open=false; $el.querySelector('summary').focus()"
+         @focusout="if (!$el.contains($event.relatedTarget)) $el.open=false">
+    <summary aria-label="Account menu" title="{{ username }}">{{ username|first|upper }}</summary>
+    <div class="dash-card account-dropdown">
+        <small>Signed in as</small>
+        <strong>{{ username }}</strong>
+        <a href="{% url 'core:settings' %}">Appearance settings</a>
+        <form method="post" action="{% url 'accounts:logout' %}">
+            {% csrf_token %}
+            <button type="submit">Sign out</button>
+        </form>
+    </div>
+</details>

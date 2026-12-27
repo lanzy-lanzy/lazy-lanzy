@@ -1,0 +1,24 @@
+<aside id="sidebar" class="dash-sidebar" x-bind:class="{'is-open': open}" x-bind:inert="mobile && !open"
+       x-bind:role="open ? 'dialog' : null" x-bind:aria-modal="open" aria-label="Workspace navigation" @keydown.tab="trap($event)">
+    <div class="dash-brand">
+        <span class="dash-mark" aria-hidden="true">[[ project_title[0] ]]</span>
+        <strong class="dash-label">[[ project_title ]]</strong>
+        <button class="dash-icon mobile-only" x-cloak @click="closeDrawer()" aria-label="Close navigation"><c-components.icon name="close" /></button>
+    </div>
+    <nav aria-label="Primary">
+        {% for group in groups %}
+        <h2 class="dash-kicker dash-label">{{ group.label }}</h2>
+        {% for item in group.items %}
+        <a href="{{ item.url }}" title="{{ item.label }}" aria-label="{{ item.label }}"
+           {% if item.active %}aria-current="page"{% endif %}
+           {% if not item.full_page %}up-follow up-cache="false" up-feedback up-target="#dashboard-main" up-history="true"{% endif %}>
+            <c-components.icon :name="item.icon" /><span class="dash-label">{{ item.label }}</span>
+            {% if item.full_page %}<span class="dash-label dash-arrow" aria-hidden="true">↗</span>{% endif %}
+        </a>
+        {% endfor %}
+        {% endfor %}
+    </nav>
+    <button class="dash-collapse" x-cloak @click="toggleSidebar()" x-bind:aria-expanded="!collapsed" aria-label="Toggle sidebar">
+        <c-components.icon name="sidebar" /><span class="dash-label">Collapse sidebar</span>
+    </button>
+</aside>

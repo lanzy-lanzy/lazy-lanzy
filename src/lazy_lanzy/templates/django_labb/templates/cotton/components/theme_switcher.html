@@ -1,0 +1,31 @@
+<div class="dash-switch" x-cloak>
+    <fieldset class="style-options"><legend>Visual style</legend>
+        [% for style in ("minimalist", "glass", "neumorphic") %]
+        <button x-bind:aria-pressed="prefs.dashboardStyle === '[[ style ]]'" @click="choose('dashboardStyle','[[ style ]]')">
+            <i class="swatch [[ style ]]-preview" aria-hidden="true"></i>[[ style|capitalize ]]
+        </button>
+        [% endfor %]
+        <small>Neumorphic is experimental.</small>
+    </fieldset>
+    [% for key, label, choices in (
+        ("mode", "Color mode", ("light","dark","system")),
+        ("dashboardLayout", "Overview layout", ("standard","bento")),
+        ("density", "Density", ("comfortable","compact"))
+    ) %]
+    <fieldset><legend>[[ label ]]</legend>
+        [% for choice in choices %]<button x-bind:aria-pressed="prefs.[[ key ]] === '[[ choice ]]'" @click="choose('[[ key ]]','[[ choice ]]')">[[ choice|capitalize ]]</button>
+        [% endfor %]
+    </fieldset>
+    [% endfor %]
+    [% for key in ("brand","accent") %]
+    <fieldset class="palette"><legend>[[ key|capitalize ]] color</legend>
+        [% for color in ("graphite","blue","teal","violet","rust") %]
+        <button aria-label="[[ color|capitalize ]] [[ key ]]" title="[[ color|capitalize ]]"
+                x-bind:aria-pressed="prefs.[[ key ]] === '[[ color ]]'" @click="choose('[[ key ]]','[[ color ]]')">
+            <i class="color-[[ color ]]"></i>
+        </button>
+        [% endfor %]
+    </fieldset>
+    [% endfor %]
+    <button class="dash-action reset-appearance" @click="resetAppearance()">Reset to defaults</button>
+</div>

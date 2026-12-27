@@ -6,10 +6,10 @@ This is the component-level view of the generated scaffold. For the module map, 
 
 | Component | Technology | Role |
 | --- | --- | --- |
-| Browser/client | HTML, CSS | Requests pages and assets; executes no project JavaScript. |
+[% if dashboard %]| Browser/client | HTML, CSS and local JavaScript | Uses standard links with optional Unpoly swaps. |[% else %]| Browser/client | HTML, CSS | Requests pages and assets; executes no project JavaScript. |[% endif %]
 | WSGI/ASGI server | `config/wsgi.py`, `config/asgi.py` | Exposes the Django application object. Development uses `manage.py runserver`; production requires an external server. |
 | Middleware chain | Django middleware plus `labb.middleware.ReactivityMiddleware` | Security, sessions, CSRF, authentication, messages, clickjacking protection, and labb request state. |
-| URL resolver | `config/urls.py`, `apps/core/urls.py` | Maps `/` to `core:home`, `/health/` to `core:health`, and `/admin/` to Django admin. |
+[% if dashboard %]| URL resolver | `apps/core/urls.py` | Dashboard overview at `/`, sample Analytics at `/analytics/` and Settings at `/settings/`. The initial style is `[[ dashboard_theme ]]`. [% if authentication %]The dashboard and its development gallery require sign-in. The optional public landing mode moves workspace pages under `/dashboard/`.[% else %]All three example pages are public.[% endif %] Health returns JSON. |[% else %]| URL resolver | `config/urls.py`, `apps/core/urls.py` | Maps `/` to `core:home`, `/health/` to `core:health`, and `/admin/` to Django admin. |[% endif %]
 | Views | `apps.core.views` | Render the home template or return a JSON health response. |
 | Template engine | Django Templates, django-cotton, labb | Resolves templates, project components (`<c-components.*>`), and labb components (`<c-lb.*>`). |
 | Static files | `static/css/output.css` | Compiled stylesheet linked by `<c-lb.m.dependencies />`; served by the staticfiles handler in development and by the web server in production. |
@@ -47,7 +47,7 @@ Middleware response phase
 Browser
 ```
 
-- **Home request:** `GET /` enters `config.urls`, matches `include("apps.core.urls")`, resolves `core:home`, and calls `apps.core.views.home`. The view renders `core/home.html`, which extends `base.html`. The template engine resolves project components from `templates/cotton/` and labb components from the installed `labb` app. `<c-lb.m.dependencies />` outputs `<link rel="stylesheet" href="/static/css/output.css">`.
+- **Home request:** `GET /` enters `config.urls`, matches `include("apps.core.urls")`, resolves `core:home`, and calls `apps.core.views.home`. The view renders `core/home.html`, which extends `[% if dashboard %]layouts/dashboard.html[% else %]base.html[% endif %]`. The template engine resolves project components from `templates/cotton/` and labb components from the installed `labb` app. `<c-lb.m.dependencies />` outputs `<link rel="stylesheet" href="/static/css/output.css">`.
 - **Health request:** `GET /health/` returns `{"status": "ok", "service": "[[ project_name ]]"}` with status 200 and JSON content type. Non-`GET` requests to either starter view return 405 because both views use `@require_GET`.
 - **Admin request:** `/admin/` and its sub-paths are served by `django.contrib.admin`. Anonymous users are redirected to the admin login page; access requires staff/superuser privileges.
 - **Unknown paths:** return Django's 404 response.
@@ -55,10 +55,10 @@ Browser
 
 ## 3. Template resolution flow
 
-1. Django asks the configured cached loader chain for a template. The chain starts with `django_cotton.cotton_loader.Loader`, followed by the filesystem loader rooted at `templates/`, then the app-directories loader. `APP_DIRS` is `False`; the explicit loaders and context processors are defined in `config/settings/base.py`.
+1. Django asks the configured loader chain for a template. The chain starts with `django_cotton.cotton_loader.Loader`, followed by the filesystem loader rooted at `templates/`, then the app-directories loader. `APP_DIRS` is `False`; the explicit loaders and context processors are defined in `config/settings/base.py`.
 2. Cotton processes component tags such as `<c-components.site_header />` and `<c-lb.navbar.start>`. Project components resolve under `templates/cotton/components/`; labb components resolve from `labb`'s packaged templates.
 3. `django_cotton.templatetags.cotton` is registered as a builtin so templates do not need to load it manually. `base.html` still loads `lb_tags` for `labb_theme` and labb's template tags.
-4. `base.html` applies `{% labb_theme %}` to `<html>` and renders `<c-lb.m.dependencies />` in `<head>`. Page templates such as `core/home.html` extend `base.html` and fill its blocks.
+4. `base.html` applies `{% labb_theme %}` to `<html>` and renders `<c-lb.m.dependencies />` in `<head>`. Page templates such as `core/home.html` extend the appropriate layout and fill its blocks.
 
 ## 4. Static files flow
 
@@ -107,7 +107,7 @@ Current managed facts: [[ apps | length ]] project app(s) detected[% if apps %] 
 ## 8. State, persistence, and side effects
 
 - **Persistent data:** SQLite database file and committed source/assets. No file uploads, caches, or media directory are configured.
-- **Request state:** Django sessions and messages are installed but unused by the starter pages; Django admin relies on both.
+- **Request state:** [% if authentication %]Dashboard sign-in uses Django sessions. Django admin also uses the messages framework.[% else %]Django admin uses sessions and messages. The starter pages use neither.[% endif %]
 - **Background work:** none; all work happens during a request or an explicit command.
 - **External services:** none at runtime. Network access is needed only for installing Python/Node packages; `uv lock` and `uv sync` contact package indexes, and `npm install` fetches Node packages.
 
@@ -115,7 +115,7 @@ Current managed facts: [[ apps | length ]] project app(s) detected[% if apps %] 
 
 | Change | Extend here | Constraints |
 | --- | --- | --- |
-| New page | App `views.py`, `urls.py`, `templates/<app>/...` | Extend `base.html`; keep routes namespaced; rebuild CSS if new utility classes appear. |
+| New page | App `views.py`, `urls.py`, `templates/<app>/...` | Extend `[% if dashboard %]layouts/dashboard.html[% else %]base.html[% endif %]`; keep routes namespaced; rebuild CSS if new utility classes appear. |
 | New project component | `templates/cotton/components/<name>.html` | Use it as `<c-components.<name> />`; rebuild CSS; keep it accessible. |
 | New app | `apps/<name>/` with `apps.py`, register `apps.<name>` in `INSTALLED_APPS` | Use `AppConfig.name = "apps.<name>"`; add migrations; update docs. |
 | New model | `apps/<app>/models.py`, then `makemigrations` | Inherit `TimeStampedModel` when timestamps are wanted; never hand-edit applied migrations. |
@@ -128,6 +128,6 @@ Current managed facts: [[ apps | length ]] project app(s) detected[% if apps %] 
 
 - Server-rendered pages with a small amount of included CSS; no API layer or client-side application.
 - SQLite is single-host and not suitable for multiple application instances writing concurrently.
-- No cache, task queue, email configuration, or observability integration.
-- `accounts` is a placeholder app and no custom user model exists; changing user models after data exists is costly.
+- [% if authentication %]No cache, task queue or observability integration.[% else %]No cache, task queue, email configuration, or observability integration.[% endif %]
+[% if authentication %]- `accounts` uses the default Django user and registers routes through `apps/accounts/urls.py`.[% else %]- `accounts` is a placeholder app and no custom user model exists; changing user models after data exists is costly.[% endif %]
 - Documentation inspection covers only the facts listed in section 7; it does not analyze views, URLs, or model fields.

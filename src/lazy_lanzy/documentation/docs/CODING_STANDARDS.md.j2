@@ -1,4 +1,7 @@
 # Coding Standards
+[% if dashboard %]
+Register dashboard links by URL name in `apps/core/navigation.py`. Use `<c-dashboard.*>` for reusable content and `<c-components.*>` for the shell. See [Dashboard guide](DASHBOARD_GUIDE.md).
+[% endif %]
 
 These conventions apply to all code and documentation added to **[[ project_title ]]**. The scaffold is small and follows them already; keep new work consistent with the surrounding code.
 
@@ -20,7 +23,7 @@ These conventions apply to all code and documentation added to **[[ project_titl
 | --- | --- | --- |
 | Modules and packages | `lowercase_with_underscores` | `apps/common/models.py` |
 | Classes | `PascalCase` | `TimeStampedModel`, `CoreConfig` |
-| Functions, methods, variables | `snake_case` | `home`, `health`, `site_header` |
+| Functions, methods, variables | `snake_case` | `home`, [% if dashboard %]`analytics`, `settings_view`, [% endif %]`health`, `site_header` |
 | Constants and settings | `UPPER_SNAKE_CASE` | `BASE_DIR`, `INSTALLED_APPS` |
 | App labels | short lowercase without the `apps.` prefix | `core`, `accounts`, `common` |
 | URL names | namespaced with `app_name`, snake_case | `core:home`, `core:health` |
@@ -37,23 +40,23 @@ These conventions apply to all code and documentation added to **[[ project_titl
 - **Business logic and services:** the scaffold has no `services.py` yet. When logic exceeds a few lines or spans several models, place plain functions or small classes in `apps/<app>/services.py` (or similarly focused modules). Pass explicit values in and return results rather than mutating request state. Services should be usable from views and management commands without HTTP dependencies.
 - **Models and migrations:** follow [DATABASE_DESIGN.md](DATABASE_DESIGN.md). Set explicit `on_delete` behavior for relations, define `__str__`, add indexes/constraints for real query patterns, and keep validation rules close to the data. Commit each model change with its generated migration; never edit migrations that have already been applied to a shared database.
 - **Requests and forms:** the starter has no custom forms. When adding POST handling, prefer Django `Form`/`ModelForm` classes for validation, include `{% csrf_token %}` in every POST form, use POST for state changes (never GET), and redirect after a successful POST (Post/Redirect/Get). Do not disable CSRF or autoescaping.
-- **Authentication and permissions:** the starter relies on Django's built-in auth and admin only. Protect new views with `@login_required`, `@permission_required`, or explicit checks as appropriate, and test both allowed and denied access. `apps.accounts` is the intended home for project-specific auth work.
+- **Authentication and permissions:** [% if authentication %]use Django session authentication and CSRF-protected POST forms.[% else %]the starter relies on Django's built-in auth and admin only.[% endif %] Protect new views with `@login_required`, `@permission_required`, or explicit checks as appropriate, and test both allowed and denied access. `apps.accounts` is the intended home for project-specific auth work.
 - **Error handling:** return `404` for missing objects and `400` for invalid input rather than raising generic exceptions to the user. Catch specific exception types. Do not expose secrets, stack traces, or internal paths in responses. When running with `DEBUG = False`, Django's technical error pages are disabled.
 
 ## 3. Templates and UI
 
-- Every full-page template extends `base.html` and fills the `title` and `content` blocks; use `extra_head` and `extra_body` only when needed. Keep one `<h1>` per page and preserve the landmark structure (`header`, `main`, `footer`).
+- Every full-page template extends `[% if dashboard %]layouts/dashboard.html[% else %]base.html[% endif %]` and fills the `title` and `content` blocks; use `extra_head` and `extra_body` only when needed. Keep one `<h1>` per page and preserve the landmark structure (`header`, `main`, `footer`).
 - Template logic stays presentational: loop, conditionals, and filters are fine; database queries, complex calculations, and permission decisions belong in views or services. Do not call methods with side effects from templates.
 - Keep autoescaping enabled. Use `{% static '...' %}` for project static files and `{% url 'namespace:name' %}` for internal links. Do not mark user-controlled content as safe; `|safe` is reserved for content that is already trusted and sanitized.
 - Use only verified labb components and props, project Cotton components, and documented daisyUI/Tailwind classes. Follow [UI_GUIDELINES.md](UI_GUIDELINES.md); typos in labb component or prop names can fail silently.
-- No inline `style` attributes or inline scripts in the scaffold. Custom styles go in `static_src/input.css` before a rebuild; future scripts go in `static/js/` and are loaded with `defer` from a template block.
+[% if dashboard %]- Keep scripts in `static/js/`. Use `static/css/dashboard.css` for theme styles. The example chart sets bar widths from numeric values.[% else %]- No inline `style` attributes or inline scripts in the scaffold. Custom styles go in `static_src/input.css` before a rebuild; future scripts go in `static/js/` and are loaded with `defer` from a template block.[% endif %]
 - Do not introduce React, Vue, Next.js, or another frontend runtime. HTMX is not installed. labb reactivity is available at the framework level, but adding it is a design decision that should be documented and should not overlap with other interactivity mechanisms on the same element.
 
 ## 4. Static assets and CSS
 
 - Author styles in `static_src/input.css` or through utility/component classes in templates. Never edit `static/css/output.css`, `.labb/`, or `node_modules/` by hand.
 - After changing templates, components, or CSS sources, run `npm install` (first time only) and `uv run labb build`, then commit the rebuilt `static/css/output.css` with the triggering change.
-- Put images in `static/images/` and scripts in `static/js/`; use descriptive lowercase file names. The starter includes no images or scripts.
+- Put images in `static/images/` and scripts in `static/js/`; use descriptive lowercase file names.
 
 ## 5. Configuration and secrets
 

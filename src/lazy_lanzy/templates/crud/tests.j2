@@ -1,0 +1,83 @@
+"""Exercise dashboard URLs with real model permissions."""
+
+import pytest
+from django.contrib.auth.models import Permission
+from django.test import Client
+from django.urls import reverse
+
+from apps.[[ key ]] import models
+
+pytestmark = pytest.mark.django_db
+Record = models.[[ model ]]
+
+
+def url(action, *args):
+    return reverse("[[ key ]]:" + action, args=args)
+
+
+@pytest.fixture
+def member(client, django_user_model):
+    user = django_user_model.objects.create_user("member")
+    client.force_login(user)
+    return user
+
+
+def grant(user, *actions):
+    for action in actions:
+        code = f"{action}_[[ model|lower ]]"
+        user.user_permissions.add(
+            Permission.objects.get(content_type__app_label="[[ key ]]", codename=code)
+        )
+
+
+def test_guard_and_navigation(client, member):
+    item = Record.objects.create(name="Sample")
+    assert Client().get(url("list")).status_code == 302
+    assert url("list") not in client.get(reverse("core:home")).content.decode()
+    assert client.get(url("list")).status_code == 403
+    assert client.get(url("detail", item.pk)).status_code == 403
+    grant(member, "view")
+    assert url("list") in client.get(reverse("core:home")).content.decode()
+    html = client.get(url("list")).content.decode()
+    assert url("detail", item.pk) in html
+    for path in (url("create"), url("edit", item.pk), url("delete", item.pk)):
+        assert path not in html
+        assert client.get(path).status_code == 403
+        assert client.post(path, {"name": "Changed"}).status_code == 403
+    assert Record.objects.get().name == "Sample"
+
+
+def test_write_permissions(client, member):
+    grant(member, "add")
+    assert client.post(url("create"), {"name": "Denied"}).status_code == 403
+    grant(member, "view")
+    assert client.post(url("create"), {"name": " "}).context["form"].errors
+    response = client.post(url("create"), {"name": "Sample", "active": "on"})
+    item = Record.objects.get()
+    assert response.url == url("detail", item.pk)
+    assert client.post(url("edit", item.pk)).status_code == 403
+    grant(member, "change")
+    assert client.post(url("edit", item.pk), {"name": "Updated"}).status_code == 302
+    assert "Updated" in client.get(response.url).content.decode()
+    path = url("delete", item.pk)
+    assert client.post(path).status_code == 403
+    grant(member, "delete")
+    assert client.get(path).status_code == 200
+    strict = Client(enforce_csrf_checks=True)
+    strict.force_login(member)
+    assert strict.post(path).status_code == 403
+    assert Record.objects.count() == 1
+    assert client.post(path).url == url("list")
+    assert client.get(response.url).status_code == 404
+
+
+def test_filter_and_pagination(client, member):
+    grant(member, "view")
+    Record.objects.bulk_create([Record(name=f"Item {n}") for n in range(16)])
+    Record.objects.create(name="Hidden", description="Item", active=False)
+    result = client.get(url("list"), {"q": "item", "status": "active", "page": 2})
+    assert len(result.context["page"]) == 1
+    assert "Hidden" not in result.content.decode()
+    result = client.get(url("list"), {"q": "item", "status": "inactive"})
+    assert "Hidden" in result.content.decode()
+    assert "No matches" in client.get(url("list"), {"q": "missing"}).content.decode()

@@ -23,6 +23,79 @@ DEFAULT_DATABASE = "sqlite"
 SUPPORTED_DATABASES: tuple[str, ...] = ("sqlite",)
 DEFAULT_AI_DOCS = True
 DEFAULT_TESTS = True
+DEFAULT_DASHBOARD = False
+DEFAULT_DASHBOARD_THEME = "minimalist"
+SUPPORTED_DASHBOARD_THEMES = ("minimalist", "glass", "neumorphic")
+ROLE_FILES = frozenset(
+    {
+        "apps/accounts/roles.py",
+        "apps/accounts/members.py",
+        "apps/accounts/migrations/0001_dashboard_roles.py",
+        "templates/accounts/users.html",
+    }
+)
+AUTH_FILES = frozenset(
+    {
+        "apps/accounts/forms.py",
+        "apps/accounts/views.py",
+        "apps/accounts/urls.py",
+        "templates/layouts/auth.html",
+        "templates/accounts/form.html",
+        "templates/accounts/login.html",
+        "templates/accounts/register.html",
+        "templates/accounts/reset.html",
+        "templates/accounts/reset_sent.html",
+        "templates/accounts/reset_confirm.html",
+        "templates/accounts/reset_complete.html",
+        "templates/accounts/reset_email.txt",
+        "templates/accounts/reset_subject.txt",
+        "templates/cotton/components/user_menu.html",
+        "templates/core/landing.html",
+        "static/css/accounts.css",
+    }
+)
+DASHBOARD_FILES = frozenset(
+    {
+        "config/crud.json",
+        "apps/core/navigation.py",
+        "apps/core/sample_sales.py",
+        "templates/layouts/public.html",
+        "templates/layouts/dashboard.html",
+        "templates/core/analytics.html",
+        "templates/core/settings.html",
+        "templates/core/components.html",
+        "static/css/dashboard.css",
+        "static/js/theme-init.js",
+        "static/js/dashboard.js",
+        "static/vendor/alpine.min.js",
+        "static/vendor/unpoly.min.js",
+        "static/vendor/unpoly.min.css",
+        "static/vendor/LICENSE-alpine.txt",
+        "static/vendor/LICENSE-unpoly.txt",
+        *(
+            f"templates/cotton/components/{name}.html"
+            for name in (
+                "dashboard_sidebar",
+                "dashboard_topbar",
+                "theme_switcher",
+                "breadcrumbs",
+                "icon",
+            )
+        ),
+        *(
+            f"templates/cotton/dashboard/{name}.html"
+            for name in (
+                "page_header",
+                "stat_card",
+                "panel",
+                "data_table",
+                "empty_state",
+                "loading_state",
+                "filter_bar",
+            )
+        ),
+    }
+)
 
 MAX_PROJECT_NAME_LENGTH = 64
 
@@ -81,6 +154,18 @@ class InitOptions:
     force: bool = False
     lock: bool = False
     install: bool = False
+    dashboard: bool = DEFAULT_DASHBOARD
+    dashboard_theme: str = DEFAULT_DASHBOARD_THEME
+
+
+def validate_dashboard_theme(value: str) -> str:
+    theme = value.strip().lower()
+    if theme not in SUPPORTED_DASHBOARD_THEMES:
+        raise UsageError(
+            f"Unsupported dashboard theme: {value!r}.",
+            hint="Choose minimalist, glass or neumorphic.",
+        )
+    return theme
 
 
 def derive_title(slug: str) -> str:

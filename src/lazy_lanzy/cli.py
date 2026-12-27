@@ -29,6 +29,7 @@ from rich.table import Table
 from rich.text import Text
 
 from lazy_lanzy import __version__, config
+from lazy_lanzy.crud import add_crud
 from lazy_lanzy.docs_generator import (
     STATUS_CONFLICT,
     STATUS_CREATE,
@@ -58,6 +59,38 @@ app = typer.Typer(
     add_completion=True,
     rich_markup_mode="rich",
 )
+
+add = typer.Typer(help="Extend a generated dashboard.", no_args_is_help=True)
+app.add_typer(add, name="add")
+
+
+@add.command("crud")
+def crud(
+    module: Annotated[str, typer.Argument(help="Module name, such as products.")],
+    path: Annotated[Path | None, typer.Option("--path", help="Generated project root.")] = None,
+    model: Annotated[str | None, typer.Option("--model", help="Singular model class name.")] = None,
+    dry_run: Annotated[
+        bool, typer.Option("--dry-run", help="Preview without writing files.")
+    ] = False,
+) -> None:
+    """Generate a permission-aware Django CRUD module and register its dashboard pages."""
+    try:
+        files = add_crud(_require_project_root(path), module, model, dry_run)
+    except LazyLanzyError as exc:
+        _print_error(exc)
+        raise typer.Exit(code=exc.exit_code) from exc
+    except (OSError, UnicodeError) as exc:
+        typer.echo(f"Cannot update project: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+    typer.echo("\n".join(files))
+    if dry_run:
+        typer.echo("Preview only. No files written.")
+    else:
+        typer.echo("Run uv run python manage.py migrate and restart the server.")
+        typer.echo(
+            "Grant model permissions in Django admin. Refresh guidance with lazy-lanzy docs."
+        )
+
 
 T = TypeVar("T")
 
@@ -210,6 +243,12 @@ def _print_generation_plan(options: config.InitOptions, spec: TemplateSpec) -> N
     table.add_row("Python", escape(options.python_version))
     table.add_row(
         "Database", "SQLite" if options.database == "sqlite" else escape(options.database)
+    )
+    table.add_row(
+        "Layout",
+        f"Sidebar dashboard ({options.dashboard_theme}, live switcher, sign-in required)"
+        if options.dashboard
+        else "Clean starter",
     )
     table.add_row("AI documentation", "enabled" if options.ai_docs else "disabled")
     table.add_row("Tests and lint", "enabled" if options.tests_enabled else "disabled")
@@ -367,6 +406,8 @@ def _run_init(
     template: str | None,
     python_version: str | None,
     database: str | None,
+    dashboard: bool | None,
+    dashboard_theme: str | None,
     ai_docs: bool | None,
     tests_enabled: bool | None,
     yes: bool,
@@ -441,6 +482,24 @@ def _run_init(
     else:
         resolved_database = _validate_database_for_template(database, spec)
 
+    if dashboard_theme is not None:
+        if dashboard is False:
+            raise UsageError("--dashboard-theme cannot be combined with --no-dashboard.")
+        dashboard = True
+        dashboard_theme = config.validate_dashboard_theme(dashboard_theme)
+    if dashboard is None:
+        dashboard = (
+            typer.confirm("Include a sidebar dashboard?", default=config.DEFAULT_DASHBOARD)
+            if interactive
+            else config.DEFAULT_DASHBOARD
+        )
+    if dashboard and interactive and dashboard_theme is None:
+        dashboard_theme = _prompt_until_valid(
+            "Dashboard style (minimalist, glass, neumorphic [experimental])",
+            config.DEFAULT_DASHBOARD_THEME,
+            config.validate_dashboard_theme,
+        )
+
     if ai_docs is None:
         resolved_ai_docs = (
             typer.confirm("Generate AI documentation?", default=config.DEFAULT_AI_DOCS)
@@ -476,6 +535,8 @@ def _run_init(
         template_id=spec.id,
         python_version=resolved_python,
         database=resolved_database,
+        dashboard=dashboard,
+        dashboard_theme=dashboard_theme or config.DEFAULT_DASHBOARD_THEME,
         ai_docs=bool(resolved_ai_docs),
         tests_enabled=bool(resolved_tests),
         output_dir=output_path,
@@ -563,7 +624,21 @@ def init(
         str | None,
         typer.Option(
             "--database",
-            help="Database backend (v0.1.0 supports only sqlite).",
+            help="Database backend (sqlite only).",
+        ),
+    ] = None,
+    dashboard: Annotated[
+        bool | None,
+        typer.Option(
+            "--dashboard/--no-dashboard",
+            help="Include a sidebar dashboard with authentication and roles (off by default).",
+        ),
+    ] = None,
+    dashboard_theme: Annotated[
+        str | None,
+        typer.Option(
+            "--dashboard-theme",
+            help="Enable dashboard with minimalist (default), glass or experimental neumorphic style.",
         ),
     ] = None,
     ai_docs: Annotated[
@@ -630,6 +705,8 @@ def init(
             template=template,
             python_version=python_version,
             database=database,
+            dashboard=dashboard,
+            dashboard_theme=dashboard_theme,
             ai_docs=ai_docs,
             tests_enabled=tests_enabled,
             yes=yes,

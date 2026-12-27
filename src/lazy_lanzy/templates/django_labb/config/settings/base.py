@@ -6,7 +6,8 @@ everything from here and set ``SECRET_KEY``, ``DEBUG``, and ``ALLOWED_HOSTS``.
 
 from __future__ import annotations
 
-import os
+[% if dashboard %]import json
+[% endif %]import os
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
@@ -26,7 +27,10 @@ INSTALLED_APPS = [
     "apps.accounts",
     "apps.common",
 ]
-
+[% if dashboard %]
+CRUD_MODULES = json.loads((BASE_DIR / "config/crud.json").read_text(encoding="utf8"))
+INSTALLED_APPS.extend(f"apps.{key}" for key in CRUD_MODULES)
+[% endif %]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
@@ -110,3 +114,9 @@ LABB_SETTINGS = {
         "QUERY_ENCODING": "flat",
     },
 }
+[% if dashboard %]
+LOGIN_URL = "accounts:login"
+LOGIN_REDIRECT_URL = "core:home"
+LOGOUT_REDIRECT_URL = "accounts:login"
+PUBLIC_LANDING = os.environ.get("DJANGO_PUBLIC_LANDING", "").lower() in {"1", "true", "yes"}
+[% endif %]

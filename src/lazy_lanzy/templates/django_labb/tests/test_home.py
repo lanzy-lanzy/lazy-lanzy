@@ -1,4 +1,68 @@
-"""Tests for the starter home page."""
+[% if dashboard %]"""Dashboard pages and shared layout contracts."""
+
+import pytest
+from django.contrib.auth.models import Group
+from django.template.loader import render_to_string
+from django.urls import reverse
+
+
+@pytest.fixture(autouse=True)
+def signed_in(client, django_user_model, db):
+    user = django_user_model.objects.create_user(username="tester")
+    user.groups.add(Group.objects.get(name="Dashboard Analyst"))
+    client.force_login(user)
+
+
+@pytest.mark.parametrize("name", ["home", "analytics", "settings", "components"])
+def test_home_page_renders(client, name):
+    url = reverse(f"core:{name}")
+    response = client.get(url)
+    assert response.status_code == 200
+    html = response.content.decode()
+    assert 'id="dashboard-main"' in html
+    assert 'data-dashboard-style="[[ dashboard_theme ]]"' in html
+    for asset in ("css/output.css", "css/dashboard.css", "vendor/alpine.min.js", "js/dashboard.js"):
+        assert f"/static/{asset}" in html
+    active = [item["url"] for group in response.context["navigation"]
+              for item in group["items"] if item["active"]]
+    assert active == [url]
+    assert html.count('aria-current="page"') == 1
+    assert client.post(url).status_code == 405
+
+
+def test_public_layout():
+    html = render_to_string("layouts/public.html")
+    assert "navbar" in html and "<footer" in html
+    assert 'id="sidebar"' not in html
+
+
+def test_sales_overview(client):
+    response = client.get(reverse("core:home"))
+    context = response.context
+    assert sum(row["orders"] for row in context["channels"]) == context["total_orders"]
+    assert sum(count for _, count, _ in context["statuses"]) == context["total_orders"]
+    assert sum(row["share"] for row in context["channels"]) == 100
+    assert context["charts"][0]["bars"][-1]["value"] == context["metrics"][0]["value"]
+    assert context["charts"][1]["bars"][-1]["value"] == context["metrics"][1]["value"]
+    html = response.content.decode()
+    assert "Sample data" in html and "Recent orders" in html
+    assert "manage.py" not in html
+
+
+def test_component_gallery(client):
+    assert reverse("core:components") == "/components/"
+    html = client.get("/components/").content.decode()
+    for content in ("Development only", "<dialog", "Validate", "Table pages", "Loading"):
+        assert content in html
+
+
+def test_filter(client):
+    filtered = client.get(reverse("core:analytics"), {"q": "retail"}).content.decode()
+    assert "Retail" in filtered and "Wholesale" not in filtered
+    assert 'value="retail"' in filtered
+    response = client.get(reverse("core:analytics"), {"q": "missing"})
+    assert "No matching channels" in response.content.decode()
+[% else %]"""Tests for the starter home page."""
 
 from __future__ import annotations
 
@@ -31,3 +95,4 @@ def test_home_page_only_accepts_get(client: Client) -> None:
     response = client.post("/")
 
     assert response.status_code == 405
+[% endif %]

@@ -4,30 +4,106 @@
 
 > **PyPI:** `lazy-lanzy` is published at <https://pypi.org/project/lazy-lanzy/>. Run it directly with `uvx lazy-lanzy@latest --help` or install it with `uv tool install lazy-lanzy` / `pip install lazy-lanzy`. See [PUBLISHING.md](PUBLISHING.md) for the release and Trusted Publishing process.
 
-## What is in 0.1.0
+## What is in 0.5.0
 
-Version 0.1.0 focuses on one complete, actually runnable template and two companion commands:
+Version 0.5.0 focuses on the django-labb dashboard and permission-aware module generation.
 
 | Command | Purpose |
 | --- | --- |
 | `lazy-lanzy init` | Interactive or noninteractive project creation in a staging directory with safe collision handling. |
 | `lazy-lanzy check` | Read-only validation of the manifest, files, Django settings, labb/CSS artifacts, apps, and Markdown links with actionable diagnostics. |
 | `lazy-lanzy docs` | Idempotent refresh of generated documentation blocks while preserving user-maintained blocks; supports `--dry-run` and `--diff`. |
+| `lazy-lanzy add crud` | Adds an editable Django app, permission checks, dashboard views and navigation. |
 | `lazy-lanzy templates` | Lists genuinely available templates separately from clearly marked roadmap presets. |
 
 ### The `django-labb` template
 
-The only implemented template is `django-labb` (v0.1.0):
+The only implemented template is `django-labb` (v0.5.0):
 
 - **Django 5.2 LTS** with Django Templates, split settings (`base`, `development`, `production`), SQLite, and `uv`.
 - **labb 0.5** (`labbui`) component library and **django-cotton 2.10** components: real `<c-lb.*>` components and project components under `templates/cotton/components/`.
 - **Tailwind CSS 4.3 + daisyUI 5.7** configured through `labb.yaml`, `package.json`, and `static_src/input.css`, with a real prebuilt minified stylesheet committed at `static/css/output.css` so the app is styled before Node is installed.
 - **Working pages and endpoints:** a server-rendered home page at `/`, a JSON health endpoint at `/health/`, and Django admin at `/admin/`.
-- **Three registered apps:** `apps.core` (home/health), `apps.accounts` (registered placeholder), `apps.common` (abstract `TimeStampedModel`). No fake models, tables, or auth flows are claimed.
+- **Three registered apps:** `apps.core` (home/health), `apps.accounts` (dashboard authentication or a clean starter placeholder), `apps.common` (abstract `TimeStampedModel`). No fake models, tables, or auth flows are claimed.
 - **Tests and lint (optional, enabled by default):** pytest + pytest-django suite and Ruff configuration in the generated `pyproject.toml`.
-- **AI-facing documentation (optional, enabled by default):** `AGENTS.md` is the main cross-agent instruction file; `GEMINI.md` and `CLAUDE.md` point to it; `ARCHITECTURE.md`, `DEVELOPMENT.md`, `CONTRIBUTING.md`, and eight deep references under `docs/` are generated from the actual scaffold and available metadata, based only on facts the generator and inspection can verify. Every generated Markdown file separates a **managed block** (refreshed by `lazy-lanzy docs`) from a **user-maintained block** (never overwritten).
+- **AI-facing documentation (optional, enabled by default):** `AGENTS.md` is the main cross-agent instruction file; `GEMINI.md` and `CLAUDE.md` point to it; `ARCHITECTURE.md`, `DEVELOPMENT.md`, `CONTRIBUTING.md`, and eight core references plus an optional dashboard guide under `docs/` are generated from the actual scaffold and available metadata, based only on facts the generator and inspection can verify. Every generated Markdown file separates a **managed block** (refreshed by `lazy-lanzy docs`) from a **user-maintained block** (never overwritten).
 
-Planned presets (`django-basic`, `django-enterprise`, `django-htmx`, `fastapi`, `python-cli`, `python-library`) are registered only as clearly marked **roadmap** entries. They are not advertised as working and cannot be selected in 0.1.0; `lazy-lanzy templates` shows the distinction. Future commands such as `add authentication`, `add audit-logs`, and `docs sync` are roadmap ideas only — they do not exist in this release.
+Planned presets (`django-basic`, `django-enterprise`, `django-htmx`, `fastapi`, `python-cli`, `python-library`) are registered only as clearly marked **roadmap** entries. They are not advertised as working and cannot be selected in 0.5.0; `lazy-lanzy templates` shows the distinction. Future commands such as `add authentication`, `add audit-logs`, and `docs sync` are roadmap ideas only — they do not exist in this release.
+
+## Optional dashboard
+
+```powershell
+uv run lazy-lanzy init inventory-system --dashboard --yes
+uv run lazy-lanzy init sales-portal --dashboard-theme glass --yes
+```
+
+The clean starter remains the default. Dashboard projects include a protected sales overview at `/`, a filterable channel report at `/analytics/` and browser preferences at `/settings/`. The overview includes a revenue and orders chart, channel mix, fulfillment counts and recent orders. Replace the illustrative dataset in `apps/core/sample_sales.py`. Add links in `apps/core/navigation.py`. The dashboard and public layouts share a base template. Generated AI documentation includes `docs/DASHBOARD_GUIDE.md`.
+
+Minimalist, Glass and experimental Neumorphic support light, dark and system modes. Select Standard or Bento independently in Appearance. Brand color changes the project marks and active navigation. Accent color changes the charts, links and controls. Compact density reduces spacing. Reset to defaults restores the generated style, system mode, Standard layout, comfortable density, graphite colors and compact sidebar.
+
+Dashboard projects include an interactive component gallery at `/components/` under development settings only. The gallery uses sample data and has no production route.
+
+Local Alpine.js 3.14.9 and Unpoly 3.12.0 assets and prebuilt CSS support offline use after Python setup. Use `--no-dashboard` to skip the interactive question. It conflicts with `--dashboard-theme`.
+
+Set `LAZY_LANZY_BROWSER=1` and `LAZY_LANZY_INTEGRATION=1` and run `uv run pytest tests/test_integration.py` to test each generated dashboard with a temporary test owner. Use `PLAYWRIGHT_CHANNEL=chrome` for installed Chrome or install Chromium with `uv run --with playwright playwright install chromium`.
+
+## Dashboard accounts
+
+Run `uv run python manage.py migrate`, then visit `/register/` to create a normal account or `/login/` to sign in with a username. Use the account menu to sign out. Django admin access remains staff-only. Registration is open, so restrict enrollment and apply permissions before using private data.
+
+### Roles and permissions
+
+Run `uv run python manage.py createsuperuser` after migrating. Sign in as that user and open **Users** at `/users/` (or `/dashboard/users/` in public landing mode). Search by username or email, select a role and save. A page reload refreshes the menu after a role change.
+
+| Dashboard group | Access |
+| --- | --- |
+| Dashboard Viewer | Overview, personal appearance settings and the development gallery. New registrations receive this group. |
+| Dashboard Analyst | Viewer pages and Analytics via `auth.view_dashboard_analytics`. |
+| Dashboard Manager | Analyst pages and user management via `auth.manage_dashboard_users`. Can assign Viewer or Analyst and activate or deactivate ordinary users. |
+
+Only superusers can appoint or edit Managers through Users. Self-edits, staff, superusers, custom groups and individual grants are protected. Use Django admin for exceptional accounts. Staff access alone grants no dashboard permissions. Views and menus check effective Django permissions, including direct grants. All signed-in users get the base Viewer pages, even without a group.
+
+Request recovery at `/password-reset/`. In development the link appears in the runserver terminal. Production uses an SMTP relay with STARTTLS. Set `DJANGO_EMAIL_HOST`, `DJANGO_EMAIL_PORT`, `DJANGO_EMAIL_USER`, `DJANGO_EMAIL_PASSWORD` and `DJANGO_FROM_EMAIL` in the server environment. Never commit real credentials.
+
+By default `/`, `/analytics/` and `/settings/` require sign-in. Set `DJANGO_PUBLIC_LANDING=true` in the process environment and restart to use `/` as a public landing page. The named routes move to `/dashboard/`, `/dashboard/analytics/` and `/dashboard/settings/`. Old Analytics and Settings links redirect with their query strings. Account URLs, the public `/health/` endpoint and the development-only `/components/` URL stay in place. Use named URLs in templates so links work in both modes.
+
+## Generate a CRUD module
+
+From a generated dashboard project with the Lazy-Lanzy CLI installed, run
+
+~~~powershell
+lazy-lanzy add crud products --dry-run
+lazy-lanzy add crud products
+lazy-lanzy add crud suppliers
+uv run python manage.py migrate
+lazy-lanzy docs
+lazy-lanzy check --strict
+uv run pytest
+~~~
+
+Skip pytest for projects created without tests. The docs command refreshes managed sections and enables documentation if it was disabled. Skip it to keep docs disabled. Restart the server after adding modules. Use `--path` to select a project from elsewhere. Use lowercase Python names such as `stock_items` and specify irregular singulars with `--model Person` for `people`.
+
+Each module creates an app under `apps/` with a model, initial migration, admin registration, form, views, routes, templates and optional tests. Customize the starter name, description and active fields there. Run `makemigrations` and `migrate` after model changes. The registry in `config/crud.json` connects installed apps, URLs and sidebar entries. Existing modules are never regenerated. Check custom URL prefixes for collisions first.
+
+Products appear at `/products/` or `/dashboard/products/` in public landing mode. Search matches name and description. Status filters and pagination keep the current query. Use the named routes `products:list`, `products:detail`, `products:create`, `products:edit` and `products:delete`.
+
+Sign in as a superuser. In Django admin create a separate group, grant `products.view_product` and any of `products.add_product`, `products.change_product` and `products.delete_product`, then add users to it. Keep the reserved dashboard groups unchanged. Accounts with custom groups are managed through Django admin. Refresh the dashboard to update navigation. Every page requires View and each write also requires its own permission. These permissions apply to all records in the module. Scope querysets separately for per-owner or tenant access.
+
+### Migrating a 0.4.x dashboard
+
+Back up your code and database. Generate a separate reference with `lazy-lanzy init crud-reference --dashboard --yes`. Copy the empty `config/crud.json`. Merge the JSON import and CRUD_MODULES setup from `config/settings/base.py`, the module URL loop in `config/urls.py`, the Workspace navigation and namespace matching in `apps/core/navigation.py` and the CRUD styles in `static/css/dashboard.css`. Existing URLs stay unchanged. Review a dry run before adding your first module. Avoid reinitializing a customized project.
+
+### Migrating a 0.3.x dashboard
+
+Back up the database and generate a separate reference with `uv run lazy-lanzy init roles-reference --dashboard --yes`. Merge the account code and migration, core views, routes and navigation, Users and overview templates, dashboard CSS and tests. If you already have account migrations, adapt the migration dependency and name before applying. Resolve collisions with the three reserved group names and two permission codes first. The data migration deliberately fails on collisions and is irreversible. Restore from backup to roll back.
+
+Run `uv run python manage.py migrate` and `uv run pytest`. Existing accounts keep their groups and receive base access only unless granted additional permissions. Assign Analyst or Manager as needed. Analytics now returns 403 for signed-in users without access.
+
+### Migrating a 0.2.x dashboard
+
+Generate a separate reference project with `uv run lazy-lanzy init auth-reference --dashboard --yes`. Back up the existing project and database. Merge the account app, `config/urls.py`, settings, environment variables, core routes and view decorators, account templates, layout, user menu and static assets. Compare the generated tests and documentation with your project. Preserve your project-specific views, data and configuration. Run migrations and the test suite before enabling public landing mode. Existing Django users retain their passwords. The built-in user model is unchanged.
+
+`lazy-lanzy docs` only refreshes documentation. It does not install authentication. Avoid using `init --force` to upgrade customized code.
 
 ## Requirements
 
@@ -99,7 +175,9 @@ lazy-lanzy init [PROJECT_NAME] [OPTIONS]
 | `--template`, `-t` | Template preset ID | `django-labb` |
 | `--output-dir`, `-o` | Directory that will contain the new project folder | Current directory |
 | `--python-version` | Generated project's Python version: `3.11`, `3.12`, `3.13`, or `3.14` | `3.12` |
-| `--database` | Database backend; v0.1.0 supports only `sqlite` | `sqlite` |
+| `--database` | Database backend; v0.5.0 supports only `sqlite` | `sqlite` |
+| `--dashboard` / `--no-dashboard` | Add a protected dashboard, account flows and appearance controls | Disabled |
+| `--dashboard-theme` | Enable the dashboard with `minimalist`, `glass` or experimental `neumorphic` | `minimalist` |
 | `--docs` / `--no-docs` | Generate AI-facing documentation (`AGENTS.md`, pointers, guides, `docs/`) | Enabled |
 | `--tests` / `--no-tests` | Generate `tests/` and pytest/Ruff configuration | Enabled |
 | `--yes`, `-y` | Never prompt; use flags and defaults. Required when stdin is not a terminal | Off |
@@ -166,7 +244,7 @@ Deterministic documentation refresh:
 - refreshes only managed blocks in documents whose markers are valid;
 - skips existing files that are not managed by Lazy-Lanzy;
 - reports conflicts and exits `1` without writing conflicting files (safe updates to other files still apply);
-- updates `.lazy-lanzy.json` to list all 15 documents and `ai_docs: true` when files are written;
+- updates `.lazy-lanzy.json` to list all generated documents (15 for clean projects, 16 for dashboards) and `ai_docs: true` when files are written;
 - `--dry-run` shows the plan without writing; `--diff` additionally prints unified diffs and never writes.
 
 ### `lazy-lanzy templates [--json]`
@@ -175,7 +253,7 @@ Shows available templates with version, supported Python versions/database, desc
 
 ### Global options
 
-`--help` shows command help for the root command and every subcommand. `--version` prints the installed version (for example `lazy-lanzy 0.1.2`). Shell completion is available via `--install-completion` and `--show-completion`.
+`--help` shows command help for the root command and every subcommand. `--version` prints the installed version (for example `lazy-lanzy 0.5.0`). Shell completion is available via `--install-completion` and `--show-completion`.
 
 ### Exit codes
 
@@ -219,7 +297,7 @@ lazy-lanzy/
 │   ├── validator.py          # check implementation
 │   ├── docs_generator.py     # managed-block docs planner/applier
 │   ├── py.typed              # PEP 561 typing marker
-│   ├── documentation/        # 15 packaged Markdown Jinja templates
+│   ├── documentation/        # 16 packaged Markdown Jinja templates
 │   └── templates/django_labb/ # packaged scaffold files (including prebuilt CSS)
 └── tests/                    # pytest suite
 ```
@@ -233,11 +311,11 @@ See [PUBLISHING.md](PUBLISHING.md) for the build, wheel/sdist smoke test, and Py
 ## Known limitations and roadmap
 
 - Only `django-labb` is implemented. The six other registered presets are roadmap entries only.
-- SQLite is the only database option in 0.1.x.
+- SQLite is the only database option in 0.2.x.
 - `docs`/`check` inspection is intentionally static and conservative: it parses `apps/*/apps.py`, `apps/*/models.py` via `ast`, reads `labb.yaml`, and checks file presence; it does not import project code or infer routes, field types, relationships, or business rules. Document those in user-maintained blocks.
 - `uv.lock` generation requires `uv` and network access; without `--lock`, no lockfile is created.
 - Authentication feature commands, audit-log commands, and `docs sync` do not exist yet; they are documented only as future ideas.
-- The generated project deliberately does not use React, Vue, Next.js, or any JavaScript framework; it uses Django Templates, django-cotton, labb, Tailwind CSS, and daisyUI.
+- The clean starter uses Django Templates, django-cotton, labb, Tailwind CSS and daisyUI. The optional dashboard adds Alpine.js and Unpoly.
 
 ## License
 

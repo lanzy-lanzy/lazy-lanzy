@@ -6,10 +6,15 @@ from django.urls import include, path
 
 urlpatterns = [
     path("admin/", admin.site.urls),
-    path("", include("apps.core.urls")),
+[% if dashboard %]    path("", include("apps.accounts.urls")),
+[% endif %]    path("", include("apps.core.urls")),
 ]
 
-if settings.DEBUG and "django_browser_reload" in settings.INSTALLED_APPS:
+[% if dashboard %]prefix = "dashboard/" if settings.PUBLIC_LANDING else ""
+for key in settings.CRUD_MODULES:
+    urlpatterns.append(path(f"{prefix}{key}/", include(f"apps.{key}.urls")))
+
+[% endif %]if settings.DEBUG and "django_browser_reload" in settings.INSTALLED_APPS:
     urlpatterns += [
         path("__reload__/", include("django_browser_reload.urls")),
     ]

@@ -17,7 +17,7 @@ PRODUCTION_TEST_SECRET = "test-only-production-secret-value-at-least-fifty-chara
 
 
 def test_labb_stack_is_installed() -> None:
-    assert "django_cotton" in settings.INSTALLED_APPS
+    assert apps.is_installed("django_cotton")
     assert "labb" in settings.INSTALLED_APPS
     assert "labb.middleware.ReactivityMiddleware" in settings.MIDDLEWARE
 
@@ -47,8 +47,9 @@ def test_development_static_css_url_includes_cache_buster() -> None:
 
 @pytest.mark.django_db
 def test_home_page_stylesheet_link_is_cache_busted(client: Client) -> None:
-    response = client.get("/")
-    html = response.content.decode()
+[% if dashboard %]    response = client.get("/login/")
+[% else %]    response = client.get("/")
+[% endif %]    html = response.content.decode()
 
     assert 'href="/static/css/output.css?v=' in html
 

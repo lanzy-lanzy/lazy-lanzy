@@ -1,0 +1,8 @@
+{% extends "layouts/auth.html" %}
+{% block heading %}Sign in{% endblock %}
+{% block content %}
+<h1>Sign in</h1>
+<p>Access your workspace.</p>
+{% include "accounts/form.html" with action="Sign in" %}
+{% endblock %}
+{% block links %}New here? <a href="{% url 'accounts:register' %}">Create an account</a>{% endblock %}

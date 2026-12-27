@@ -55,3 +55,13 @@ X_FRAME_OPTIONS = "DENY"
 # Only enable this behind a proxy you control that sets X-Forwarded-Proto.
 if os.environ.get("DJANGO_BEHIND_TLS_PROXY", "").strip().lower() in {"1", "true", "yes"}:
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+[% if dashboard %]
+EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+EMAIL_HOST = os.environ.get("DJANGO_EMAIL_HOST", "localhost")
+EMAIL_PORT = int(os.environ.get("DJANGO_EMAIL_PORT", "587"))
+EMAIL_USE_TLS = True
+EMAIL_HOST_USER = os.environ.get("DJANGO_EMAIL_USER", "")
+EMAIL_HOST_PASSWORD = os.environ.get("DJANGO_EMAIL_PASSWORD", "")
+DEFAULT_FROM_EMAIL = os.environ.get("DJANGO_FROM_EMAIL", "noreply@example.com")
+EMAIL_TIMEOUT = 10
+[% endif %]

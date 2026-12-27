@@ -47,6 +47,8 @@ class Manifest:
     database: str
     ai_docs: bool
     tests_enabled: bool
+    dashboard: bool
+    dashboard_theme: str
     scaffold_files: tuple[str, ...]
     documentation_files: tuple[str, ...]
     raw: dict[str, Any] = field(repr=False, compare=False)
@@ -67,6 +69,8 @@ class Manifest:
                 "database": self.database,
                 "ai_docs": self.ai_docs,
                 "tests": self.tests_enabled,
+                "dashboard": self.dashboard,
+                "dashboard_theme": self.dashboard_theme,
             },
             "files": {
                 "scaffold": sorted(self.scaffold_files),
@@ -92,6 +96,8 @@ class Manifest:
             database=self.database,
             ai_docs=ai_docs,
             tests_enabled=self.tests_enabled,
+            dashboard=self.dashboard,
+            dashboard_theme=self.dashboard_theme,
             scaffold_files=self.scaffold_files,
             documentation_files=tuple(sorted(files)),
             raw=data,
@@ -111,6 +117,8 @@ def build_manifest(
     tests_enabled: bool,
     scaffold_files: list[str],
     documentation_files: list[str],
+    dashboard: bool = False,
+    dashboard_theme: str = config.DEFAULT_DASHBOARD_THEME,
 ) -> Manifest:
     """Create a manifest for a newly generated project."""
     data = {
@@ -127,6 +135,8 @@ def build_manifest(
             "database": database,
             "ai_docs": ai_docs,
             "tests": tests_enabled,
+            "dashboard": dashboard,
+            "dashboard_theme": dashboard_theme,
         },
         "files": {
             "scaffold": sorted(scaffold_files),
@@ -214,10 +224,18 @@ def _manifest_from_dict(data: dict[str, Any]) -> Manifest:
     except UsageError as exc:
         raise ManifestError(
             f"{config.MANIFEST_FILENAME}: invalid 'options.database': {exc.message}",
-            hint="v0.1.0 projects use the sqlite database option.",
+            hint="Generated projects use the sqlite database option.",
         ) from exc
 
+    dashboard = _require_bool(options, "dashboard", "options") if "dashboard" in options else False
+    theme = options.get("dashboard_theme", config.DEFAULT_DASHBOARD_THEME)
+    if theme not in config.SUPPORTED_DASHBOARD_THEMES:
+        raise ManifestError(
+            "Invalid options.dashboard_theme", hint="Choose minimalist, glass or neumorphic."
+        )
     return Manifest(
+        dashboard=dashboard,
+        dashboard_theme=theme,
         schema_version=schema_version,
         generator_name=_require_str(generator, "name", "generator"),
         generator_version=_require_str(generator, "version", "generator"),
@@ -319,6 +337,8 @@ class ProjectFacts:
     database_display: str
     ai_docs: bool
     tests_enabled: bool
+    dashboard: bool
+    dashboard_theme: str
     django_spec: str
     django_series: str
     labbui_spec: str
@@ -380,12 +400,18 @@ def _model_classes_from_source(source: str, file: str, app: str) -> list[Detecte
         tree = ast.parse(source)
     except SyntaxError:
         return []
+    model_bases = {"Model"}
+    for statement in tree.body:
+        if isinstance(statement, ast.ImportFrom) and statement.module == "apps.common.models":
+            for alias in statement.names:
+                if alias.name == "TimeStampedModel":
+                    model_bases.add(alias.asname or alias.name)
     found: list[DetectedModel] = []
     for node in tree.body:
         if not isinstance(node, ast.ClassDef):
             continue
         bases = [name for name in (_class_name(base) for base in node.bases) if name]
-        if not any(base == "Model" or base.endswith(".Model") for base in bases):
+        if not any(base in model_bases or base.endswith(".Model") for base in bases):
             continue
         abstract = False
         for stmt in node.body:
@@ -506,6 +532,11 @@ def inspect_project(root: Path, manifest: Manifest) -> ProjectFacts:
                 migration_files.append(path.relative_to(root).as_posix())
 
     tracked_paths = (
+        *(
+            sorted(config.DASHBOARD_FILES | config.AUTH_FILES | config.ROLE_FILES)
+            if manifest.dashboard
+            else []
+        ),
         "templates/base.html",
         "templates/core/home.html",
         "templates/cotton/components/site_header.html",
@@ -559,6 +590,8 @@ def inspect_project(root: Path, manifest: Manifest) -> ProjectFacts:
         database_display="SQLite" if manifest.database == "sqlite" else manifest.database,
         ai_docs=manifest.ai_docs,
         tests_enabled=manifest.tests_enabled,
+        dashboard=manifest.dashboard,
+        dashboard_theme=manifest.dashboard_theme,
         django_spec=config.DJANGO_VERSION_SPEC,
         django_series=config.DJANGO_SERIES,
         labbui_spec=config.LABBUI_VERSION_SPEC,

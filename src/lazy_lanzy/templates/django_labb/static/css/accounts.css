@@ -1,0 +1,68 @@
+.account-page {
+    min-height: 100dvh; display: grid; align-items: center; justify-items: center;
+    padding: 32px 16px; background: var(--canvas) fixed; color: var(--ink);
+    font: 14px/1.5 "Segoe UI", system-ui, sans-serif;
+}
+.public-intro { min-height: 78dvh }
+.account-wrap { width: min(100%, 410px); min-width: 0; overflow-wrap: anywhere }
+.account-brand { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 16px; font-weight: 600; margin-bottom: 22px }
+.account-card { padding: clamp(22px,5vw,32px); box-shadow: 0 3px 12px #10132105 }
+.account-card h1 { font-weight: 600; font-size: 25px; line-height: 1.25; letter-spacing: -.035em }
+.account-card p { color: var(--muted); margin-top: 6px }
+.account-form { display: grid; gap: 18px; margin-top: 24px }
+.field-label { display: flex; align-items: center; justify-content: space-between; font-weight: 500; margin-bottom: 6px }
+.account-form input:not([type="hidden"]) {
+    width: 100%; min-width: 0; border-radius: 6px; padding: 10px 12px; background: var(--panel);
+    border: 1px solid color-mix(in srgb, var(--muted) 75%, var(--panel)); color: var(--ink); font-size: 16px;
+}
+.account-form .errorlist { color: var(--bad); margin-top: 5px; font-size: 13px }
+.account-form input[aria-invalid=true] { border-color: var(--bad) }
+.field-help { font-size: 12px; color: var(--muted); margin-top: 5px }
+.field-help ul { padding-left: 17px; list-style: disc }
+.account-page a:not(.account-primary) { color: var(--accent); font-weight: 600; font-size: 13px }
+.account-page a:hover { text-decoration: underline }
+.account-primary {
+    display: flex; align-items: center; justify-content: center; gap: 9px; cursor: pointer;
+    width: 100%; background: var(--brand); color: var(--panel); padding: 11px 15px;
+    border-radius: 6px; font-weight: 600; margin-top: 4px;
+}
+.account-card > .account-primary { margin-top: 22px }
+.account-primary:hover { background: var(--ink) }
+.account-page :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px }
+.account-links { text-align: center; color: var(--muted); margin-top: 18px; font-size: 13px }
+.account-menu { position: relative }
+.account-menu summary {
+    cursor: pointer; list-style: none; border-radius: 50%; background: var(--brand); color: var(--panel);
+    width: 34px; height: 34px; display: grid; place-items: center; font-weight: 600;
+}
+.account-menu summary::-webkit-details-marker { display: none }
+.dash-top .account-menu .account-dropdown {
+    position: absolute; right: 0; top: 42px; width: min(230px,85vw); padding: 12px; overflow-wrap: anywhere;
+    box-shadow: 0 12px 32px #10132120; background: var(--panel);
+}
+.account-menu :is(small,strong) { display: block; padding-inline: 8px }
+.account-menu small { color: var(--muted) }
+.account-menu strong { margin-bottom: 12px }
+.account-menu a, .account-menu button { display: block; text-align: left; width: 100%; border-radius: 6px; padding: 9px 8px }
+.account-menu a:hover { background: var(--soft) }
+.account-menu form { border-top: 1px solid var(--line); margin-top: 5px; padding-top: 5px }
+.dash-heading { padding-right: 190px }
+.dash-top .dash-options { right: -44px }
+@media (max-width: 959px) {
+    .dash-top .dash-pop { margin-left: auto }
+}
+@container (max-width: 770px) {
+    .dash-heading { padding-right: 0 }
+    .dash-heading h1 { padding-right: 92px }
+    .dash-heading p { padding-right: 78px }
+    .dash-top .dash-progress { display: none !important }
+}
+@container (max-width: 420px) {
+    .dash-heading p { padding-right: 0; margin-top: 12px }
+    .dash-top { top: 31px }
+    .dash-heading h1 { font-size: 19px }
+}
+@container (max-width: 350px) {
+    .dash-top { gap: 3px }
+    .dash-top .dash-options { right: -37px }
+}

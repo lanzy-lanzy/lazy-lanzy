@@ -34,6 +34,13 @@ STORAGES = {
     },
 }
 
+# Cotton's default AppConfig wraps even explicitly uncached loaders at startup.
+# Keep the explicit loaders and builtins from our settings instead.
+INSTALLED_APPS = [
+    "django_cotton.apps.SimpleAppConfig" if app == "django_cotton" else app
+    for app in INSTALLED_APPS  # noqa: F405
+]
+
 # Disable the cached template loader in development so Django and Cotton
 # template edits reflect immediately without restarting the dev server.
 TEMPLATES = [
@@ -57,3 +64,10 @@ if importlib.util.find_spec("django_browser_reload") is not None:
         *MIDDLEWARE,  # noqa: F405
         "django_browser_reload.middleware.BrowserReloadMiddleware",
     ]
+[% if dashboard %]
+# Only this settings module enables the interactive component gallery.
+DASHBOARD_SHOWCASE = DEBUG
+[% endif %][% if dashboard %]
+# Development reset links are printed to the local runserver console.
+EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+[% endif %]

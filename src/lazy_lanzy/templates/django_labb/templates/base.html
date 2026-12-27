@@ -1,20 +1,30 @@
 {% load lb_tags %}
 <!DOCTYPE html>
-<html lang="en" {% labb_theme %}>
+[% if dashboard %]{% load static %}
+[% endif %]<html lang="en"[% if dashboard %] data-dashboard-style="[[ dashboard_theme ]]"[% endif %] {% labb_theme %}>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}[[ project_title ]]{% endblock %}</title>
     <meta name="description" content="[[ project_title ]] - a Django and labb starter project.">
-    <c-lb.m.dependencies />
-    {% block extra_head %}{% endblock %}
+[% if dashboard %]    <link rel="icon" href="data:,">
+    <script src="{% static 'js/theme-init.js' %}"></script>
+[% endif %]    <c-lb.m.dependencies />
+[% if dashboard %]    <link rel="stylesheet" href="{% static 'vendor/unpoly.min.css' %}">
+    <link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
+    <link rel="stylesheet" href="{% static 'css/accounts.css' %}">
+    <script defer src="{% static 'vendor/unpoly.min.js' %}"></script>
+    <script defer src="{% static 'js/dashboard.js' %}"></script>
+    <script defer src="{% static 'vendor/alpine.min.js' %}"></script>
+[% endif %]    {% block extra_head %}{% endblock %}
 </head>
 <body class="flex min-h-screen flex-col bg-base-200 text-base-content antialiased">
-    <c-components.site_header />
+[% if dashboard %]    {% block body %}{% endblock %}
+[% else %]    <c-components.site_header />
     <main class="flex-1">
         {% block content %}{% endblock %}
     </main>
     <c-components.site_footer />
-    {% block extra_body %}{% endblock %}
+[% endif %]    {% block extra_body %}{% endblock %}
 </body>
 </html>

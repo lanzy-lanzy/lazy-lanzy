@@ -64,7 +64,7 @@ def _output_rel(template_rel: PurePosixPath) -> str:
     return PurePosixPath(*parts).as_posix()
 
 
-def _included_template_files(tests_enabled: bool) -> list[PurePosixPath]:
+def _included_template_files(tests_enabled: bool, dashboard: bool = False) -> list[PurePosixPath]:
     base = _template_base()
     try:
         exists = base.is_dir()
@@ -79,21 +79,29 @@ def _included_template_files(tests_enabled: bool) -> list[PurePosixPath]:
             f"The packaged template '{TEMPLATE_ROOT}' is missing or empty.",
             hint="The Lazy-Lanzy installation may be incomplete; reinstall the package.",
         )
+    if not dashboard:
+        dashboard_files = (
+            config.DASHBOARD_FILES
+            | config.AUTH_FILES
+            | config.ROLE_FILES
+            | {"tests/test_accounts.py", "tests/test_roles.py"}
+        )
+        files = [rel for rel in files if rel.as_posix() not in dashboard_files]
     if not tests_enabled:
         files = [rel for rel in files if rel.parts[0] != "tests"]
     return files
 
 
-def expected_scaffold_files(tests_enabled: bool) -> list[str]:
+def expected_scaffold_files(tests_enabled: bool, dashboard: bool = False) -> list[str]:
     """Return the scaffold file paths (POSIX, relative) for the options."""
-    return sorted(_output_rel(rel) for rel in _included_template_files(tests_enabled))
+    return sorted(_output_rel(rel) for rel in _included_template_files(tests_enabled, dashboard))
 
 
 def _is_raw_copy(template_rel: PurePosixPath) -> bool:
     return bool(template_rel.parts) and template_rel.parts[0] in RAW_COPY_TOP_LEVEL_DIRS
 
 
-def _build_scaffold_environment() -> Environment:
+def scaffold_environment() -> Environment:
     return Environment(
         loader=PackageLoader(TEMPLATE_PACKAGE, "templates"),
         undefined=StrictUndefined,
@@ -124,6 +132,8 @@ def scaffold_context(options: config.InitOptions, spec: TemplateSpec) -> dict[st
         "python_short": config.python_short(options.python_version),
         "database": options.database,
         "database_display": database_display,
+        "dashboard": options.dashboard,
+        "dashboard_theme": options.dashboard_theme,
         "ai_docs": options.ai_docs,
         "tests_enabled": options.tests_enabled,
         "generator_name": config.GENERATOR_NAME,
@@ -148,11 +158,11 @@ def scaffold_context(options: config.InitOptions, spec: TemplateSpec) -> dict[st
 
 
 def _render_scaffold(staging: Path, options: config.InitOptions, spec: TemplateSpec) -> list[str]:
-    env = _build_scaffold_environment()
+    env = scaffold_environment()
     context = scaffold_context(options, spec)
     base = _template_base()
     rendered: list[str] = []
-    for template_rel in _included_template_files(options.tests_enabled):
+    for template_rel in _included_template_files(options.tests_enabled, options.dashboard):
         out_rel = _output_rel(template_rel)
         target = staging / Path(out_rel)
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -191,7 +201,7 @@ def _write_documentation(
     spec: TemplateSpec,
     scaffold_files: list[str],
 ) -> list[str]:
-    doc_files = documentation_files_for(options.ai_docs)
+    doc_files = documentation_files_for(options.ai_docs, options.dashboard)
     manifest = build_manifest(
         project_name=options.project.slug,
         project_title=options.project.title,
@@ -200,6 +210,8 @@ def _write_documentation(
         template_version=spec.version,
         python_version=options.python_version,
         database=options.database,
+        dashboard=options.dashboard,
+        dashboard_theme=options.dashboard_theme,
         ai_docs=options.ai_docs,
         tests_enabled=options.tests_enabled,
         scaffold_files=scaffold_files,
@@ -735,6 +747,12 @@ def generate_project(
                 result.install = run_post_install(dest)
             return result
 
+        # Reinitialization would silently unregister existing modules.
+        crud_registry = dest / "config/crud.json"
+        if crud_registry.is_file() and crud_registry.read_bytes().strip() != b"{}":
+            raise CollisionError(
+                "Existing CRUD registry would be overwritten. Use add crud or a fresh destination."
+            )
         # Destination is a non-empty directory and --force was requested.
         differing, identical, preserved_docs = _preflight_force_commit(staging, dest)
         if differing and confirm_overwrite is not None and not confirm_overwrite(differing):

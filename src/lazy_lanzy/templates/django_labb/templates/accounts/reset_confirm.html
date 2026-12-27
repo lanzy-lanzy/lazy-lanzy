@@ -1,0 +1,13 @@
+{% extends "layouts/auth.html" %}
+{% block heading %}Choose a new password{% endblock %}
+{% block content %}
+{% if validlink %}
+<h1>Choose a new password</h1>
+{% include "accounts/form.html" with action="Save password" %}
+{% else %}
+<h1>Link unavailable</h1>
+<p>This link has expired, was already used or is invalid.</p>
+<a class="account-primary" href="{% url 'accounts:password_reset' %}">Request a new link</a>
+{% endif %}
+{% endblock %}
+{% block links %}<a href="{% url 'accounts:login' %}">Back to sign in</a>{% endblock %}

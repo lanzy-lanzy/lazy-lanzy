@@ -2,7 +2,7 @@
 
 The registry is the single source of truth for which presets exist, which are
 implemented, what inputs they require, and which optional post-generation
-steps they understand. v0.1.0 ships one fully supported preset (``django-labb``)
+steps they understand. Lazy-Lanzy ships one fully supported preset (``django-labb``)
 and registers the roadmap presets as explicitly unavailable so the CLI can
 explain their status instead of pretending they work.
 """
@@ -122,6 +122,8 @@ def build_default_registry() -> TemplateRegistry:
                 "database_display",
                 "ai_docs",
                 "tests_enabled",
+                "dashboard",
+                "dashboard_theme",
             ),
             post_generation_steps=(
                 PostGenerationStep(

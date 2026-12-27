@@ -35,8 +35,9 @@ Tests run against `config.settings.development`, never production. pytest-django
 | File | What it verifies |
 | --- | --- |
 | `tests/conftest.py` | Shared pytest fixtures; currently defines `home_url` returning `/`. |
-| `tests/test_home.py` | `GET /` returns 200 with the page title and "Django starter ready"; the rendered HTML links `/static/css/output.css` and contains daisyUI component classes (`navbar`, `btn`); `POST /` returns 405. |
-| `tests/test_health.py` | `GET /health/` returns 200 with exact JSON `{"status": "ok", "service": "[[ project_name ]]"}`; `POST /health/` returns 405. |
+[% if dashboard %]| `tests/test_home.py` | Checks both layouts, named routes, local assets, active links, filtering and GET-only views. |[% else %]| `tests/test_home.py` | `GET /` returns 200 with the page title and "Django starter ready"; the rendered HTML links `/static/css/output.css` and contains daisyUI component classes (`navbar`, `btn`); `POST /` returns 405. |[% endif %]
+[% if authentication %]| `tests/test_accounts.py` | Session lifecycle, required sign-in, validation, CSRF and one-use recovery links using the in-memory outbox. |
+[% endif %]| `tests/test_health.py` | `GET /health/` returns 200 with exact JSON `{"status": "ok", "service": "[[ project_name ]]"}`; `POST /health/` returns 405. |
 | `tests/test_settings.py` | `django_cotton`, `labb`, and `labb.middleware.ReactivityMiddleware` are configured; `core`, `accounts`, and `common` apps are registered; `TimeStampedModel` is abstract with `created_at` and `updated_at`; production settings reject a missing secret, a missing host list, and a short secret, and load with valid environment values. |
 
 Notes on current tests:
@@ -104,7 +105,7 @@ uv run python manage.py migrate
 
 Then confirm in a browser or with an HTTP client:
 
-- `/` returns 200, is styled, and the stylesheet at `/static/css/output.css` returns 200.
+[% if authentication %]- Check sign-in, registration, invalid credentials, reset and sign-out. Anonymous users visiting the dashboard must reach `/login/`.[% else %]- `/` returns 200, is styled, and the stylesheet at `/static/css/output.css` returns 200.[% endif %]
 - `/health/` returns the JSON payload.
 - `/admin/` redirects to the admin login page and a superuser can sign in.
 - After changing styles or markup, the rebuilt pages reflect the change (restart or refresh after `uv run labb build`).
@@ -112,7 +113,7 @@ Then confirm in a browser or with an HTTP client:
 ## 7. Current gaps
 
 - No browser end-to-end tests, visual regression tests, or automated accessibility audits.
-- No JavaScript tests (the project has no JavaScript).
+[% if dashboard %]- Check the drawer and preferences in a browser as described in [Dashboard guide](DASHBOARD_GUIDE.md).[% else %]- No JavaScript tests (the project has no JavaScript).[% endif %]
 - No coverage reporting, mutation testing, or load testing.
 - No CI pipeline; integrate the commands above into your chosen CI provider when the project is hosted.
 [% else %]

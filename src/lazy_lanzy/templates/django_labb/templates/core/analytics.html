@@ -1,0 +1,22 @@
+{% extends "layouts/dashboard.html" %}
+{% block content %}
+<c-dashboard.page_header title="Analytics" description="[[ project_title ]] · June 2026 · Sample data" />
+<c-dashboard.panel title="Channel performance" description="Order volume, revenue and average order value">
+    <c-dashboard.filter_bar>
+        <label>Channel <input name="q" value="{{ request.GET.q }}" type="search" placeholder="Search channels"></label>
+        {% if request.GET.q %}<a href="{% url 'core:analytics' %}">Clear</a>{% endif %}
+    </c-dashboard.filter_bar>
+    {% if rows %}
+    <c-dashboard.data_table caption="Performance by channel">
+        <thead><tr><th scope="col">Channel</th><th scope="col">Orders</th><th scope="col" class="optional">Share</th><th scope="col" class="optional">Average order</th><th scope="col">Revenue</th></tr></thead>
+        <tbody>{% for row in rows %}
+            <tr><th scope="row">{{ row.name }}<small class="compact-detail">{{ row.share }}% · {{ row.average }} avg.</small></th><td>{{ row.orders }}</td>
+                <td class="optional"><meter min="0" max="100" value="{{ row.share }}" aria-label="{{ row.name }} share"></meter> {{ row.share }}%</td>
+                <td class="optional">{{ row.average }}</td><td>{{ row.revenue }}</td></tr>
+        {% endfor %}</tbody>
+    </c-dashboard.data_table>
+    {% else %}
+    <c-dashboard.empty_state>No matching channels. Clear the filter to see all orders.</c-dashboard.empty_state>
+    {% endif %}
+</c-dashboard.panel>
+{% endblock %}

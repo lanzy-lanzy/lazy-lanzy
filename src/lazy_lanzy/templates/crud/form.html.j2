@@ -1,0 +1,13 @@
+{% extends "layouts/dashboard.html" %}
+{% block content %}
+{% if record %}<c-dashboard.page_header title="Edit [[ label ]]" description="[[ title ]]" />
+{% else %}<c-dashboard.page_header title="Add [[ label ]]" description="[[ title ]]" />{% endif %}
+<form method="post" class="dash-card dash-panel crud record-editor">
+    {% csrf_token %}
+    {{ form.as_div }}
+    <div class="record-actions">
+        <a href="{% if record %}{% url '[[ key ]]:detail' record.pk %}{% else %}{% url '[[ key ]]:list' %}{% endif %}">Cancel</a>
+        <button class="dash-action primary" type="submit">Save [[ label ]]</button>
+    </div>
+</form>
+{% endblock %}

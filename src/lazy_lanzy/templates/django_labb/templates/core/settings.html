@@ -1,0 +1,11 @@
+{% extends "layouts/dashboard.html" %}
+{% block content %}
+<c-dashboard.page_header title="Settings" description="[[ project_title ]] · Saved in this browser" />
+<c-dashboard.panel title="Appearance" description="Choose how your dashboard looks on this device.">
+    <div class="appearance-editor"><c-components.theme_switcher /></div>
+    <button class="dash-action dash-collapse" x-cloak @click="toggleSidebar()" x-bind:aria-pressed="collapsed">
+        <c-components.icon name="sidebar" /> Compact sidebar <span x-text="collapsed ? 'On' : 'Off'"></span>
+    </button>
+    <noscript>Enable JavaScript to customize appearance.</noscript>
+</c-dashboard.panel>
+{% endblock %}

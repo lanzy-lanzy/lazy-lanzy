@@ -1,4 +1,4 @@
-"""App configuration for the accounts placeholder application."""
+"""App configuration for the accounts application."""
 
 from django.apps import AppConfig
 

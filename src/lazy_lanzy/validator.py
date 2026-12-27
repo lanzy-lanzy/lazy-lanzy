@@ -19,13 +19,15 @@ from urllib.parse import unquote
 import yaml
 
 from lazy_lanzy import config
+from lazy_lanzy.crud import REGISTRY, read_registry
 from lazy_lanzy.docs_generator import (
-    ALL_DOC_PATHS,
     DOC_SPECS_BY_PATH,
     MarkerIssue,
+    documentation_files_for,
     locate_markers,
     render_managed_block,
 )
+from lazy_lanzy.errors import GenerationError
 from lazy_lanzy.inspection import (
     EXPECTED_STARTER_APPS,
     Manifest,
@@ -297,7 +299,7 @@ def _check_manifest(report: CheckReport) -> None:
             STATUS_ERROR,
             "Template",
             f"Manifest references unsupported template {manifest.template_id!r}.",
-            hint="This project requires the django-labb template in Lazy-Lanzy 0.1.0.",
+            hint="This project requires the django-labb template in Lazy-Lanzy.",
         )
     else:
         detail = f"{spec.title} (template v{manifest.template_version})."
@@ -343,8 +345,66 @@ def _check_manifest(report: CheckReport) -> None:
             f"schema v{manifest.schema_version}, project '{manifest.project_name}' "
             f"({manifest.python_module}), Python {manifest.python_version}, "
             f"database {manifest.database}, ai_docs={manifest.ai_docs}, "
-            f"tests={manifest.tests_enabled}.",
+            f"tests={manifest.tests_enabled}, dashboard={manifest.dashboard}, style={manifest.dashboard_theme}.",
         )
+
+
+def _check_crud(report: CheckReport, root: Path) -> None:
+    if not report.manifest.dashboard or not (root / REGISTRY).is_file():
+        return
+    try:
+        modules = read_registry(root)
+    except GenerationError as exc:
+        report.add(STATUS_ERROR, "CRUD registry", exc.message)
+        return
+    problems = []
+    for rel in ("config/settings/base.py", "config/urls.py", "apps/core/navigation.py"):
+        if "CRUD_MODULES" not in (_read_text(root / rel) or ""):
+            problems.append(f"Missing CRUD registration in {rel}")
+    for key, model in modules.items():
+        path = root / "apps" / key / "views.py"
+        tree = _parse_python(report, path, f"{key} views")
+        if tree is None:
+            continue
+        functions = {node.name: node for node in tree.body if isinstance(node, ast.FunctionDef)}
+        expected = {
+            "index": "view",
+            "detail": "view",
+            "create": "add",
+            "edit": "change",
+            "delete": "delete",
+        }
+        for name, action in expected.items():
+            view = functions.get(name)
+            if view is None or not any(
+                isinstance(dec, ast.Call)
+                and isinstance(dec.func, ast.Name)
+                and dec.func.id == "protected"
+                and not dec.keywords
+                and (
+                    not dec.args
+                    and action == "view"
+                    or len(dec.args) == 1
+                    and isinstance(dec.args[0], ast.Constant)
+                    and dec.args[0].value == action
+                )
+                for dec in view.decorator_list
+            ):
+                problems.append(f"Missing {action} guard on {key}.{name}")
+        source = ast.unparse(tree)
+        if f"{key}.{{}}_{model.lower()}" not in source or "permission_required(" not in source:
+            problems.append(f"Check model and permission wiring for {key}")
+    for rel in report.manifest.scaffold_files:
+        match = re.fullmatch(r"apps/(\w+)/templates/\1/list\.html", rel)
+        if match and match[1] not in modules:
+            problems.append(f"Unregistered module for {rel}")
+    _add_result(
+        report,
+        "CRUD registry",
+        problems,
+        f"{len(modules)} registered CRUD modules.",
+        hint="Review config/crud.json and the generated module permission guards.",
+    )
 
 
 def _check_files(report: CheckReport, root: Path) -> None:
@@ -412,6 +472,20 @@ def _check_files(report: CheckReport, root: Path) -> None:
         "static/js/.gitkeep",
         "static/images/.gitkeep",
     ]
+    if manifest.dashboard:
+        template_assets.extend(sorted(config.DASHBOARD_FILES))
+        if manifest.template_version in {"0.2.0", "0.2.1", "0.3.0", "0.4.0"}:
+            template_assets.remove("config/crud.json")
+        if manifest.template_version not in {"0.2.0", "0.2.1"}:
+            template_assets.extend(sorted(config.AUTH_FILES))
+            if manifest.tests_enabled:
+                template_assets.append("tests/test_accounts.py")
+        if manifest.template_version not in {"0.2.0", "0.2.1", "0.3.0"}:
+            template_assets.extend(sorted(config.ROLE_FILES))
+            if manifest.tests_enabled:
+                template_assets.append("tests/test_roles.py")
+        if manifest.template_version == "0.2.0":
+            template_assets.remove("templates/core/components.html")
     missing = _missing_files(root, template_assets)
     _add_result(
         report,
@@ -841,7 +915,7 @@ def _check_base_settings(report: CheckReport, tree: ast.Module, source: str) -> 
                 engine = default.get("ENGINE")
                 if engine != "django.db.backends.sqlite3":
                     problems.append(
-                        f"DATABASES['default']['ENGINE'] is {engine!r}; SQLite is the only supported database in v0.1.0"
+                        f"DATABASES['default']['ENGINE'] is {engine!r}; SQLite is the only supported database"
                     )
                 name_value = default.get("NAME")
                 name_text = name_value if isinstance(name_value, str) else repr(name_value)
@@ -1149,6 +1223,134 @@ def _check_output_css(report: CheckReport, root: Path) -> None:
 
 
 def _check_templates(report: CheckReport, root: Path) -> None:
+    dashboard = report.manifest.dashboard
+    if dashboard:
+        wiring = {
+            "templates/base.html": [
+                f'data-dashboard-style="{report.manifest.dashboard_theme}"',
+                "css/dashboard.css",
+                "js/theme-init.js",
+                "js/dashboard.js",
+                "vendor/alpine.min.js",
+                "vendor/unpoly.min.js",
+                "vendor/unpoly.min.css",
+            ],
+            "templates/layouts/dashboard.html": [
+                "dashboard_sidebar",
+                "dashboard_topbar",
+                'id="dashboard-main"',
+            ],
+            "templates/layouts/public.html": ["site_header", "site_footer"],
+            "templates/core/analytics.html": ["layouts/dashboard.html"],
+            "templates/core/settings.html": ["layouts/dashboard.html"],
+        }
+        if report.manifest.template_version != "0.2.0":
+            wiring.update(
+                {
+                    "templates/core/components.html": ["layouts/dashboard.html"],
+                    "templates/cotton/components/theme_switcher.html": [
+                        "resetAppearance",
+                        "dashboardLayout",
+                        "density",
+                        "brand",
+                        "accent",
+                        "neumorphic",
+                    ],
+                    "apps/core/urls.py": ["DASHBOARD_SHOWCASE", "views.components"],
+                    "config/settings/development.py": ["DASHBOARD_SHOWCASE"],
+                }
+            )
+        if report.manifest.template_version not in {"0.2.0", "0.2.1"}:
+            wiring.update(
+                {
+                    "config/urls.py": ["apps.accounts.urls"],
+                    "config/settings/base.py": [
+                        "LOGIN_URL",
+                        "LOGIN_REDIRECT_URL",
+                        "LOGOUT_REDIRECT_URL",
+                        "PUBLIC_LANDING",
+                    ],
+                    "apps/accounts/urls.py": [
+                        "LoginView",
+                        "LogoutView",
+                        "PasswordResetView",
+                        "PasswordResetConfirmView",
+                        "views.register",
+                    ],
+                    "templates/cotton/components/user_menu.html": ["accounts:logout", "csrf_token"],
+                    "templates/accounts/form.html": ["csrf_token"],
+                    "templates/cotton/components/dashboard_topbar.html": ["user_menu"],
+                }
+            )
+            if report.manifest.template_version != "0.3.0":
+                for rel, guards in (
+                    ("apps/core/views.py", {"analytics": "ANALYTICS"}),
+                    ("apps/accounts/members.py", {"users": "MANAGE", "update_user": "MANAGE"}),
+                ):
+                    module = _parse_python(report, root / rel, "Dashboard roles")
+                    if module is None:
+                        continue
+                    guarded = {
+                        func.name
+                        for func in module.body
+                        if isinstance(func, ast.FunctionDef)
+                        and func.name in guards
+                        and any(
+                            isinstance(dec, ast.Call)
+                            and isinstance(dec.func, ast.Name)
+                            and dec.func.id == "permission_required"
+                            and dec.args
+                            and isinstance(dec.args[0], ast.Name)
+                            and dec.args[0].id == guards[func.name]
+                            for dec in func.decorator_list
+                        )
+                    }
+                    _add_result(
+                        report,
+                        f"Dashboard permissions in {rel}",
+                        [f"Missing permission guard on {name}" for name in guards.keys() - guarded],
+                        "Dashboard permission decorators are present.",
+                        hint="Restore @permission_required and test access by direct URL.",
+                    )
+                wiring.update(
+                    {
+                        "apps/core/navigation.py": ["has_perm", "is_staff", "core:users"],
+                        "apps/accounts/members.py": ["@require_POST", "member_access"],
+                        "templates/accounts/users.html": ["csrf_token", "core:update_user"],
+                        "apps/accounts/views.py": ['role_group("Viewer")'],
+                    }
+                )
+            wiring["templates/base.html"].append("css/accounts.css")
+            tree = _parse_python(report, root / "apps/core/views.py", "Dashboard views")
+            if tree is not None:
+                protected = {
+                    view.name
+                    for view in tree.body
+                    if isinstance(view, ast.FunctionDef)
+                    and any(
+                        isinstance(dec, ast.Name) and dec.id == "login_required"
+                        for dec in view.decorator_list
+                    )
+                }
+                missing_guards = {"home", "analytics", "settings_view", "components"} - protected
+                _add_result(
+                    report,
+                    "Dashboard authentication",
+                    [f"Missing @login_required on {name}" for name in sorted(missing_guards)],
+                    "The generated dashboard views declare @login_required.",
+                    hint="Restore the sign-in guards in apps/core/views.py and test anonymous requests.",
+                )
+        missing = []
+        for rel, tokens in wiring.items():
+            source = _read_text(root / rel) or ""
+            missing.extend(f"{rel} missing {token}" for token in tokens if token not in source)
+        _add_result(
+            report,
+            "Dashboard wiring",
+            missing,
+            "Dashboard layouts and local assets are connected.",
+            hint="Restore the dashboard templates and local asset references.",
+        )
     base_path = root / "templates/base.html"
     if base_path.is_file():
         text = _read_text(base_path) or ""
@@ -1171,15 +1373,16 @@ def _check_templates(report: CheckReport, root: Path) -> None:
     if home_path.is_file():
         text = _read_text(home_path) or ""
         problems = []
-        if not re.search(r'{%\s*extends\s+["\']base\.html["\']\s*%}', text):
-            problems.append("does not extend base.html")
+        parent = "layouts/dashboard.html" if dashboard else "base.html"
+        if not re.search(r"""{%\s*extends\s+["']""" + re.escape(parent) + r"""["']\s*%}""", text):
+            problems.append(f"does not extend {parent}")
         if "{% block content %}" not in text:
             problems.append("missing {% block content %}")
         _add_result(
             report,
             "Home page template",
             problems,
-            "templates/core/home.html extends base.html and fills the content block.",
+            f"templates/core/home.html extends {parent} and fills the content block.",
             hint="Restore the template inheritance in templates/core/home.html.",
         )
 
@@ -1323,7 +1526,7 @@ def _link_problems(root: Path, path: Path, text: str) -> list[str]:
 
 def _check_docs(report: CheckReport, root: Path, facts: ProjectFacts) -> None:
     manifest = report.manifest
-    expected = list(ALL_DOC_PATHS) if manifest.ai_docs else ["README.md"]
+    expected = documentation_files_for(manifest.ai_docs, manifest.dashboard)
     missing = _missing_files(root, expected)
     if missing:
         report.add(
@@ -1341,11 +1544,11 @@ def _check_docs(report: CheckReport, root: Path, facts: ProjectFacts) -> None:
             + ".",
         )
 
-    if manifest.ai_docs and set(manifest.documentation_files) != set(ALL_DOC_PATHS):
+    if manifest.ai_docs and set(manifest.documentation_files) != set(expected):
         report.add(
             STATUS_WARNING,
             "Manifest documentation list",
-            "The manifest's documentation file list does not match the expected 15 files.",
+            "The manifest's documentation file list does not match the expected files.",
             hint="Run `lazy-lanzy docs` to refresh documentation and synchronize the manifest.",
         )
 
@@ -1496,6 +1699,7 @@ def check_project(root: Path, manifest: Manifest, *, strict: bool = False) -> Ch
 
     _check_manifest(report)
     _check_files(report, root)
+    _check_crud(report, root)
     _check_pyproject(report, root)
     _check_python_version_file(report, root)
     _check_node_packages(report, root)

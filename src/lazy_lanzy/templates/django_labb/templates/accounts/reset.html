@@ -1,0 +1,8 @@
+{% extends "layouts/auth.html" %}
+{% block heading %}Reset password{% endblock %}
+{% block content %}
+<h1>Reset password</h1>
+<p>Enter your account email to request a reset link.</p>
+{% include "accounts/form.html" with action="Send reset link" %}
+{% endblock %}
+{% block links %}<a href="{% url 'accounts:login' %}">Back to sign in</a>{% endblock %}

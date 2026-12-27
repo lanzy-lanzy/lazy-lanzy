@@ -54,6 +54,9 @@ def test_help_version_and_command_help() -> None:
         "--output-dir",
         "--python-version",
         "--database",
+        "--dashboard",
+        "--no-dashboard",
+        "--dashboard-theme",
         "--docs",
         "--no-docs",
         "--tests",
@@ -231,6 +234,7 @@ def test_init_interactive_prompts(tmp_path: Path, monkeypatch: pytest.MonkeyPatc
             "3.13",
             "sqlite",
             "n",
+            "n",
             "y",
             "n",
             "",
@@ -269,6 +273,7 @@ def test_init_interactive_reprompts_on_invalid_values(
             "3.14",
             "postgres",
             "sqlite",
+            "n",
             "n",
             "n",
             "n",
@@ -358,6 +363,7 @@ def test_init_force_interactive_confirmation_decline_and_accept(
         "--docs",
         "--tests",
         "--no-install",
+        "--no-dashboard",
         "--force",
     ]
     declined = runner.invoke(cli.app, base_args, input="n\n")

@@ -515,8 +515,8 @@ def test_generate_reports_missing_individual_template_file(
 ) -> None:
     real = generator._included_template_files
 
-    def with_missing(tests_enabled: bool) -> list[object]:
-        return [*real(tests_enabled), generator.PurePosixPath("templates_missing.html")]
+    def with_missing(tests_enabled: bool, dashboard: bool) -> list[object]:
+        return [*real(tests_enabled, dashboard), generator.PurePosixPath("templates_missing.html")]
 
     monkeypatch.setattr(generator, "_included_template_files", with_missing)
     with pytest.raises(GenerationError, match="Failed to render scaffold template") as excinfo:
@@ -560,7 +560,9 @@ def test_run_post_install_all_steps_succeed(
     commands: list[list[str]] = []
 
     monkeypatch.setattr(
-        generator.shutil, "which", lambda name: f"/usr/bin/{name}" if name in {"uv", "npm"} else None
+        generator.shutil,
+        "which",
+        lambda name: f"/usr/bin/{name}" if name in {"uv", "npm"} else None,
     )
 
     def fake_run(cmd: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
