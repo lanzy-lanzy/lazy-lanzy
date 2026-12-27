@@ -6,12 +6,15 @@ The generated block describes the scaffold as Lazy-Lanzy produced it. When the p
 
 ## 1. Project overview
 
-- **What it is:** a server-rendered Django web application generated from the Lazy-Lanzy `[[ template_id ]]` template (v[[ template_version ]]).
-- **Request handling:** Django views render Django Templates. Project components are django-cotton components; `labb` supplies the `<c-lb.*>` component library and theme attributes.
+- **What it is:** [% if is_rest_api %]a production-oriented Django REST API generated from the Lazy-Lanzy `[[ template_id ]]` template (v[[ template_version ]]).[% elif is_portfolio %]an editorial server-rendered Django portfolio generated from the Lazy-Lanzy `[[ template_id ]]` template (v[[ template_version ]]).[% else %]a server-rendered Django web application generated from the Lazy-Lanzy `[[ template_id ]]` template (v[[ template_version ]]).[% endif %]
+[% if is_rest_api %]- **Request handling:** Django REST Framework ViewSets and APIViews with OpenAPI 3 documentation via `drf-spectacular`, JWT authentication (`djangorestframework-simplejwt`), filtering (`django-filter`), and CORS (`django-cors-headers`).
+- **Implemented surface:** `/` (API index), `/health/` (liveness + DB check), `/api/docs/` (Swagger UI), `/api/redoc/` (ReDoc), `/api/schema/` (OpenAPI 3), `/api/v1/auth/*` (register, JWT token, refresh, me), `/api/v1/items/` (owner-scoped reference CRUD), and `/admin/`.[% elif is_portfolio %]- **Request handling:** Django views render Django Templates enhanced with Alpine.js (local state & theme toggle) and Unpoly (partial filters, case-study modals, inline contact form).
+- **Styling:** Tailwind CSS [[ tailwind_series ]], daisyUI [[ daisyui_series ]], and handcrafted editorial tokens in `static/css/portfolio.css`. A compiled stylesheet ships at `[[ css_output ]]`.
+- **Implemented surface:** `/` (editorial showcase), `/projects/` & `/projects/<slug>/` (filterable case studies + Unpoly modal), `/writing/` & `/writing/<slug>/` (articles), `/contact/` (working contact inbox), `/health/`, `/robots.txt`, `/sitemap.xml`, and `/admin/`. Run `uv run python manage.py seed_portfolio` to populate starter content.[% else %]- **Request handling:** Django views render Django Templates. Project components are django-cotton components; `labb` supplies the `<c-lb.*>` component library and theme attributes.
 - **Styling:** Tailwind CSS [[ tailwind_series ]] and daisyUI [[ daisyui_series ]], compiled into `[[ css_output ]]` by the `labb` CLI. A compiled stylesheet ships with the project.
+- **Implemented surface:** `/` (home),[% if dashboard %] `/analytics/`, `/settings/`,[% endif %] `/health/` (JSON liveness), and `/admin/` (Django admin). [% if authentication %]`apps.accounts` owns sign-in, registration and password recovery[% else %]`apps.accounts` is a registered placeholder[% endif %]; the starter uses Django's built-in auth and default user model.[% endif %]
 - **Data:** [[ database_display ]] at `db.sqlite3` through the Django ORM.
 - **Python:** [[ python_version ]] with uv (`pyproject.toml`, `.python-version`).
-- **Implemented surface:** `/` (home),[% if dashboard %] `/analytics/`, `/settings/`,[% endif %] `/health/` (JSON liveness), and `/admin/` (Django admin). [% if authentication %]`apps.accounts` owns sign-in, registration and password recovery[% else %]`apps.accounts` is a registered placeholder[% endif %]; the starter uses Django's built-in auth and default user model.
 
 ## 2. Required reading order
 

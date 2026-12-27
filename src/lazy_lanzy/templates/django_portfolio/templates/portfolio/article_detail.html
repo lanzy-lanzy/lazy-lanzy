@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{{ article.title }} — {{ profile.full_name }}{% endblock %}
+
+{% block content %}
+<section class="pf-section" style="border-top: 0;">
+    <div class="pf-wrap" style="max-width: 720px;">
+        <p style="margin: 0 0 1.25rem;"><a class="pf-link" href="{% url 'portfolio:writing' %}" up-follow>← Back to writing</a></p>
+        <article>
+            <p class="pf-eyebrow">{{ article.published_at|date:"F j, Y" }} · {{ article.reading_minutes }} min read</p>
+            <h1 class="pf-h1" style="font-size: clamp(1.85rem, 4vw, 2.6rem);">{{ article.title }}</h1>
+            <p class="pf-lead" style="margin-bottom: 2rem;">{{ article.excerpt }}</p>
+            <div style="font-size: 16px; line-height: 1.8;">
+                {{ article.body|linebreaks }}
+            </div>
+            {% if article.tag_list %}
+            <div class="pf-tags" style="margin-top: 2rem; padding-top: 1.25rem; border-top: 1px solid var(--pf-border);">
+                {% for tag in article.tag_list %}<span class="pf-tag">{{ tag }}</span>{% endfor %}
+            </div>
+            {% endif %}
+        </article>
+    </div>
+</section>
+{% endblock %}

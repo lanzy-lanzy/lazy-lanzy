@@ -117,7 +117,11 @@ def test_templates_command_json_output() -> None:
     result = runner.invoke(cli.app, ["templates", "--json"])
     assert result.exit_code == 0
     payload = json.loads(result.output)
-    assert [item["id"] for item in payload["available"]] == ["django-labb"]
+    assert [item["id"] for item in payload["available"]] == [
+        "django-labb",
+        "django-portfolio",
+        "django-rest-api",
+    ]
     assert payload["available"][0]["version"] == __version__
     assert payload["available"][0]["status"] == "available"
     planned_ids = {item["id"] for item in payload["planned"]}

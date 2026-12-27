@@ -20,14 +20,22 @@ from lazy_lanzy import config
 from lazy_lanzy.errors import ManifestError, UsageError
 
 EXPECTED_STARTER_APPS = ("core", "accounts", "common")
+TEMPLATE_STARTER_APPS: dict[str, tuple[str, ...]] = {
+    config.TEMPLATE_DJANGO_LABB: ("core", "accounts", "common"),
+    config.TEMPLATE_DJANGO_PORTFOLIO: ("portfolio", "common"),
+    config.TEMPLATE_DJANGO_REST_API: ("core", "accounts", "common", "items"),
+}
 
 _KNOWN_APP_PURPOSES = {
-    "core": "Home page (`/`) and health endpoint (`/health/`).",
-    "accounts": (
-        "Reserved for project-specific authentication work. The starter uses Django's "
-        "built-in auth; this app has no models, views, or URLs yet."
-    ),
+    "core": "Home/index endpoint (`/`) and health endpoint (`/health/`).",
+    "accounts": ("Authentication and user profile views (or placeholder in clean starters)."),
     "common": "Shared building blocks; contains the abstract `TimeStampedModel` base.",
+    "portfolio": (
+        "Editorial portfolio showcase, filterable projects, writing, testimonials, "
+        "contact inbox, and `seed_portfolio` command."
+    ),
+    "items": "Reference owner-scoped REST API ViewSet (`/api/v1/items/`).",
+    "api": "Versioned API router (`/api/v1/`) and OpenAPI 3 / Swagger / ReDoc routes.",
 }
 
 
@@ -522,7 +530,8 @@ def inspect_project(root: Path, manifest: Manifest) -> ProjectFacts:
     root = Path(root)
     apps, models = detect_apps_and_models(root)
     detected_labels = {app.label for app in apps}
-    missing_apps = tuple(name for name in EXPECTED_STARTER_APPS if name not in detected_labels)
+    expected_apps = TEMPLATE_STARTER_APPS.get(manifest.template_id, EXPECTED_STARTER_APPS)
+    missing_apps = tuple(name for name in expected_apps if name not in detected_labels)
 
     migration_files: list[str] = []
     for app in apps:
@@ -569,11 +578,10 @@ def inspect_project(root: Path, manifest: Manifest) -> ProjectFacts:
     css_input, css_output, labb_packages = _load_labb_info(root)
 
     template_title = manifest.template_id
-    if manifest.template_id == config.DEFAULT_TEMPLATE:
-        try:
-            template_title = registry.get(manifest.template_id).title
-        except Exception:  # pragma: no cover - defensive; registry lookup is expected to succeed
-            template_title = manifest.template_id
+    try:
+        template_title = registry.get(manifest.template_id).title
+    except Exception:  # pragma: no cover - defensive; registry lookup is expected to succeed
+        template_title = manifest.template_id
 
     return ProjectFacts(
         root=root,

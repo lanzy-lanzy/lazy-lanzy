@@ -2,6 +2,15 @@
 
 All notable changes to Lazy-Lanzy are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses semantic versioning within the `0.x` line.
 
+## [0.6.4] - 2026-12-27
+
+### Multi-template expansion: Portfolio & REST API
+
+- Generalized `registry.py`, `generator.py`, `inspection.py`, `validator.py`, `docs_generator.py`, and `cli.py` to support multiple selectable templates alongside `django-labb`.
+- Added **`django-portfolio`** template: database-backed editorial portfolio with `SiteProfile`, `Project`, `Experience`, `Article`, `Testimonial`, and `ContactMessage` models, idempotent `seed_portfolio` management command, handcrafted `portfolio.css` design system, Alpine.js Light/Dark/System toggle & mobile menu, Unpoly category filtering & case-study modals, honeypot-protected contact form, SEO (`robots.txt`, `sitemap.xml`), and pytest suite.
+- Added **`django-rest-api`** template: production-ready Django REST Framework backend with `drf-spectacular` OpenAPI 3 / Swagger UI (`/api/docs/`) & ReDoc (`/api/redoc/`), SimpleJWT authentication (`/api/v1/auth/register/`, `token/`, `token/refresh/`, `me/`), owner-scoped reference CRUD (`/api/v1/items/`), filtering/search/ordering, `django-cors-headers`, standardized JSON error envelopes, DB-aware `/health/`, and `APIClient` tests.
+- Updated interactive `lazy-lanzy init` template selection, tailored completion screens, template-aware `check` validation, and template-aware AI documentation (`AGENTS.md` / `README.md`).
+
 ## [0.6.3] - 2026-12-27
 
 ### Modern CLI design and developer experience

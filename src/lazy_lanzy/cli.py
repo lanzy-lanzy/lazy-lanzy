@@ -296,7 +296,11 @@ def _print_generation_plan(ui: UIContext, options: config.InitOptions, spec: Tem
         ("Python", options.python_version),
         ("Database", "SQLite" if options.database == "sqlite" else options.database),
     ]
-    if options.dashboard:
+    if options.template_id == config.TEMPLATE_DJANGO_PORTFOLIO:
+        rows.append(("Style", "Editorial portfolio (Light/Dark/System + Alpine & Unpoly)"))
+    elif options.template_id == config.TEMPLATE_DJANGO_REST_API:
+        rows.append(("API", "DRF + OpenAPI 3 (Swagger/ReDoc) + JWT Auth"))
+    elif options.dashboard:
         rows.append(("Dashboard", options.dashboard_theme.title()))
         rows.append(("Authentication", "Included"))
         rows.append(("Roles", "Included"))
@@ -415,11 +419,14 @@ def _print_completion_screen(
     labb_built = result.install.step_succeeded("labb-build")
 
     ui.stdout.print()
-    subtitle = (
-        f"Django + Labb · {options.dashboard_theme.title()} dashboard"
-        if options.dashboard
-        else "Django + Labb · Clean starter"
-    )
+    if options.template_id == config.TEMPLATE_DJANGO_PORTFOLIO:
+        subtitle = "Django Portfolio · Editorial showcase, case studies & contact inbox"
+    elif options.template_id == config.TEMPLATE_DJANGO_REST_API:
+        subtitle = "Django REST API · DRF, OpenAPI 3, JWT Auth & versioned endpoints"
+    elif options.dashboard:
+        subtitle = f"Django + Labb · {options.dashboard_theme.title()} dashboard"
+    else:
+        subtitle = "Django + Labb · Clean starter"
     print_success(
         ui,
         f"Success: generated {options.project.title} at {displayed}",
@@ -442,9 +449,11 @@ def _print_completion_screen(
         steps.append(_cd_command(displayed))
     if not uv_synced:
         steps.append("uv sync")
+    steps.append("uv run python manage.py migrate")
+    if options.template_id == config.TEMPLATE_DJANGO_PORTFOLIO:
+        steps.append("uv run python manage.py seed_portfolio")
     steps.extend(
         [
-            "uv run python manage.py migrate",
             "uv run python manage.py createsuperuser",
             "uv run python manage.py runserver",
         ]
@@ -453,17 +462,32 @@ def _print_completion_screen(
 
     if not ui.quiet:
         print_section(ui, "Open your application (after starting the development server)")
-        app_label = "Dashboard" if options.dashboard else "App"
-        if ui.plain:
-            ui.stdout.print(f"  {app_label:<12} http://127.0.0.1:8000/")
-            ui.stdout.print("  Admin        http://127.0.0.1:8000/admin/")
+        if options.template_id == config.TEMPLATE_DJANGO_REST_API:
+            endpoints = [
+                ("Swagger UI", "http://127.0.0.1:8000/api/docs/"),
+                ("ReDoc", "http://127.0.0.1:8000/api/redoc/"),
+                ("API v1", "http://127.0.0.1:8000/api/v1/"),
+                ("Health", "http://127.0.0.1:8000/health/"),
+            ]
+        elif options.template_id == config.TEMPLATE_DJANGO_PORTFOLIO:
+            endpoints = [
+                ("Portfolio", "http://127.0.0.1:8000/"),
+                ("Projects", "http://127.0.0.1:8000/projects/"),
+                ("Writing", "http://127.0.0.1:8000/writing/"),
+                ("Contact", "http://127.0.0.1:8000/contact/"),
+                ("Admin", "http://127.0.0.1:8000/admin/"),
+            ]
         else:
-            ui.stdout.print(
-                f"     [muted]{app_label:<12}[/muted]  [accent]http://127.0.0.1:8000/[/accent]"
-            )
-            ui.stdout.print(
-                "     [muted]Admin       [/muted]  [accent]http://127.0.0.1:8000/admin/[/accent]"
-            )
+            app_label = "Dashboard" if options.dashboard else "App"
+            endpoints = [
+                (app_label, "http://127.0.0.1:8000/"),
+                ("Admin", "http://127.0.0.1:8000/admin/"),
+            ]
+        for ep_label, ep_url in endpoints:
+            if ui.plain:
+                ui.stdout.print(f"  {ep_label:<12} {ep_url}")
+            else:
+                ui.stdout.print(f"     [muted]{ep_label:<12}[/muted]  [accent]{ep_url}[/accent]")
 
         continue_cmds: list[str] = []
         if options.dashboard:
@@ -473,23 +497,24 @@ def _print_completion_screen(
         continue_cmds.append("lazy-lanzy check --strict")
         print_next_steps(ui, continue_cmds, title="Continue building")
 
-        if npm_installed and labb_built:
-            css_note = (
-                "Python & Node dependencies and CSS are ready. Run `uv run labb dev` to "
-                "watch templates and rebuild CSS, or `uv run labb build` for a minified build."
-            )
-        elif npm_installed:
-            css_note = (
-                "node_modules is installed. Run `uv run labb build` (minified) or "
-                "`uv run labb dev` (watch mode) to rebuild CSS."
-            )
-        else:
-            css_note = (
-                "Styles are prebuilt. After changing templates or CSS sources: "
-                "npm install && uv run labb build (or uv run labb dev)."
-            )
-        ui.stdout.print()
-        ui.stdout.print(f"     [muted]{css_note}[/muted]" if not ui.plain else f"  {css_note}")
+        if options.template_id != config.TEMPLATE_DJANGO_REST_API:
+            if npm_installed and labb_built:
+                css_note = (
+                    "Python & Node dependencies and CSS are ready. Run `uv run labb dev` to "
+                    "watch templates and rebuild CSS, or `uv run labb build` for a minified build."
+                )
+            elif npm_installed:
+                css_note = (
+                    "node_modules is installed. Run `uv run labb build` (minified) or "
+                    "`uv run labb dev` (watch mode) to rebuild CSS."
+                )
+            else:
+                css_note = (
+                    "Styles are prebuilt. After changing templates or CSS sources: "
+                    "npm install && uv run labb build (or uv run labb dev)."
+                )
+            ui.stdout.print()
+            ui.stdout.print(f"     [muted]{css_note}[/muted]" if not ui.plain else f"  {css_note}")
 
         if options.ai_docs:
             print_section(ui, "AI development")
@@ -610,17 +635,26 @@ def _run_init(
     else:
         resolved_database = _validate_database_for_template(database, spec)
 
-    if dashboard_theme is not None:
-        if dashboard is False:
-            raise UsageError("--dashboard-theme cannot be combined with --no-dashboard.")
-        dashboard = True
-        dashboard_theme = config.validate_dashboard_theme(dashboard_theme)
+    if not spec.supports_dashboard:
+        if dashboard or dashboard_theme is not None:
+            raise UsageError(
+                f"Template {spec.id!r} does not support --dashboard or --dashboard-theme.",
+                hint="Use --template django-labb for the sidebar dashboard preset.",
+            )
+        dashboard = False
+        dashboard_theme = config.DEFAULT_DASHBOARD_THEME
+    else:
+        if dashboard_theme is not None:
+            if dashboard is False:
+                raise UsageError("--dashboard-theme cannot be combined with --no-dashboard.")
+            dashboard = True
+            dashboard_theme = config.validate_dashboard_theme(dashboard_theme)
 
     raw_tty = interactive and _can_read_raw_key(ui)
     if interactive and not ui.quiet and raw_tty:
         print_section(ui, "Features")
 
-    if dashboard is None:
+    if spec.supports_dashboard and dashboard is None:
         if interactive:
             answer = confirm_action(
                 ui,
@@ -634,7 +668,7 @@ def _run_init(
         else:
             dashboard = config.DEFAULT_DASHBOARD
 
-    if dashboard and interactive and dashboard_theme is None:
+    if spec.supports_dashboard and dashboard and interactive and dashboard_theme is None:
         style_choices = [
             SelectChoice(
                 "minimalist",

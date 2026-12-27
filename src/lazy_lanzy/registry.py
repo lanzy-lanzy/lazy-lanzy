@@ -18,6 +18,8 @@ from lazy_lanzy.config import (
     GENERATOR_VERSION,
     SUPPORTED_DATABASES,
     SUPPORTED_PYTHON_VERSIONS,
+    TEMPLATE_DJANGO_PORTFOLIO,
+    TEMPLATE_DJANGO_REST_API,
 )
 from lazy_lanzy.errors import PlannedTemplateError, UnknownTemplateError
 
@@ -49,6 +51,12 @@ class TemplateSpec:
     post_generation_steps: tuple[PostGenerationStep, ...] = ()
     roadmap: str | None = None
     tags: tuple[str, ...] = field(default_factory=tuple)
+    template_dir: str = ""
+    supports_dashboard: bool = False
+
+    @property
+    def resolved_template_dir(self) -> str:
+        return self.template_dir or self.id.replace("-", "_")
 
     @property
     def available(self) -> bool:
@@ -143,6 +151,101 @@ def build_default_registry() -> TemplateRegistry:
                 ),
             ),
             tags=("django", "labb", "tailwind", "daisyui", "sqlite"),
+            template_dir="django_labb",
+            supports_dashboard=True,
+        )
+    )
+
+    registry.register(
+        TemplateSpec(
+            id=TEMPLATE_DJANGO_PORTFOLIO,
+            title="Django Portfolio",
+            version=GENERATOR_VERSION,
+            description=(
+                "Editorial personal or studio portfolio with hero, filterable case-study "
+                "projects, Unpoly modals, skills bento grid, timeline, writing, working "
+                "contact inbox, light/dark toggle, and sample data seeder."
+            ),
+            status="available",
+            python_versions=SUPPORTED_PYTHON_VERSIONS,
+            default_python=DEFAULT_PYTHON_VERSION,
+            databases=SUPPORTED_DATABASES,
+            default_database=DEFAULT_DATABASE,
+            required_vars=(
+                "project_name",
+                "project_title",
+                "python_module",
+                "python_version",
+                "database",
+                "database_display",
+                "ai_docs",
+                "tests_enabled",
+            ),
+            post_generation_steps=(
+                PostGenerationStep(
+                    id="uv-lock",
+                    description="Resolve dependencies and write uv.lock using `uv lock`.",
+                    requires_network=True,
+                    optional=True,
+                ),
+                PostGenerationStep(
+                    id="install",
+                    description=(
+                        "Install Python and Node dependencies (`uv sync`, `npm install`) "
+                        "and build CSS (`uv run labb build`)."
+                    ),
+                    requires_network=True,
+                    optional=True,
+                ),
+            ),
+            tags=("django", "portfolio", "tailwind", "daisyui", "alpine", "unpoly", "sqlite"),
+            template_dir="django_portfolio",
+            supports_dashboard=False,
+        )
+    )
+
+    registry.register(
+        TemplateSpec(
+            id=TEMPLATE_DJANGO_REST_API,
+            title="Django REST API",
+            version=GENERATOR_VERSION,
+            description=(
+                "Production-ready REST API backend with Django REST Framework, OpenAPI 3 "
+                "(Swagger UI & ReDoc), JWT auth, versioned /api/v1/ routes, filtering, "
+                "CORS, standardized error envelopes, and APIClient tests."
+            ),
+            status="available",
+            python_versions=SUPPORTED_PYTHON_VERSIONS,
+            default_python=DEFAULT_PYTHON_VERSION,
+            databases=SUPPORTED_DATABASES,
+            default_database=DEFAULT_DATABASE,
+            required_vars=(
+                "project_name",
+                "project_title",
+                "python_module",
+                "python_version",
+                "database",
+                "database_display",
+                "ai_docs",
+                "tests_enabled",
+            ),
+            post_generation_steps=(
+                PostGenerationStep(
+                    id="uv-lock",
+                    description="Resolve dependencies and write uv.lock using `uv lock`.",
+                    requires_network=True,
+                    optional=True,
+                ),
+                PostGenerationStep(
+                    id="install",
+                    description="Install Python dependencies with `uv sync`.",
+                    requires_network=True,
+                    optional=True,
+                ),
+            ),
+            tags=("django", "rest-api", "drf", "openapi", "jwt", "sqlite"),
+            template_dir="django_rest_api",
+            supports_dashboard=False,
         )
     )
 

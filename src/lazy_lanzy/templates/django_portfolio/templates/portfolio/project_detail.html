@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}{{ project.title }} — {{ profile.full_name }}{% endblock %}
+
+{% block content %}
+<section class="pf-section" style="border-top: 0;">
+    <div class="pf-wrap" style="max-width: 780px;">
+        <article id="case-study">
+            {% if not in_modal %}
+            <p style="margin: 0 0 1rem;"><a class="pf-link" href="{% url 'portfolio:projects' %}" up-follow>← Back to projects</a></p>
+            {% endif %}
+
+            <div class="pf-cover pf-cover-{{ project.accent }}" style="border-radius: var(--pf-radius); margin-bottom: 1.5rem; height: 170px;">
+                <div class="pf-cover-meta">
+                    <span>{{ project.get_category_display }}{% if project.client %} · {{ project.client }}{% endif %}</span>
+                    <span>{{ project.year }}</span>
+                </div>
+                <h1 class="pf-cover-title" style="font-size: clamp(1.4rem, 3vw, 1.9rem);">{{ project.title }}</h1>
+            </div>
+
+            <p style="font-size: 1.05rem; color: var(--pf-muted); margin-top: 0;">{{ project.tagline }}</p>
+
+            {% if project.impact %}
+            <div class="pf-notice" style="margin: 1.25rem 0;">
+                <strong>Outcome:</strong> {{ project.impact }}
+            </div>
+            {% endif %}
+
+            <p>{{ project.summary }}</p>
+
+            {% if project.challenge %}
+            <h2 style="font-size: 1.1rem; margin: 1.5rem 0 0.5rem;">The Challenge</h2>
+            <p style="color: var(--pf-muted); margin-top: 0;">{{ project.challenge }}</p>
+            {% endif %}
+
+            {% if project.solution %}
+            <h2 style="font-size: 1.1rem; margin: 1.5rem 0 0.5rem;">The Solution</h2>
+            <p style="color: var(--pf-muted); margin-top: 0;">{{ project.solution }}</p>
+            {% endif %}
+
+            <div class="pf-tags" style="margin-top: 1.5rem;">
+                {% for tech in project.stack_list %}<span class="pf-tag">{{ tech }}</span>{% endfor %}
+            </div>
+
+            <div class="pf-cta-row" style="margin-top: 1.75rem;">
+                {% if project.live_url %}
+                <a class="pf-btn pf-btn-primary" href="{{ project.live_url }}" target="_blank" rel="noopener noreferrer">Visit live project ↗</a>
+                {% endif %}
+                {% if project.repo_url %}
+                <a class="pf-btn" href="{{ project.repo_url }}" target="_blank" rel="noopener noreferrer">View source ↗</a>
+                {% endif %}
+                {% if in_modal %}
+                <a class="pf-btn" href="{% url 'portfolio:project_detail' project.slug %}">Open full page</a>
+                {% endif %}
+            </div>
+        </article>
+    </div>
+</section>
+{% endblock %}

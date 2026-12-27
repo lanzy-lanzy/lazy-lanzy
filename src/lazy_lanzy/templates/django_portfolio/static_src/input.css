@@ -1,0 +1,28 @@
+/* Tailwind CSS 4 + daisyUI 5 entry point for labb.
+ *
+ * Edit this file for custom styles and themes, then rebuild with:
+ *   uv run labb build     one-off minified build
+ *   uv run labb dev       watch templates and CSS while developing
+ *
+ * Never edit the generated .labb/ directory or static/css/output.css by hand.
+ */
+
+/* Allow shadow-color inheritance for labb's component styles (from labb's
+ * official input template). */
+@property --tw-shadow-color {
+  syntax: "*";
+  inherits: true;
+}
+
+@import "tailwindcss";
+
+@plugin "daisyui" {
+  themes: light, dark;
+}
+
+/* labb generated CSS: themes, component classes, and safelist.
+ * Keep this import; `labb build` regenerates ../.labb/labb.css. */
+@import "../.labb/labb.css";
+
+/* Custom project styles go below this line. To customise a theme, add your own
+ * @plugin "daisyui/theme" { ... } block here instead of editing .labb/. */

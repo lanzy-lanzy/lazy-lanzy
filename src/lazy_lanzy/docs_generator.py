@@ -206,6 +206,9 @@ def _template_context(facts: ProjectFacts) -> dict[str, object]:
     context["authentication"] = facts.dashboard and facts.files_present.get(
         "apps/accounts/urls.py", False
     )
+    context["is_portfolio"] = facts.template_id == config.TEMPLATE_DJANGO_PORTFOLIO
+    context["is_rest_api"] = facts.template_id == config.TEMPLATE_DJANGO_REST_API
+    context["has_frontend"] = facts.template_id != config.TEMPLATE_DJANGO_REST_API
     context["root"] = facts.root
     context["output_css_display"] = facts.output_css_display
     context["concrete_models"] = facts.concrete_models

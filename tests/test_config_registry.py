@@ -97,7 +97,11 @@ def test_validate_database_accepts_only_sqlite() -> None:
 
 def test_default_registry_has_one_available_template() -> None:
     available = registry.available()
-    assert [spec.id for spec in available] == ["django-labb"]
+    assert [spec.id for spec in available] == [
+        "django-labb",
+        "django-portfolio",
+        "django-rest-api",
+    ]
     spec = registry.get("django-labb")
     assert spec.version == __version__
     assert spec.python_versions == ("3.11", "3.12", "3.13", "3.14")
@@ -163,7 +167,7 @@ def test_registries_are_independent() -> None:
     )
     second = build_default_registry()
     assert [spec.id for spec in first.all()] != [spec.id for spec in second.all()]
-    assert len(second.available()) == 1
+    assert len(second.available()) == 3
 
 
 def test_init_options_defaults() -> None:

@@ -1,6 +1,10 @@
 # Lazy-Lanzy implementation plan and release roadmap
 
-**Current release** — [v0.6.3](CHANGELOG.md). **Proposed next release** — v0.7.0, configurable CRUD modules. The proposed commands and file formats below are design examples. They are unavailable in v0.6.x.
+**Current release** — [v0.6.4](CHANGELOG.md). **Proposed next release** — v0.7.0, configurable CRUD modules. The proposed commands and file formats below are design examples. They are unavailable in v0.6.x.
+
+## v0.6.4 multi-template expansion
+
+Added two new selectable templates alongside `django-labb`: `django-portfolio` (database-backed editorial portfolio with Alpine.js + Unpoly + `seed_portfolio`) and `django-rest-api` (DRF + OpenAPI 3 / Swagger / ReDoc + SimpleJWT + owner-scoped CRUD), backed by template-aware generation, validation, and AI documentation.
 
 ## v0.6.3 modern CLI experience
 

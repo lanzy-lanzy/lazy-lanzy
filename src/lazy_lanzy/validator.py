@@ -293,13 +293,14 @@ def _extract_strings(tree: ast.AST) -> set[str]:
 
 def _check_manifest(report: CheckReport) -> None:
     manifest = report.manifest
-    spec = registry.get(manifest.template_id) if manifest.template_id == "django-labb" else None
+    available_ids = {s.id for s in registry.available()}
+    spec = registry.get(manifest.template_id) if manifest.template_id in available_ids else None
     if spec is None:
         report.add(
             STATUS_ERROR,
             "Template",
             f"Manifest references unsupported template {manifest.template_id!r}.",
-            hint="This project requires the django-labb template in Lazy-Lanzy.",
+            hint=f"Supported templates: {', '.join(sorted(available_ids))}.",
         )
     else:
         detail = f"{spec.title} (template v{manifest.template_version})."
@@ -335,8 +336,10 @@ def _check_manifest(report: CheckReport) -> None:
         problems.append(
             f"manifest python_module is {manifest.python_module!r}, expected {expected_module!r}"
         )
-    if manifest.template_id != config.DEFAULT_TEMPLATE:
-        problems.append(f"template id is {manifest.template_id!r}, expected 'django-labb'")
+    if manifest.template_id not in available_ids:
+        problems.append(
+            f"template id is {manifest.template_id!r}, expected one of {sorted(available_ids)}"
+        )
     if problems:
         report.add(
             STATUS_ERROR,
@@ -1719,6 +1722,127 @@ def _check_inspection(report: CheckReport, facts: ProjectFacts) -> None:
 # ---------------------------------------------------------------------------
 
 
+def _check_portfolio_template(report: CheckReport, root: Path) -> None:
+    required = (
+        "manage.py",
+        "pyproject.toml",
+        "config/settings/base.py",
+        "config/settings/development.py",
+        "config/settings/production.py",
+        "config/urls.py",
+        "apps/portfolio/models.py",
+        "apps/portfolio/views.py",
+        "apps/portfolio/urls.py",
+        "apps/portfolio/management/commands/seed_portfolio.py",
+        "static/css/portfolio.css",
+        "static/vendor/alpine.min.js",
+        "static/vendor/unpoly.min.js",
+        "templates/base.html",
+        "templates/portfolio/home.html",
+        "templates/portfolio/projects.html",
+        "templates/portfolio/project_detail.html",
+        "templates/portfolio/writing.html",
+        "templates/portfolio/contact.html",
+    )
+    missing = [rel for rel in required if not (root / rel).is_file()]
+    if missing:
+        report.add(
+            STATUS_ERROR,
+            "Core project files",
+            f"Missing portfolio scaffold files: {', '.join(missing)}.",
+            hint="Restore the missing files or regenerate with `lazy-lanzy init --template django-portfolio --force`.",
+        )
+    else:
+        report.add(STATUS_OK, "Core project files", "All portfolio scaffold files are present.")
+
+    base_path = root / "config/settings/base.py"
+    if base_path.is_file():
+        source = base_path.read_text(encoding="utf-8")
+        if "apps.portfolio" in source and "django_cotton" in source and "labb" in source:
+            report.add(
+                STATUS_OK, "Django settings", "Portfolio, Cotton, and labb apps are configured."
+            )
+        else:
+            report.add(
+                STATUS_ERROR,
+                "Django settings",
+                "config/settings/base.py must register apps.portfolio, django_cotton, and labb.",
+            )
+
+
+def _check_rest_api_template(report: CheckReport, root: Path) -> None:
+    required = (
+        "manage.py",
+        "pyproject.toml",
+        "config/settings/base.py",
+        "config/settings/development.py",
+        "config/settings/production.py",
+        "config/urls.py",
+        "apps/api/urls.py",
+        "apps/common/exceptions.py",
+        "apps/core/views.py",
+        "apps/accounts/views.py",
+        "apps/accounts/urls.py",
+        "apps/items/models.py",
+        "apps/items/views.py",
+        "apps/items/serializers.py",
+    )
+    missing = [rel for rel in required if not (root / rel).is_file()]
+    if missing:
+        report.add(
+            STATUS_ERROR,
+            "Core project files",
+            f"Missing REST API scaffold files: {', '.join(missing)}.",
+            hint="Restore the missing files or regenerate with `lazy-lanzy init --template django-rest-api --force`.",
+        )
+    else:
+        report.add(STATUS_OK, "Core project files", "All REST API scaffold files are present.")
+
+    pyproject_path = root / "pyproject.toml"
+    if pyproject_path.is_file():
+        data = tomllib.loads(pyproject_path.read_text(encoding="utf-8"))
+        deps = " ".join(data.get("project", {}).get("dependencies", [])).lower()
+        required_pkgs = (
+            "django",
+            "djangorestframework",
+            "drf-spectacular",
+            "djangorestframework-simplejwt",
+            "django-filter",
+            "django-cors-headers",
+        )
+        missing_pkgs = [pkg for pkg in required_pkgs if pkg not in deps]
+        if missing_pkgs:
+            report.add(
+                STATUS_ERROR,
+                "pyproject.toml dependencies",
+                f"Missing REST API dependencies: {', '.join(missing_pkgs)}.",
+            )
+        else:
+            report.add(
+                STATUS_OK,
+                "pyproject.toml dependencies",
+                "Django, DRF, drf-spectacular, SimpleJWT, django-filter, and CORS are declared.",
+            )
+
+    base_path = root / "config/settings/base.py"
+    if base_path.is_file():
+        source = base_path.read_text(encoding="utf-8")
+        needed = ("REST_FRAMEWORK", "SPECTACULAR_SETTINGS", "CORS_ALLOWED_ORIGINS", "apps.items")
+        missing_keys = [k for k in needed if k not in source]
+        if missing_keys:
+            report.add(
+                STATUS_ERROR,
+                "Django settings",
+                f"config/settings/base.py is missing: {', '.join(missing_keys)}.",
+            )
+        else:
+            report.add(
+                STATUS_OK,
+                "Django settings",
+                "DRF, OpenAPI (drf-spectacular), CORS, and API apps are configured.",
+            )
+
+
 def check_project(root: Path, manifest: Manifest, *, strict: bool = False) -> CheckReport:
     """Validate a generated project without modifying the filesystem."""
     root = Path(root)
@@ -1726,6 +1850,43 @@ def check_project(root: Path, manifest: Manifest, *, strict: bool = False) -> Ch
     facts = inspect_project(root, manifest)
 
     _check_manifest(report)
+
+    if manifest.template_id == config.TEMPLATE_DJANGO_PORTFOLIO:
+        _check_portfolio_template(report, root)
+        _check_python_version_file(report, root)
+        _check_node_packages(report, root)
+        production_path = root / "config/settings/production.py"
+        if production_path.is_file():
+            tree = _parse_python(report, production_path, "Production settings")
+            if tree is not None:
+                _check_production_settings(
+                    report, tree, production_path.read_text(encoding="utf-8")
+                )
+        _check_labb_yaml(report, root)
+        _check_input_css(report, root)
+        _check_output_css(report, root)
+        _check_env_example(report, root)
+        _check_gitignore(report, root)
+        _check_inspection(report, facts)
+        _check_docs(report, root, facts)
+        return report
+
+    if manifest.template_id == config.TEMPLATE_DJANGO_REST_API:
+        _check_rest_api_template(report, root)
+        _check_python_version_file(report, root)
+        production_path = root / "config/settings/production.py"
+        if production_path.is_file():
+            tree = _parse_python(report, production_path, "Production settings")
+            if tree is not None:
+                _check_production_settings(
+                    report, tree, production_path.read_text(encoding="utf-8")
+                )
+        _check_env_example(report, root)
+        _check_gitignore(report, root)
+        _check_inspection(report, facts)
+        _check_docs(report, root, facts)
+        return report
+
     _check_files(report, root)
     _check_crud(report, root)
     _check_pyproject(report, root)

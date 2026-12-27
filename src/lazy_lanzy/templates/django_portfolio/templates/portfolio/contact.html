@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Contact — {{ profile.full_name }}{% endblock %}
+
+{% block content %}
+<section class="pf-section" style="border-top: 0;">
+    <div class="pf-wrap" id="contact-panel" style="max-width: 720px;">
+        <div class="pf-section-head">
+            <div>
+                <p class="pf-eyebrow">Contact</p>
+                <h1 class="pf-h2" style="font-size: clamp(1.9rem, 4vw, 2.5rem);">Start a conversation</h1>
+                <p class="pf-sub">Have a project, advisory inquiry, or role in mind? Drop a note below — messages are stored in Django Admin.</p>
+            </div>
+        </div>
+
+        {% for message in messages %}
+        <div role="status" class="pf-notice">{{ message }}</div>
+        {% endfor %}
+
+        <form class="pf-card pf-form" style="padding: clamp(1.25rem, 3vw, 2rem);" method="post" up-submit up-target="#contact-panel" up-fail-target="#contact-panel">
+            {% csrf_token %}
+            {{ form.website }}
+            {% if form.non_field_errors %}
+            <div class="pf-error" role="alert">{{ form.non_field_errors }}</div>
+            {% endif %}
+
+            <div class="pf-field">
+                <label for="{{ form.name.id_for_label }}">Name</label>
+                {{ form.name }}
+                {% for err in form.name.errors %}<p class="pf-error">{{ err }}</p>{% endfor %}
+            </div>
+
+            <div class="pf-field">
+                <label for="{{ form.email.id_for_label }}">Email</label>
+                {{ form.email }}
+                {% for err in form.email.errors %}<p class="pf-error">{{ err }}</p>{% endfor %}
+            </div>
+
+            <div class="pf-field">
+                <label for="{{ form.subject.id_for_label }}">Subject (optional)</label>
+                {{ form.subject }}
+                {% for err in form.subject.errors %}<p class="pf-error">{{ err }}</p>{% endfor %}
+            </div>
+
+            <div class="pf-field">
+                <label for="{{ form.message.id_for_label }}">Message</label>
+                {{ form.message }}
+                {% for err in form.message.errors %}<p class="pf-error">{{ err }}</p>{% endfor %}
+            </div>
+
+            <div>
+                <button class="pf-btn pf-btn-primary" type="submit">Send message →</button>
+            </div>
+        </form>
+    </div>
+</section>
+{% endblock %}

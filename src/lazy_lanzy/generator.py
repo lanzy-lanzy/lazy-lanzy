@@ -42,8 +42,8 @@ FILENAME_OVERRIDES = {"_gitignore": ".gitignore", "_python-version": ".python-ve
 DOCUMENTATION_PATHS = frozenset(ALL_DOC_PATHS)
 
 
-def _template_base() -> Traversable:
-    return resource_files(TEMPLATE_PACKAGE).joinpath("templates", TEMPLATE_ROOT)
+def _template_base(template_root: str = TEMPLATE_ROOT) -> Traversable:
+    return resource_files(TEMPLATE_PACKAGE).joinpath("templates", template_root)
 
 
 def _walk_resource_files(base: Traversable, prefix: PurePosixPath) -> list[PurePosixPath]:
@@ -64,22 +64,26 @@ def _output_rel(template_rel: PurePosixPath) -> str:
     return PurePosixPath(*parts).as_posix()
 
 
-def _included_template_files(tests_enabled: bool, dashboard: bool = False) -> list[PurePosixPath]:
-    base = _template_base()
+def _included_template_files(
+    tests_enabled: bool,
+    dashboard: bool = False,
+    template_root: str = TEMPLATE_ROOT,
+) -> list[PurePosixPath]:
+    base = _template_base() if template_root == TEMPLATE_ROOT else _template_base(template_root)
     try:
         exists = base.is_dir()
         files = _walk_resource_files(base, PurePosixPath()) if exists else []
     except OSError as exc:
         raise GenerationError(
-            f"Could not read the packaged template '{TEMPLATE_ROOT}': {exc}",
+            f"Could not read the packaged template '{template_root}': {exc}",
             hint="The Lazy-Lanzy installation may be incomplete; reinstall the package.",
         ) from exc
     if not exists or not files:
         raise GenerationError(
-            f"The packaged template '{TEMPLATE_ROOT}' is missing or empty.",
+            f"The packaged template '{template_root}' is missing or empty.",
             hint="The Lazy-Lanzy installation may be incomplete; reinstall the package.",
         )
-    if not dashboard:
+    if template_root == TEMPLATE_ROOT and not dashboard:
         dashboard_files = (
             config.DASHBOARD_FILES
             | config.AUTH_FILES
@@ -92,9 +96,17 @@ def _included_template_files(tests_enabled: bool, dashboard: bool = False) -> li
     return files
 
 
-def expected_scaffold_files(tests_enabled: bool, dashboard: bool = False) -> list[str]:
+def expected_scaffold_files(
+    tests_enabled: bool,
+    dashboard: bool = False,
+    template_id: str = config.DEFAULT_TEMPLATE,
+) -> list[str]:
     """Return the scaffold file paths (POSIX, relative) for the options."""
-    return sorted(_output_rel(rel) for rel in _included_template_files(tests_enabled, dashboard))
+    template_root = registry.get(template_id).resolved_template_dir
+    return sorted(
+        _output_rel(rel)
+        for rel in _included_template_files(tests_enabled, dashboard, template_root)
+    )
 
 
 def _is_raw_copy(template_rel: PurePosixPath) -> bool:
@@ -146,6 +158,11 @@ def scaffold_context(options: config.InitOptions, spec: TemplateSpec) -> dict[st
         "cotton_series": config.DJANGO_COTTON_SERIES,
         "django_shortcuts_spec": config.DJANGO_SHORTCUTS_VERSION_SPEC,
         "django_browser_reload_spec": config.DJANGO_BROWSER_RELOAD_VERSION_SPEC,
+        "drf_spec": config.DRF_VERSION_SPEC,
+        "drf_spectacular_spec": config.DRF_SPECTACULAR_VERSION_SPEC,
+        "drf_simplejwt_spec": config.DRF_SIMPLEJWT_VERSION_SPEC,
+        "django_filter_spec": config.DJANGO_FILTER_VERSION_SPEC,
+        "django_cors_headers_spec": config.DJANGO_CORS_HEADERS_VERSION_SPEC,
         "pytest_spec": config.PYTEST_VERSION_SPEC,
         "pytest_django_spec": config.PYTEST_DJANGO_VERSION_SPEC,
         "ruff_spec": config.RUFF_VERSION_SPEC,
@@ -160,9 +177,15 @@ def scaffold_context(options: config.InitOptions, spec: TemplateSpec) -> dict[st
 def _render_scaffold(staging: Path, options: config.InitOptions, spec: TemplateSpec) -> list[str]:
     env = scaffold_environment()
     context = scaffold_context(options, spec)
-    base = _template_base()
+    template_root = spec.resolved_template_dir
+    base = _template_base() if template_root == TEMPLATE_ROOT else _template_base(template_root)
     rendered: list[str] = []
-    for template_rel in _included_template_files(options.tests_enabled, options.dashboard):
+    included = (
+        _included_template_files(options.tests_enabled, options.dashboard)
+        if template_root == TEMPLATE_ROOT
+        else _included_template_files(options.tests_enabled, options.dashboard, template_root)
+    )
+    for template_rel in included:
         out_rel = _output_rel(template_rel)
         target = staging / Path(out_rel)
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -178,7 +201,7 @@ def _render_scaffold(staging: Path, options: config.InitOptions, spec: TemplateS
                     ) from exc
                 target.write_bytes(contents)
             else:
-                template = env.get_template(f"{TEMPLATE_ROOT}/{template_rel.as_posix()}")
+                template = env.get_template(f"{template_root}/{template_rel.as_posix()}")
                 text = template.render(**context)
                 target.write_text(text, encoding="utf-8", newline="\n")
         except TemplateError as exc:
@@ -416,6 +439,10 @@ def run_post_install(project_dir: Path, *, timeout: int = 300) -> InstallOutcome
         ),
         success_message="Installed Python environment and dependencies with `uv sync`.",
     )
+
+    if (project_dir / "pyproject.toml").is_file() and not (project_dir / "package.json").is_file():
+        overall = "completed" if uv_step.status == "ok" else "failed"
+        return InstallOutcome(status=overall, steps=(uv_step,))
 
     npm_step = _run_install_command(
         step="npm-install",

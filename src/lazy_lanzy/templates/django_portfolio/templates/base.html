@@ -1,0 +1,90 @@
+{% load static lb_tags %}<!DOCTYPE html>
+<html lang="en" {% labb_theme %}>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}{{ profile.full_name|default:"[[ project_title ]]" }}{% endblock %}</title>
+    <meta name="description" content="{% block meta_description %}{{ profile.headline|default:'Editorial portfolio built with Django.' }}{% endblock %}">
+    <meta property="og:title" content="{{ profile.full_name|default:'[[ project_title ]]' }}">
+    <meta property="og:type" content="website">
+    <script src="{% static 'js/theme-init.js' %}"></script>
+    <c-lb.m.dependencies />
+    <link rel="stylesheet" href="{% static 'vendor/unpoly.min.css' %}">
+    <link rel="stylesheet" href="{% static 'css/portfolio.css' %}">
+    <script defer src="{% static 'vendor/unpoly.min.js' %}"></script>
+    <script defer src="{% static 'vendor/alpine.min.js' %}"></script>
+    {% block extra_head %}{% endblock %}
+</head>
+<body class="pf-body" x-data="{
+    mobileMenu: false,
+    theme: localStorage.getItem('ll_theme') || 'system',
+    setTheme(next) {
+        this.theme = next;
+        if (next === 'system') {
+            localStorage.removeItem('ll_theme');
+            const dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+        } else {
+            localStorage.setItem('ll_theme', next);
+            document.documentElement.setAttribute('data-theme', next);
+        }
+    },
+    cycleTheme() {
+        const order = ['light', 'dark', 'system'];
+        this.setTheme(order[(order.indexOf(this.theme) + 1) % order.length]);
+    }
+}">
+<a class="pf-skip" href="#main-content">Skip to content</a>
+
+<header class="pf-nav">
+    <div class="pf-wrap pf-nav-inner">
+        <a class="pf-brand" href="{% url 'portfolio:home' %}" up-follow>
+            <span class="pf-brand-mark" aria-hidden="true">◆</span>
+            <span>{{ profile.full_name|default:"[[ project_title ]]" }}</span>
+        </a>
+
+        <nav class="pf-links" aria-label="Primary navigation">
+            <a href="{% url 'portfolio:home' %}" up-follow {% if request.resolver_match.url_name == 'home' %}aria-current="page"{% endif %}>Home</a>
+            <a href="{% url 'portfolio:projects' %}" up-follow {% if request.resolver_match.url_name in 'projects project_detail' %}aria-current="page"{% endif %}>Projects</a>
+            <a href="{% url 'portfolio:writing' %}" up-follow {% if request.resolver_match.url_name in 'writing article_detail' %}aria-current="page"{% endif %}>Writing</a>
+            <a href="{% url 'portfolio:contact' %}" up-follow {% if request.resolver_match.url_name == 'contact' %}aria-current="page"{% endif %}>Contact</a>
+        </nav>
+
+        <div class="pf-nav-actions">
+            <button type="button" class="pf-icon-btn" @click="cycleTheme()" :aria-label="'Switch color theme, current: ' + theme">
+                <span x-text="theme === 'dark' ? '☾ Dark' : (theme === 'light' ? '☀ Light' : '◐ Auto')">◐ Auto</span>
+            </button>
+            <button type="button" class="pf-icon-btn pf-menu-btn" @click="mobileMenu = !mobileMenu" :aria-expanded="mobileMenu" aria-label="Toggle menu">
+                Menu
+            </button>
+        </div>
+    </div>
+
+    <div class="pf-wrap" x-show="mobileMenu" x-cloak style="padding-bottom: 1rem;">
+        <nav style="display: grid; gap: 6px;" aria-label="Mobile navigation">
+            <a class="pf-btn" href="{% url 'portfolio:home' %}" @click="mobileMenu = false">Home</a>
+            <a class="pf-btn" href="{% url 'portfolio:projects' %}" @click="mobileMenu = false">Projects</a>
+            <a class="pf-btn" href="{% url 'portfolio:writing' %}" @click="mobileMenu = false">Writing</a>
+            <a class="pf-btn" href="{% url 'portfolio:contact' %}" @click="mobileMenu = false">Contact</a>
+        </nav>
+    </div>
+</header>
+
+<main id="main-content" style="flex: 1;">
+    {% block content %}{% endblock %}
+</main>
+
+<footer class="pf-footer">
+    <div class="pf-wrap pf-footer-inner">
+        <span>© {% now "Y" %} {{ profile.full_name|default:"[[ project_title ]]" }} · {{ profile.location|default:"Remote" }}</span>
+        <div style="display: flex; gap: 14px; flex-wrap: wrap;">
+            {% if profile.github_url %}<a class="pf-link" href="{{ profile.github_url }}" rel="noopener noreferrer" target="_blank">GitHub</a>{% endif %}
+            {% if profile.linkedin_url %}<a class="pf-link" href="{{ profile.linkedin_url }}" rel="noopener noreferrer" target="_blank">LinkedIn</a>{% endif %}
+            <a class="pf-link" href="{% url 'portfolio:contact' %}">Contact</a>
+            <a class="pf-link" href="/admin/">Admin</a>
+        </div>
+    </div>
+</footer>
+{% block extra_body %}{% endblock %}
+</body>
+</html>

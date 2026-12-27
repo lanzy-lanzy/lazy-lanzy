@@ -1,0 +1,15 @@
+# labb configuration read by `uv run labb ...`
+# Reference: https://labb.io/docs/guide/references/config-yaml/
+css:
+  build:
+    input: static_src/input.css
+    output: static/css/output.css
+    minify: true
+  packages:
+    labb:
+      - themes
+      - components
+      - reactivity
+  scan:
+    templates:
+      - templates/**/*.html

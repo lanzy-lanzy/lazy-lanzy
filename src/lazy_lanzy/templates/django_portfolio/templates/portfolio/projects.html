@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Projects — {{ profile.full_name }}{% endblock %}
+
+{% block content %}
+<section class="pf-section" style="border-top: 0;">
+    <div class="pf-wrap" id="projects-archive">
+        <div class="pf-section-head">
+            <div>
+                <p class="pf-eyebrow">Archive</p>
+                <h1 class="pf-h2" style="font-size: clamp(1.9rem, 4vw, 2.5rem);">All Projects</h1>
+                <p class="pf-sub">Selected web applications, design systems, APIs, and open-source tools.</p>
+            </div>
+            <nav class="pf-tabs" aria-label="Filter projects">
+                <a class="pf-tab" href="{% url 'portfolio:projects' %}" up-target="#projects-archive" aria-current="{% if not active_category %}true{% else %}false{% endif %}">All</a>
+                {% for key, label in categories %}
+                <a class="pf-tab" href="{% url 'portfolio:projects' %}?category={{ key }}" up-target="#projects-archive" aria-current="{% if active_category == key %}true{% else %}false{% endif %}">{{ label }}</a>
+                {% endfor %}
+            </nav>
+        </div>
+
+        {% if projects %}
+        <div class="pf-grid-2">
+            {% for project in projects %}
+            <article class="pf-card">
+                <div class="pf-cover pf-cover-{{ project.accent }}">
+                    <div class="pf-cover-meta">
+                        <span>{{ project.get_category_display }}</span>
+                        <span>{{ project.year }}</span>
+                    </div>
+                    <h2 class="pf-cover-title">{{ project.title }}</h2>
+                </div>
+                <div class="pf-card-body">
+                    <p>{{ project.summary }}</p>
+                    <div class="pf-tags">
+                        {% for tech in project.stack_list %}<span class="pf-tag">{{ tech }}</span>{% endfor %}
+                    </div>
+                </div>
+                <div class="pf-card-foot">
+                    <a class="pf-link" href="{% url 'portfolio:project_detail' project.slug %}" up-layer="new" up-mode="modal" up-target="#case-study">Read case study →</a>
+                    {% if project.repo_url %}<a class="pf-link" style="color: var(--pf-muted);" href="{{ project.repo_url }}" target="_blank" rel="noopener noreferrer">Source ↗</a>{% endif %}
+                </div>
+            </article>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="pf-card" style="padding: 2rem; text-align: center;">
+            <p style="margin: 0; color: var(--pf-muted);">No matching projects found.</p>
+        </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

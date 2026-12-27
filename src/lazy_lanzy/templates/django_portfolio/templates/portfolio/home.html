@@ -1,0 +1,196 @@
+{% extends "base.html" %}
+{% block title %}{{ profile.full_name }} — {{ profile.role }}{% endblock %}
+
+{% block content %}
+<section class="pf-hero">
+    <div class="pf-wrap pf-hero-inner">
+        {% if profile.is_available %}
+        <div class="pf-pill">
+            <span class="pf-dot" aria-hidden="true"></span>
+            <span>{{ profile.availability }}</span>
+        </div>
+        {% endif %}
+        <h1 class="pf-h1">{{ profile.headline }}</h1>
+        <p class="pf-lead">{{ profile.bio }}</p>
+        <div class="pf-cta-row">
+            <a class="pf-btn pf-btn-primary" href="{% url 'portfolio:projects' %}" up-follow>Explore selected work →</a>
+            <a class="pf-btn" href="{% url 'portfolio:contact' %}" up-follow>Get in touch</a>
+            {% if profile.resume_url %}
+            <a class="pf-btn" href="{{ profile.resume_url }}" target="_blank" rel="noopener noreferrer">Resume</a>
+            {% endif %}
+        </div>
+
+        <div class="pf-metrics" aria-label="Highlights">
+            <div class="pf-metric">
+                <strong>{{ profile.years_experience }}</strong>
+                <span>Years building for the web</span>
+            </div>
+            <div class="pf-metric">
+                <strong>{{ profile.projects_shipped }}</strong>
+                <span>Products & systems shipped</span>
+            </div>
+            <div class="pf-metric">
+                <strong>{{ profile.open_source_label }}</strong>
+                <span>Open-source releases</span>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="pf-section" id="work">
+    <div class="pf-wrap" id="featured-work">
+        <div class="pf-section-head">
+            <div>
+                <p class="pf-eyebrow">Selected Work</p>
+                <h2 class="pf-h2">Featured case studies</h2>
+            </div>
+            <nav class="pf-tabs" aria-label="Filter projects by category">
+                <a class="pf-tab" href="{% url 'portfolio:home' %}#work" up-target="#featured-work" aria-current="{% if not active_category %}true{% else %}false{% endif %}">All</a>
+                {% for key, label in categories %}
+                <a class="pf-tab" href="{% url 'portfolio:home' %}?category={{ key }}#work" up-target="#featured-work" aria-current="{% if active_category == key %}true{% else %}false{% endif %}">{{ label }}</a>
+                {% endfor %}
+            </nav>
+        </div>
+
+        {% if projects %}
+        <div class="pf-grid-2">
+            {% for project in projects %}
+            <article class="pf-card">
+                <div class="pf-cover pf-cover-{{ project.accent }}">
+                    <div class="pf-cover-meta">
+                        <span>{{ project.get_category_display }}</span>
+                        <span>{{ project.year }}</span>
+                    </div>
+                    <h3 class="pf-cover-title">{{ project.title }}</h3>
+                </div>
+                <div class="pf-card-body">
+                    <p>{{ project.tagline }}</p>
+                    {% if project.impact %}<p style="color: var(--pf-ink); font-weight: 500;">{{ project.impact }}</p>{% endif %}
+                    <div class="pf-tags">
+                        {% for tech in project.stack_list %}<span class="pf-tag">{{ tech }}</span>{% endfor %}
+                    </div>
+                </div>
+                <div class="pf-card-foot">
+                    <a class="pf-link" href="{% url 'portfolio:project_detail' project.slug %}" up-layer="new" up-mode="modal" up-target="#case-study">Read case study →</a>
+                    {% if project.live_url %}<a class="pf-link" style="color: var(--pf-muted);" href="{{ project.live_url }}" target="_blank" rel="noopener noreferrer">Live ↗</a>{% endif %}
+                </div>
+            </article>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="pf-card" style="padding: 2rem; text-align: center;">
+            <p style="margin: 0; color: var(--pf-muted);">No projects yet. Run <code>uv run python manage.py seed_portfolio</code> or add projects in Django Admin.</p>
+        </div>
+        {% endif %}
+    </div>
+</section>
+
+<section class="pf-section" id="capabilities">
+    <div class="pf-wrap">
+        <div class="pf-section-head">
+            <div>
+                <p class="pf-eyebrow">Capabilities</p>
+                <h2 class="pf-h2">Skills & craft</h2>
+            </div>
+        </div>
+        <div class="pf-grid-3">
+            {% for cap in capabilities %}
+            <div class="pf-card pf-bento">
+                <p class="pf-eyebrow">{{ cap.eyebrow }}</p>
+                <h3>{{ cap.title }}</h3>
+                <p style="margin: 0 0 1rem; color: var(--pf-muted); font-size: 14px;">{{ cap.summary }}</p>
+                <div class="pf-tags">
+                    {% for skill in cap.skills %}<span class="pf-tag">{{ skill }}</span>{% endfor %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+{% if experiences %}
+<section class="pf-section" id="experience">
+    <div class="pf-wrap">
+        <div class="pf-section-head">
+            <div>
+                <p class="pf-eyebrow">Background</p>
+                <h2 class="pf-h2">Experience timeline</h2>
+            </div>
+        </div>
+        <div class="pf-timeline">
+            {% for exp in experiences %}
+            <article class="pf-timeline-item">
+                <div class="pf-period">
+                    {{ exp.period }}
+                    {% if exp.location %}<div style="font-weight: 400; margin-top: 2px;">{{ exp.location }}</div>{% endif %}
+                </div>
+                <div>
+                    <h3>{{ exp.role }} · {{ exp.company }}</h3>
+                    <p>{{ exp.summary }}</p>
+                </div>
+            </article>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endif %}
+
+{% if articles %}
+<section class="pf-section" id="writing">
+    <div class="pf-wrap">
+        <div class="pf-section-head">
+            <div>
+                <p class="pf-eyebrow">Writing</p>
+                <h2 class="pf-h2">Recent notes & essays</h2>
+            </div>
+            <a class="pf-link" href="{% url 'portfolio:writing' %}" up-follow>All articles →</a>
+        </div>
+        <div style="display: grid; gap: 0.75rem;">
+            {% for article in articles %}
+            <a class="pf-article-row" href="{% url 'portfolio:article_detail' article.slug %}" up-follow>
+                <div>
+                    <strong>{{ article.title }}</strong>
+                    <div style="color: var(--pf-muted); font-size: 13.5px; margin-top: 2px;">{{ article.excerpt }}</div>
+                </div>
+                <span style="font-size: 13px; color: var(--pf-muted); white-space: nowrap;">{{ article.published_at|date:"M j, Y" }} · {{ article.reading_minutes }} min</span>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endif %}
+
+{% if testimonials %}
+<section class="pf-section" id="testimonials">
+    <div class="pf-wrap">
+        <div class="pf-section-head">
+            <div>
+                <p class="pf-eyebrow">Endorsements</p>
+                <h2 class="pf-h2">What collaborators say</h2>
+            </div>
+        </div>
+        <div class="pf-grid-2">
+            {% for item in testimonials %}
+            <figure class="pf-card pf-quote" style="margin: 0;">
+                <blockquote>“{{ item.quote }}”</blockquote>
+                <footer><strong>{{ item.author }}</strong> · {{ item.role }}{% if item.company %}, {{ item.company }}{% endif %}</footer>
+            </figure>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endif %}
+
+<section class="pf-section">
+    <div class="pf-wrap">
+        <div class="pf-card" style="padding: clamp(1.75rem, 4vw, 3rem); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1.5rem;">
+            <div>
+                <p class="pf-eyebrow">Let's build together</p>
+                <h2 class="pf-h2">Have a product or role in mind?</h2>
+                <p class="pf-sub">Send a note directly through the contact inbox — I reply within two business days.</p>
+            </div>
+            <a class="pf-btn pf-btn-primary" href="{% url 'portfolio:contact' %}" up-follow>Start a conversation →</a>
+        </div>
+    </div>
+</section>
+{% endblock %}

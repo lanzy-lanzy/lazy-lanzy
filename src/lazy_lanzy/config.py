@@ -15,13 +15,16 @@ GENERATOR_VERSION = __version__
 # CLI-only releases that share identical template structure with current templates
 # do not invalidate existing projects or force unnecessary application upgrades.
 COMPATIBLE_TEMPLATE_VERSIONS: frozenset[str] = frozenset(
-    {"0.6.1", "0.6.2", "0.6.2.post1", GENERATOR_VERSION}
+    {"0.6.1", "0.6.2", "0.6.2.post1", "0.6.3", GENERATOR_VERSION}
 )
 
 MANIFEST_FILENAME = ".lazy-lanzy.json"
 MANIFEST_SCHEMA_VERSION = 1
 
-DEFAULT_TEMPLATE = "django-labb"
+TEMPLATE_DJANGO_LABB = "django-labb"
+TEMPLATE_DJANGO_PORTFOLIO = "django-portfolio"
+TEMPLATE_DJANGO_REST_API = "django-rest-api"
+DEFAULT_TEMPLATE = TEMPLATE_DJANGO_LABB
 DEFAULT_PYTHON_VERSION = "3.12"
 SUPPORTED_PYTHON_VERSIONS: tuple[str, ...] = ("3.11", "3.12", "3.13", "3.14")
 DEFAULT_DATABASE = "sqlite"
@@ -116,6 +119,11 @@ LABBUI_VERSION_SPEC = ">=0.5.0,<0.6.0"
 DJANGO_COTTON_VERSION_SPEC = ">=2.10.0,<3.0.0"
 DJANGO_SHORTCUTS_VERSION_SPEC = ">=1.6"
 DJANGO_BROWSER_RELOAD_VERSION_SPEC = ">=1.18"
+DRF_VERSION_SPEC = ">=3.15,<4.0"
+DRF_SPECTACULAR_VERSION_SPEC = ">=0.28,<1.0"
+DRF_SIMPLEJWT_VERSION_SPEC = ">=5.4,<6.0"
+DJANGO_FILTER_VERSION_SPEC = ">=25.1,<26.0"
+DJANGO_CORS_HEADERS_VERSION_SPEC = ">=4.6,<5.0"
 PYTEST_VERSION_SPEC = ">=8.3"
 PYTEST_DJANGO_VERSION_SPEC = ">=4.9"
 RUFF_VERSION_SPEC = ">=0.11"
