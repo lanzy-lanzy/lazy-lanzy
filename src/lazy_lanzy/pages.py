@@ -26,7 +26,10 @@ def locations(root):
 
 def inspect_pages(root):
     modules = read_registry(root)
-    for rel in sorted(config.WIDGET_FILES):
+    required = config.WIDGET_FILES
+    if load_manifest(root).template_version == config.TEMPLATE_VERSIONS[config.DEFAULT_TEMPLATE]:
+        required |= config.EDITOR_FILES
+    for rel in sorted(required):
         if read(root, rel) is None:
             raise ValueError(f"Missing {rel}")
     for name in locations(root):
@@ -61,7 +64,15 @@ def change(root, page, widget=None, dry_run=False):
     plan.originals[rel] = before
     plan.updates[rel] = (json.dumps(data, indent=2, ensure_ascii=False) + "\n").encode()
     if not dry_run:
-        plan.apply()
+        lock = (root / rel).with_suffix(".lock")
+        try:
+            lock.mkdir()
+        except FileExistsError as exc:
+            raise UsageError("Another save is in progress. Try again.") from exc
+        try:
+            plan.apply()
+        finally:
+            lock.rmdir()
     return rel
 
 

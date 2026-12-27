@@ -37,6 +37,7 @@ def legacy(tmp_path, docs=True, version="0.5.0"):
         "0.6.1": "reference_061.json",
         "0.6.3": "reference_064.json",
         "0.6.4": "reference_064.json",
+        "0.6.5": "reference_065.json",
     }
     reference = json.loads(
         files("lazy_lanzy").joinpath(baselines[version]).read_text(encoding="utf8")
@@ -49,21 +50,25 @@ def legacy(tmp_path, docs=True, version="0.5.0"):
     context.update(template_version=version, generator_version=version)
     data = load_manifest(root).raw
     paths = data["files"]["scaffold"]
-    for rel in config.WIDGET_FILES:
+    for rel in config.EDITOR_FILES:
         (root / rel).unlink()
         paths.remove(rel)
-    for folder in ("apps/widgets", "config/pages"):
-        (root / folder).rmdir()
-    for key in ("preset", "page_version"):
-        data["options"].pop(key, None)
-    if docs:
-        guide = "docs/WIDGET_GUIDE.md"
-        (root / guide).unlink()
-        data["files"]["documentation"].remove(guide)
-        # The earlier releases predate the widget guide and its AGENTS link.
-        agents = root / "AGENTS.md"
-        lines = agents.read_text(encoding="utf8").splitlines(keepends=True)
-        agents.write_text("".join(line for line in lines if guide not in line), encoding="utf8")
+    if version != "0.6.5":
+        for rel in config.WIDGET_FILES:
+            (root / rel).unlink()
+            paths.remove(rel)
+        for folder in ("apps/widgets", "config/pages"):
+            (root / folder).rmdir()
+        for key in ("preset", "page_version"):
+            data["options"].pop(key, None)
+        if docs:
+            guide = "docs/WIDGET_GUIDE.md"
+            (root / guide).unlink()
+            data["files"]["documentation"].remove(guide)
+            # The earlier releases predate the widget guide and its AGENTS link.
+            agents = root / "AGENTS.md"
+            lines = agents.read_text(encoding="utf8").splitlines(keepends=True)
+            agents.write_text("".join(line for line in lines if guide not in line), encoding="utf8")
     if old:
         for rel in (*NEW, "apps/projects/migrations/0002_export.py"):
             (root / rel).unlink()
@@ -215,3 +220,30 @@ def test_widget_upgrade(tmp_path, version):
     assert not plan_upgrade(root).updates
     check = runner.invoke(cli.app, ["check", str(root), "--strict"])
     assert not check.exit_code, check.output
+
+
+def test_editor_upgrade_preserves_custom_pages(tmp_path):
+    root = legacy(tmp_path, version="0.6.5")
+    manifest = load_manifest(root).raw
+    manifest["options"]["preset"] = "blank"
+    (root / MANIFEST).write_text(json.dumps(manifest), encoding="utf8")
+    folder = root / "config/pages"
+    custom = json.loads((folder / "overview.json").read_text())
+    custom.update(title="Department", widgets=[])
+    for name in ("overview", "department"):
+        (folder / f"{name}.json").write_text(json.dumps(custom), encoding="utf8")
+    pages = snapshot(folder)
+    collision = root / "apps/widgets/editor.py"
+    collision.write_text("# local", encoding="utf8")
+    before = snapshot(root)
+    with pytest.raises(GenerationError):
+        plan_upgrade(root).apply()
+    assert snapshot(root) == before
+    collision.unlink()
+    plan_upgrade(root).apply()
+    assert pages == snapshot(folder)
+    assert load_manifest(root).raw["options"]["preset"] == "blank"
+    assert not plan_upgrade(root).updates
+    assert all((root / rel).is_file() for rel in config.EDITOR_FILES)
+    result = runner.invoke(cli.app, ["check", "--strict", str(root)])
+    assert not result.exit_code, result.output

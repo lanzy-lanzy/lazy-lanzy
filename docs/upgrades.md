@@ -1,8 +1,10 @@
 # Upgrading generated applications
 
-## Upgrade from 0.5.0, 0.6.0 through 0.6.4, or 0.6.2.post1
+## Upgrade from 0.5.0, 0.6.0 through 0.6.5, or 0.6.2.post1
 
-Commit local changes and back up the database. Run these commands from the application root with Lazy-Lanzy 0.6.5 installed.
+Commit local changes and back up the database. Run these commands from the application root with Lazy-Lanzy 0.6.6 installed.
+
+The v0.6.5 upgrade preserves page JSON, including custom pages and blank presets. Review any local renderer or URL changes in the diff. The editor adds no database migration. Back up shared page storage and use `DJANGO_WIDGET_READ_ONLY=1` if layouts are deployed through source control.
 
 ```bash
 lazy-lanzy upgrade --check

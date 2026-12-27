@@ -1,6 +1,6 @@
 # Lazy-Lanzy implementation plan and release roadmap
 
-**Current release** — [v0.6.5](CHANGELOG.md), blank dashboards and reusable widgets. **Next proposal** — v0.6.6, an authorized widget editor. Configurable CRUD fields remain planned for v0.7.0.
+**Current release** — [v0.6.6](CHANGELOG.md), visual widget editor. **Next proposal** — v0.6.7, accessible drag-and-drop ordering and resizing. Configurable CRUD fields remain planned for v0.7.0.
 
 ## Revised release roadmap
 
@@ -16,6 +16,10 @@
 | **v0.8.0** | Add relationships and record-level access. | Test visibility across related choices, widgets, counts, links, bulk actions and exports. |
 | **v0.9.0** | Add optional activity history for records, roles and exports. | Define redaction, retention and visibility. Record successful operations only, starting when tracking is enabled. |
 | **v1.0.0 candidate** | Stabilize the CLI, extension points and file formats. | Require a compatibility policy, tested upgrade paths, installed-package examples and a supported-version matrix. |
+
+## v0.6.6 visual widget editor
+
+Superusers can change shared layouts on Overview, Analytics and custom pages. Live preview renders a draft with the same providers and validation used on saved pages. Cancel leaves storage untouched. Saving detects stale drafts and uses atomic replacement in `config/pages/`. Use a shared writable volume or enable preview only with `DJANGO_WIDGET_READ_ONLY=1`. The editor supports keyboard-accessible reorder buttons and numeric widths. Pointer dragging remains scheduled for v0.6.7.
 
 ## v0.6.5 release goal
 

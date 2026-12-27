@@ -39,6 +39,11 @@ def test_widget_commands(tmp_path):
         "4",
         *paths,
     ]
+    lock = page.with_suffix(".lock")
+    lock.mkdir()
+    run(*args, ok=False)
+    assert page.read_bytes() == before
+    lock.rmdir()
     run(*args, "--dry-run")
     assert page.read_bytes() == before
     run(*args)

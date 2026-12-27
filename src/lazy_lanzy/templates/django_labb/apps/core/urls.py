@@ -5,6 +5,7 @@
 [% if dashboard %]from django.views.generic import RedirectView, TemplateView
 
 from apps.accounts import members
+from apps.widgets.editor import edit_page
 [% endif %]
 from . import views
 
@@ -12,6 +13,7 @@ app_name = "core"
 
 [% if dashboard %]prefix = "dashboard/" if settings.PUBLIC_LANDING else ""
 urlpatterns = [
+    path(prefix + "pages/<slug:name>/edit/", edit_page, name="edit_page"),
     path(prefix + "pages/<slug:name>/", views.widget_page, name="widget_page"),
     path(prefix, views.home, name="home"),
     path(prefix + "analytics/", views.analytics, name="analytics"),

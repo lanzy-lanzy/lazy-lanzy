@@ -22,12 +22,17 @@ from .contract import SLUG, loads, spans, validate
 logger = logging.getLogger(__name__)
 
 
-def definition(name):
+def page_path(name):
     if not re.fullmatch(SLUG, name):
         raise Http404
     path = settings.BASE_DIR / "config" / "pages" / f"{name}.json"
-    if not path.is_file() or path.is_symlink():
+    if not path.is_file() or path.resolve() != path:
         raise Http404
+    return path
+
+
+def definition(name):
+    path = page_path(name)
     return validate(loads(path.read_text(encoding="utf8")), settings.CRUD_MODULES)
 
 
@@ -68,8 +73,9 @@ def records(request, key, model, prefix, limit):
     return context
 
 
-def compose(request, name):
-    page = definition(name)
+def compose(request, name, page=None):
+    if page is None:
+        page = definition(name)
     analytics = name == "analytics"
     modules = settings.CRUD_MODULES
     allowed = {k: v for k, v in modules.items() if request.user.has_perm(f"{k}.view_{v.lower()}")}

@@ -205,7 +205,7 @@ def plan_upgrade(root, keep=()):
         return result
     if m.template_version not in config.BASELINES or not target:
         raise GenerationError("No verified baseline for this template version. Review manually.")
-    if m.template_id != config.DEFAULT_TEMPLATE and m.template_version != "0.6.4":
+    if m.template_id != config.DEFAULT_TEMPLATE and m.template_version not in {"0.6.4", "0.6.5"}:
         raise GenerationError("No verified baseline for this template version.")
     options = config.InitOptions(
         project=config.validate_project_name(m.project_name),
@@ -272,9 +272,19 @@ def plan_upgrade(root, keep=()):
                 result.conflicts.append(directory)
                 result.reasons[directory] = "existing directory, review before installing widgets"
                 result.originals[directory] = result.candidates[directory] = b""
-        for rel in sorted(config.WIDGET_FILES | (set(NEW) if legacy else set())):
+        additions = set(config.EDITOR_FILES)
+        if m.template_version != "0.6.5":
+            additions.update(config.WIDGET_FILES)
+        if legacy:
+            additions.update(NEW)
+        for rel in sorted(additions):
             key = "django_labb/" + rel
-            result.compare(rel, None, env.get_template(key).render(context), keep)
+            body = (
+                env.loader.get_source(env, key)[0]
+                if rel.startswith("static/")
+                else env.get_template(key).render(context)
+            )
+            result.compare(rel, None, body, keep)
             paths.add(rel)
         for key, model in modules.items():
             old = render_module(key, model, m.tests_enabled, oldenv, legacy=legacy)
@@ -304,7 +314,8 @@ def plan_upgrade(root, keep=()):
     data["generator"]["version"] = __version__
     data["template"]["version"] = target
     if m.dashboard:
-        data["options"].update(preset="standard", page_version=1)
+        data["options"].setdefault("preset", "standard")
+        data["options"].setdefault("page_version", 1)
         if m.ai_docs:
             data["files"]["documentation"] = sorted(set(m.documentation_files) | {WIDGET_GUIDE})
     updated = replace(

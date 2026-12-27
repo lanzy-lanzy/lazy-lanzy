@@ -1,3 +1,8 @@
+{% if user.is_superuser and not preview %}
+<div style="display:flex;justify-content:flex-end;margin-bottom:12px">
+<a class="dash-action" href="{% url 'core:edit_page' page_name %}"><c-components.icon name="sliders" />{% if blank %}Add widget{% else %}Edit dashboard{% endif %}</a>
+</div>
+{% endif %}
 <div class="widget-grid" style="--widget-gap:{{ gap }}px">
 {% for id,mobile,tablet,desktop,html in widgets %}
 <div class="widget-slot" data-widget="{{ id }}" style="--mobile:{{ mobile }};--tablet:{{ tablet }};--desktop:{{ desktop }}">{{ html }}</div>
@@ -5,7 +10,7 @@
 <section class="dash-card dash-panel widget-empty">
 <c-components.icon name="grid" />
 <h2>Welcome to your workspace</h2>
-{% if blank and user.is_superuser %}<p>Add your first widget from the project directory.</p>
+{% if blank and user.is_superuser and not preview %}<p>Choose Add widget or run this command in the project directory.</p>
 <code>lazy-lanzy add widget --page {{ page_name }}</code>
 {% else %}<p>Your workspace is ready.</p>{% endif %}
 </section>

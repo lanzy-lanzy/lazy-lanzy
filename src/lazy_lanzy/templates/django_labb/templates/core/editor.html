@@ -1,0 +1,37 @@
+{% extends "layouts/dashboard.html" %}
+{% load static %}
+{% block title %}Edit dashboard{% endblock %}
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'css/editor.css' %}">
+<script defer src="{% static 'js/editor.js' %}"></script>
+{% endblock %}
+{% block content %}
+<div id="widget-editor" data-revision="{{ revision }}">
+{% csrf_token %}
+{{ initial|json_script:"editor-page" }}
+{{ catalog|json_script:"editor-types" }}
+{{ modules|json_script:"editor-modules" }}
+<header class="dash-heading edit-header">
+<div><h1>Edit dashboard</h1><p>Changes apply to everyone with access to this page.</p></div>
+<div class="edit-buttons"><a class="dash-action" id="edit-cancel" href="{{ back }}">Cancel</a>
+<button class="dash-action primary" id="edit-save" disabled>Save changes</button></div>
+</header>
+<noscript>Enable JavaScript for live editing or use the Lazy-Lanzy CLI.</noscript>
+{% if not writable %}<p class="edit-warning" id="read-only">Read-only storage. You can preview changes here.</p>{% endif %}
+<div class="edit-layout">
+<section class="dash-card edit-controls" aria-label="Page settings">
+<label>Page title<input id="edit-title" maxlength="120" required></label>
+<label>Grid gap (px)<input type="number" id="edit-gap" min="0" max="48" required></label>
+<div class="edit-divider"><h2>Widgets</h2><span id="edit-count"></span></div>
+<div id="edit-list"></div>
+<div class="edit-add"><label>Widget type<select id="edit-type"></select></label>
+<button id="edit-add" class="dash-action"><c-components.icon name="plus" />Add widget</button></div>
+</section>
+<section class="edit-preview" aria-label="Live preview">
+<div class="edit-divider"><h2>Live preview</h2><span role="status" id="edit-status"></span></div>
+<h2 id="preview-title"></h2>
+<div id="preview-content" inert></div>
+</section>
+</div>
+</div>
+{% endblock %}

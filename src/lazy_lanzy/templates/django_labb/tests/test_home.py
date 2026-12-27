@@ -80,6 +80,71 @@ def test_protected_widget_page(client, tmp_path, settings):
     assert client.post(path).status_code == 405
 
 
+def test_editor_access(client, django_user_model):
+    from django.test import Client
+
+    url = reverse("core:edit_page", args=["overview"])
+    assert Client().get(url).status_code == 302
+    assert client.get(url).status_code == 403
+    assert client.post(url).status_code == 403
+    owner = django_user_model.objects.create_superuser("owner")
+    secure = Client(enforce_csrf_checks=True)
+    secure.force_login(owner)
+    assert secure.post(url).status_code == 403
+    assert secure.get(url).status_code == 200
+    assert secure.get(reverse("core:edit_page", args=["missing"])).status_code == 404
+
+
+@pytest.mark.parametrize("name", ["overview", "analytics", "reports"])
+def test_edit_page(client, django_user_model, tmp_path, settings, monkeypatch, name):
+    import json
+    from unittest.mock import patch
+
+    from apps.widgets.contract import preset
+
+    settings.BASE_DIR = tmp_path
+    monkeypatch.delenv("DJANGO_WIDGET_READ_ONLY", raising=False)
+    folder = tmp_path / "config/pages"
+    folder.mkdir(parents=True)
+    path = folder / f"{name}.json"
+    original = json.dumps(preset(name, True)).encode()
+    path.write_bytes(original)
+    url = reverse("core:edit_page", args=[name])
+    owner = django_user_model.objects.create_superuser("owner")
+    client.force_login(owner)
+    response = client.get(url)
+    draft = response.context["initial"]
+    draft["widgets"].append(dict(id="note", type="text", title="Hello", span=6, text="<b>Hi</b>"))
+    payload = dict(page=draft, revision=response.context["revision"])
+
+    def post(action):
+        return client.post(url, dict(payload, action=action), content_type="application/json")
+
+    html = post("preview").json()["html"]
+    assert "Hello" in html and "&lt;b&gt;Hi&lt;/b&gt;" in html
+    assert path.read_bytes() == original
+    draft["widgets"][0]["span"] = 20
+    assert post("save").status_code == 400
+    draft["widgets"][0]["span"] = 6
+    monkeypatch.setenv("DJANGO_WIDGET_READ_ONLY", "1")
+    assert post("save").status_code == 403
+    assert post("preview").status_code == 200
+    monkeypatch.delenv("DJANGO_WIDGET_READ_ONLY")
+    with patch("apps.widgets.editor.os.replace", side_effect=OSError):
+        assert post("save").status_code == 503
+    assert path.read_bytes() == original and list(folder.iterdir()) == [path]
+    result = post("save")
+    assert result.status_code == 200
+    assert json.loads(path.read_bytes()) == draft
+    assert b"Hello" in client.get(result.json()["url"]).content
+    draft["title"] = "Stale"
+    assert post("save").status_code == 409
+    assert json.loads(path.read_bytes())["title"] != "Stale"
+    owner.is_superuser = False
+    owner.save()
+    assert post("save").status_code == 403
+
+
 def test_component_gallery(client):
     assert reverse("core:components") == "/components/"
     html = client.get("/components/").content.decode()

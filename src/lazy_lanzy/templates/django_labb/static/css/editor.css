@@ -1,0 +1,41 @@
+.edit-header,.edit-divider,.edit-buttons,.edit-row,.edit-add {display:flex;align-items:center;gap:10px}
+.edit-header,.edit-divider {justify-content:space-between;flex-wrap:wrap}
+.edit-header {margin-bottom:24px;padding-right:175px}
+#edit-save {background:var(--ink);color:var(--panel)}
+.edit-controls :invalid {border-color:var(--bad)}
+@container (max-width:900px) {
+    .edit-header {display:grid;padding:52px 0 0;gap:14px}
+    .edit-header h1 {padding-right:0}
+}
+.edit-header h1,#preview-title {font-size:22px;font-weight:600;letter-spacing:-.035em}
+.edit-header p,.edit-divider span,.edit-controls label {font-size:13px;color:var(--muted)}
+.edit-layout {display:grid;grid-template-columns:minmax(290px,330px) minmax(0,1fr);gap:24px;align-items:start}
+.edit-controls {padding:16px;display:grid;gap:14px;min-width:0}
+.edit-controls label {display:grid;gap:5px;min-width:0;flex:1}
+.edit-controls :is(input,select,textarea) {border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:6px;padding:8px;width:100%;min-width:0;font:inherit}
+.edit-controls textarea {min-height:90px;resize:vertical}
+.edit-controls button:disabled,#edit-save:disabled {opacity:.5;cursor:default}
+.edit-divider h2 {font-size:15px;font-weight:600}
+.edit-controls details {border-top:1px solid var(--line);padding:10px 0}
+.edit-controls summary {cursor:pointer;font-weight:550;font-size:14px;overflow-wrap:anywhere}
+.edit-controls details[open] summary {margin-bottom:12px}
+.edit-fields {display:grid;gap:10px}
+.edit-add {align-items:end;border-top:1px solid var(--line);padding-top:12px}
+.edit-row button {font-size:12px;padding:6px 10px}
+.edit-row button:last-child {margin-left:auto;color:var(--bad)}
+.edit-preview {min-width:0;container-type:inline-size;position:sticky;top:12px;max-height:calc(100vh - 36px);overflow:auto;padding:2px 5px 16px}
+.edit-preview .edit-divider {padding-bottom:14px;border-bottom:1px solid var(--line)}
+#preview-title {margin:18px 0;overflow-wrap:anywhere}
+.edit-warning,#edit-status[data-error] {color:var(--bad);font-size:14px}
+.edit-warning {margin-bottom:15px}
+#preview-content .widget-empty {min-height:230px}
+@container (max-width:900px) {
+    .edit-layout {grid-template-columns:minmax(0,1fr);gap:18px}
+    .edit-preview {position:static;max-height:none}
+    .edit-controls {padding:12px}
+}
+@media(max-width:420px) {
+    .edit-add {display:grid}
+    .edit-row {gap:4px;flex-wrap:wrap}
+    .edit-row button {padding:6px}
+}

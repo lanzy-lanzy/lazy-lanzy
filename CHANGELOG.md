@@ -2,6 +2,13 @@
 
 All notable changes to Lazy-Lanzy are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses semantic versioning within the `0.x` line.
 
+## [0.6.6] - 2026-12-28
+
+- Edit Overview, Analytics and custom dashboards as a superuser. Add, configure, reorder and remove widgets with a live, noninteractive preview.
+- Save shared layouts atomically or cancel without writing. Detect stale drafts and coordinate saves with the CLI.
+- Keep page format 1 and existing JSON files. Support preview-only deployments with `DJANGO_WIDGET_READ_ONLY=1`.
+- Upgrade v0.6.5 projects without resetting presets or customized pages. See the generated widget guide for storage and permissions.
+
 ## [0.6.5] - 2026-12-28
 
 - Start with a blank or standard labb dashboard. Compose eight permission-aware widget types in ordered, responsive JSON pages.

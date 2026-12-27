@@ -2,6 +2,19 @@
 
 The standard and blank presets use the same renderer. The preset seeds files at creation. Edit `config/pages/overview.json` and `config/pages/analytics.json` without regenerating the project. The shared shell owns the page heading, navigation and themes.
 
+[% if files_present.get("apps/widgets/editor.py") %]
+## Visual editor
+
+Sign in as a superuser and choose **Add widget** on an empty page or **Edit dashboard** on a configured page. The editor is available on Overview, Analytics and custom pages. Choose a type, add it, then expand its row to edit the title, module, limits, text or chart operation. Widths use 1–12 columns per breakpoint. Use Move up, Move down and Remove to adjust the draft. Save changes publishes the layout to all users who can access the page. Cancel discards your draft.
+
+The inert preview uses the signed-in administrator’s permissions. Check the saved result with a restricted account. Never put confidential content in titles or text. Data widgets apply each reader’s module access. Editing requires JavaScript. The CLI remains available independently.
+
+### Deployment
+
+The CLI and browser use the same JSON files in `config/pages/`. Mount a persistent, writable directory there for live saves on read-only hosts. Seed the volume with the generated pages before first use. Share the same volume across workers and back it up before deployments. Grant write access only to this directory. Use a filesystem supporting atomic directory creation and file replacement. Set `DJANGO_WIDGET_READ_ONLY=1` for preview without browser writes, including Git-managed deployments.
+
+Concurrent saves are rejected. Reload a stale page and reapply the changes. If a process stops during a save, verify that no writer is active before clearing a leftover `<page>.lock` directory. Check the resulting layout with `lazy-lanzy check --strict` and keep reviewed page files under version control.
+[% endif %]
 ## Add content
 
 Run from the project root with Lazy-Lanzy installed. Substitute an existing module for projects or first run `lazy-lanzy add crud projects` and `uv run python manage.py migrate`.
