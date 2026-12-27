@@ -2,6 +2,10 @@
 
 All notable changes to Lazy-Lanzy are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses semantic versioning within the `0.x` line.
 
+## [0.6.2.post1] - 2026-12-27
+
+- Updated `README.md` (PyPI project description) to reflect `v0.6.2`.
+
 ## [0.6.2] - 2026-12-27
 
 - Bundled 9 standard local CRUD action SVG icons (`eye`, `edit`, `trash`, `plus`, `plus-circle`, `minus-circle`, `download`, `filter`, `sliders`) in `templates/cotton/components/icon.html`.

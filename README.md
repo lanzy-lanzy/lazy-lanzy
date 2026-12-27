@@ -4,22 +4,22 @@
 
 > **PyPI:** `lazy-lanzy` is published at <https://pypi.org/project/lazy-lanzy/>. Run it directly with `uvx lazy-lanzy@latest --help` or install it with `uv tool install lazy-lanzy` / `pip install lazy-lanzy`. See [PUBLISHING.md](PUBLISHING.md) for the release and Trusted Publishing process.
 
-## What is in 0.6.1
+## What is in 0.6.2
 
-Version 0.6.1 simplifies sidebar navigation and adds themed dialogs for CRUD, user roles and bulk confirmations.
+Version 0.6.2 bundles standard local CRUD action SVG icons, adds horizontal `.table-actions` row buttons so action controls never stack vertically, pairs icons with visible labels across core and generated CRUD templates, and adds guided offline upgrades from `0.6.1` (building on the streamlined sidebar and themed Unpoly dialogs from `0.6.1`).
 
 | Command | Purpose |
 | --- | --- |
 | `lazy-lanzy init` | Interactive or noninteractive project creation in a staging directory with safe collision handling. |
 | `lazy-lanzy check` | Read-only validation of the manifest, files, Django settings, labb/CSS artifacts, apps, and Markdown links with actionable diagnostics. |
 | `lazy-lanzy docs` | Idempotent refresh of generated documentation blocks while preserving user-maintained blocks; supports `--dry-run` and `--diff`. |
-| `lazy-lanzy upgrade` | Previews and applies verified 0.5.0 and 0.6.0 updates offline. |
+| `lazy-lanzy upgrade` | Previews and applies verified 0.5.0, 0.6.0, and 0.6.1 updates offline. |
 | `lazy-lanzy add crud` | Adds an editable Django app, permission checks, dashboard views and navigation. |
 | `lazy-lanzy templates` | Lists genuinely available templates separately from clearly marked roadmap presets. |
 
 ### The `django-labb` template
 
-The only implemented template is `django-labb` (v0.6.1):
+The only implemented template is `django-labb` (v0.6.2):
 
 - **Django 5.2 LTS** with Django Templates, split settings (`base`, `development`, `production`), SQLite, and `uv`.
 - **labb 0.5** (`labbui`) component library and **django-cotton 2.10** components: real `<c-lb.*>` components and project components under `templates/cotton/components/`.
@@ -29,7 +29,7 @@ The only implemented template is `django-labb` (v0.6.1):
 - **Tests and lint (optional, enabled by default):** pytest + pytest-django suite and Ruff configuration in the generated `pyproject.toml`.
 - **AI-facing documentation (optional, enabled by default):** `AGENTS.md` is the main cross-agent instruction file; `GEMINI.md` and `CLAUDE.md` point to it; `ARCHITECTURE.md`, `DEVELOPMENT.md`, `CONTRIBUTING.md`, and eight core references plus an optional dashboard guide under `docs/` are generated from the actual scaffold and available metadata, based only on facts the generator and inspection can verify. Every generated Markdown file separates a **managed block** (refreshed by `lazy-lanzy docs`) from a **user-maintained block** (never overwritten).
 
-Planned presets (`django-basic`, `django-enterprise`, `django-htmx`, `fastapi`, `python-cli`, `python-library`) are registered only as clearly marked **roadmap** entries. They are not advertised as working and cannot be selected in 0.6.1; `lazy-lanzy templates` shows the distinction. Future commands such as `add authentication`, `add audit-logs`, and `docs sync` are roadmap ideas only — they do not exist in this release.
+Planned presets (`django-basic`, `django-enterprise`, `django-htmx`, `fastapi`, `python-cli`, `python-library`) are registered only as clearly marked **roadmap** entries. They are not advertised as working and cannot be selected in 0.6.2; `lazy-lanzy templates` shows the distinction. Future commands such as `add authentication`, `add audit-logs`, and `docs sync` are roadmap ideas only — they do not exist in this release.
 
 ## Optional dashboard
 
@@ -96,6 +96,8 @@ Users and Settings sit at the bottom of the sidebar. Staff can open Django Admin
 
 Add, Edit, Delete and short record previews use Unpoly dialogs. Descriptions over 320 characters open on a full page. Keep regular links for complex details. For a custom form, follow the generated module's templates and views. Use `up-layer="new" up-mode="modal" up-target="#record-layer"`, preserve CSRF and permissions, render invalid forms in the same layer and call `modal_or_redirect` only after a successful write. Test Escape with unsaved edits, an invalid submission, a successful save and a direct visit with JavaScript disabled.
 
+Table toolbars, filter/batch controls, and CRUD row actions (`View`, `Edit`, `Delete`) pair visible text labels with local SVG icons from `templates/cotton/components/icon.html` (`eye`, `edit`, `trash`, `plus`, `plus-circle`, `minus-circle`, `download`, `filter`, `sliders`), wrapped in `.table-actions` so row buttons stay aligned horizontally right-aligned.
+
 ## Work with application records
 
 The dashboard counts records in registered modules the signed-in user can view. Analytics also requires `auth.view_dashboard_analytics`. The period filters creation counts for surviving records over at most 366 days. Totals and status counts describe current rows. Deleted records and earlier edits have no history here. Check `apps/core/reports.py` when changing model fields. Put shared row restrictions in `visible()` in `apps/core/tables.py` and test the list, detail, writes, reports and downloads with two users.
@@ -106,9 +108,9 @@ For example, grant `products.view_product` and `products.export_product` in Djan
 
 After adding modules run `lazy-lanzy docs`, `lazy-lanzy check --strict` and `uv run pytest`. Give an AI assistant the generated AGENTS.md when enabled, the relevant module and a specific task such as "Add a due date to Projects, create a migration and test filtering. Keep it out of CSV." Review the diff and test permission denials before deploying.
 
-### Upgrade a 0.5.0 or 0.6.0 application
+### Upgrade a 0.5.0, 0.6.0, or 0.6.1 application
 
-Commit local changes and back up the database. Run these commands from the application root with Lazy-Lanzy 0.6.1 installed.
+Commit local changes and back up the database. Run these commands from the application root with Lazy-Lanzy 0.6.2 installed.
 
 ```bash
 lazy-lanzy upgrade --check
@@ -212,7 +214,7 @@ lazy-lanzy init [PROJECT_NAME] [OPTIONS]
 | `--template`, `-t` | Template preset ID | `django-labb` |
 | `--output-dir`, `-o` | Directory that will contain the new project folder | Current directory |
 | `--python-version` | Generated project's Python version: `3.11`, `3.12`, `3.13`, or `3.14` | `3.12` |
-| `--database` | Database backend; v0.6.1 supports only `sqlite` | `sqlite` |
+| `--database` | Database backend; v0.6.2 supports only `sqlite` | `sqlite` |
 | `--dashboard` / `--no-dashboard` | Add a protected dashboard, account flows and appearance controls | Disabled |
 | `--dashboard-theme` | Enable the dashboard with `minimalist`, `glass` or experimental `neumorphic` | `minimalist` |
 | `--docs` / `--no-docs` | Generate AI-facing documentation (`AGENTS.md`, pointers, guides, `docs/`) | Enabled |
@@ -290,7 +292,7 @@ Shows available templates with version, supported Python versions/database, desc
 
 ### Global options
 
-`--help` shows command help for the root command and every subcommand. `--version` prints the installed version (for example `lazy-lanzy 0.6.1`). Shell completion is available via `--install-completion` and `--show-completion`.
+`--help` shows command help for the root command and every subcommand. `--version` prints the installed version (for example `lazy-lanzy 0.6.2`). Shell completion is available via `--install-completion` and `--show-completion`.
 
 ### Exit codes
 
@@ -348,7 +350,7 @@ See [PUBLISHING.md](PUBLISHING.md) for the build, wheel/sdist smoke test, and Py
 ## Known limitations and roadmap
 
 - Only `django-labb` is implemented. The six other registered presets are roadmap entries only.
-- SQLite is the only database option in 0.2.x.
+- SQLite is the only database option in 0.6.x.
 - `docs`/`check` inspection is intentionally static and conservative: it parses `apps/*/apps.py`, `apps/*/models.py` via `ast`, reads `labb.yaml`, and checks file presence; it does not import project code or infer routes, field types, relationships, or business rules. Document those in user-maintained blocks.
 - `uv.lock` generation requires `uv` and network access; without `--lock`, no lockfile is created.
 - Authentication feature commands, audit-log commands, and `docs sync` do not exist yet; they are documented only as future ideas.
