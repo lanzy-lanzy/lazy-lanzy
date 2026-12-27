@@ -58,6 +58,7 @@ def verify(browser, url, initial):
     owner.get_by_label("Text", exact=True).fill("Preview only")
     expect(owner.locator("#preview-content")).to_contain_text("Preview only")
     owner.locator("#edit-cancel").click()
+    owner.wait_for_url(url + "/")
     expect(owner.locator(".widget-grid")).not_to_contain_text("Status note")
     owner.get_by_role("link", name="Edit dashboard").click()
     owner.locator("#edit-type").select_option("heading")
@@ -69,6 +70,7 @@ def verify(browser, url, initial):
     owner.wait_for_function("document.documentElement.scrollWidth <= innerWidth")
     owner.set_viewport_size({"width": 1240, "height": 800})
     owner.locator("#edit-save").click()
+    owner.wait_for_url(url + "/")
     expect(owner.locator(".widget-heading")).to_have_text("Latest updates")
     owner.reload()
     expect(owner.locator(".widget-heading")).to_have_text("Latest updates")
@@ -76,6 +78,7 @@ def verify(browser, url, initial):
     owner.get_by_text("Latest updates", exact=True).first.click()
     owner.locator("details[open]").get_by_text("Remove", exact=True).click()
     owner.locator("#edit-save").click()
+    owner.wait_for_url(url + "/")
     expect(owner.locator(".dash-stat strong").first).to_have_text("2")
     nav = owner.locator("#sidebar")
     for label in ("Components", "Health", "Django Admin"):
