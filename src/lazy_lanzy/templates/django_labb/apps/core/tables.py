@@ -20,7 +20,7 @@ from django.utils import timezone
 
 from apps.accounts.roles import MANAGE, member_access
 
-from .navigation import dashboard_page
+from .navigation import dashboard_page, modal_or_redirect
 
 FILTERS = ("q", "status", "start", "end")
 PARAMS = (*FILTERS, "sort", "size", "page")
@@ -251,7 +251,7 @@ class Table:
                     changes["updated_at"] = timezone.now()
                 self.model.objects.filter(pk__in=versions).update(**changes)
         messages.success(self.request, f"{action.title()} completed for {len(rows)} records.")
-        return redirect(self.back)
+        return modal_or_redirect(self.request, self.back)
 
     def export(self, rows):
         columns = self.request.POST.getlist("fields")

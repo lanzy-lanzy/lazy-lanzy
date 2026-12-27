@@ -3,14 +3,14 @@
 <c-dashboard.page_header title="Review selection" description="Confirm this action before continuing" />
 {% if stale %}
 <p role="alert">Selection changed. Nothing applied. Review the original records still eligible under these filters, then select again.</p>
-<a class="dash-action" href="{{ table.back }}" data-reset="{{ table.key }}">Return to list</a>
+<a {% if in_modal %}up-dismiss{% endif %} class="dash-action" href="{{ table.back }}" data-reset="{{ table.key }}">Return to list</a>
 {% else %}
-<form class="dash-card dash-panel crud" method="post">
+<form class="dash-card dash-panel crud" method="post" {% if in_modal %}up-submit up-target="#record-layer" up-fail-target="#record-layer" up-history="false" up-disable action="{{ request.get_full_path }}"{% endif %}>
 {% csrf_token %}
 <h2>{{ action|title }} {{ count }} selected record{{ count|pluralize }}?</h2>
 {% if action == 'delete' %}<p>This permanently deletes the selected records.</p>{% endif %}
 <input type="hidden" name="confirm" value="{{ token }}">
-<div class="record-actions"><a href="{{ table.back }}">Cancel</a>
+<div class="record-actions"><a {% if in_modal %}up-dismiss{% endif %} href="{{ table.back }}">Cancel</a>
 <button class="dash-action" name="action" value="{{ action }}">Confirm {{ action }}</button></div>
 </form>
 {% endif %}

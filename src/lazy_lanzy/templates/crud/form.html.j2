@@ -2,11 +2,11 @@
 {% block content %}
 {% if record %}<c-dashboard.page_header title="Edit [[ label ]]" description="[[ title ]]" />
 {% else %}<c-dashboard.page_header title="Add [[ label ]]" description="[[ title ]]" />{% endif %}
-<form method="post" class="dash-card dash-panel crud record-editor">
+<form method="post" {% if in_modal %}up-submit up-target="#record-layer" up-fail-target="#record-layer" up-history="false" up-disable action="{{ request.get_full_path }}"{% endif %} class="dash-card dash-panel crud record-editor">
     {% csrf_token %}
     {{ form.as_div }}
     <div class="record-actions">
-        <a href="{% if record and not request.GET.from_list %}{% url '[[ key ]]:detail' record.pk %}{% else %}{{ table.back }}{% endif %}">Cancel</a>
+        <a {% if in_modal %}up-dismiss{% endif %} href="{% if record and not request.GET.from_list %}{% url '[[ key ]]:detail' record.pk %}{% else %}{{ table.back }}{% endif %}">Cancel</a>
         <button class="dash-action primary" type="submit">Save [[ label ]]</button>
     </div>
 </form>

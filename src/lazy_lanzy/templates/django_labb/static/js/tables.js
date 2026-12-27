@@ -97,50 +97,49 @@
     function init() { document.querySelectorAll(".workspace-table").forEach(setup); }
     init();
     document.addEventListener("up:fragment:inserted", init);
-    document.addEventListener("click", async event => {
+    if (!window.up) return;
+
+    // Update the accessible name when a preview switches to an editor.
+    up.on("up:layer:opened up:fragment:inserted", () => {
+        for (const box of document.querySelectorAll("up-modal-box")) {
+            const heading = box.querySelector("#record-layer h1, form[data-account] h2");
+            if (!heading) continue;
+            box.setAttribute("aria-label", heading.textContent.trim());
+            heading.closest("header")?.setAttribute("role", "presentation");
+        }
+    });
+
+    // Native links and POST forms remain usable without the enhancement.
+    const refresh = () => up.reload("#dashboard-main", {layer: "root", cache: false});
+    const modal = {
+        layer: "new", mode: "modal", target: "#record-layer", history: false,
+        cache: false, onAccepted: refresh
+    };
+    document.addEventListener("submit", event => {
+        const form = event.target;
+        if (form.id !== "batch" || !event.submitter || event.submitter.value === "export") return;
+        event.preventDefault();
+        up.submit(form, {...modal, submitButton: event.submitter});
+    });
+    document.addEventListener("click", event => {
         const reset = event.target.closest("[data-reset]");
         if (reset) storage("sessionStorage", "selection:" + reset.dataset.reset, {});
-        const link = event.target.closest("a[data-editor]");
         const menu = event.target.closest(".row-menu > summary");
         const account = menu?.parentElement.querySelector("[data-account]");
-        if ((!link && !account) || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        if (!account || event.ctrlKey || event.metaKey || event.shiftKey) return;
         event.preventDefault();
-        const dialog = document.createElement("dialog");
-        dialog.className = "record-drawer";
-        const close = document.createElement("button");
-        close.className = "dash-action";
-        close.textContent = "Close";
-        dialog.append(close);
-        let form;
-        if (account) {
-            form = account.cloneNode(true);
-            dialog.append(form);
-        } else {
-            try {
-                const response = await fetch(link.href);
-                if (!response.ok || response.redirected) throw new Error();
-                const doc = new DOMParser().parseFromString(await response.text(), "text/html");
-                form = doc.querySelector("main form.crud");
-                form.action = link.href;
-                dialog.append(doc.querySelector("main h1"), form);
-            } catch { location.assign(link.href); return; }
-        }
-        dialog.setAttribute("aria-label", dialog.querySelector("h1,h2").textContent);
-        document.querySelector(".dash-shell").append(dialog);
-        let dirty = false;
-        form.addEventListener("input", () => dirty = true);
-        dialog.oncancel = e => {
-            if (dirty && !confirm("Discard unsaved changes?")) e.preventDefault();
-        };
-        dialog.onclose = () => { dialog.remove(); (link || menu).focus(); };
-        close.onclick = () => {
-            if (!dirty || confirm("Discard unsaved changes?")) dialog.close();
-        };
-        form.querySelector("a")?.addEventListener("click", e => {
-            e.preventDefault();
-            close.click();
-        });
-        dialog.showModal();
-        form.querySelector("input:not([type=hidden]),select")?.focus();
+        const form = account.cloneNode(true);
+        form.className = "record-editor crud";
+        form.setAttribute("up-submit", "");
+        form.setAttribute("up-disable", "");
+        up.layer.open({mode: "modal", content: form, history: false, onAccepted: refresh});
+    });
+    document.addEventListener("input", event => {
+        const editor = event.target.closest("up-modal .record-editor");
+        if (editor) editor.dataset.dirty = "true";
+    });
+    up.on("up:layer:dismiss", event => {
+        if (event.layer.element.querySelector(".record-editor:is([data-dirty], :has(.errorlist))")
+            && !confirm("Discard unsaved changes?")) event.preventDefault();
     });
 })();

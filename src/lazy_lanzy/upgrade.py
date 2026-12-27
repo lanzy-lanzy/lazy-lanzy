@@ -116,7 +116,11 @@ Run `lazy-lanzy upgrade --diff` locally. Review means the file is missing,
 customized or could not be verified. Reconcile each change with the original project.
 Keep model fields, project access rules and user notes. Review shared table dependencies,
 the visibility rules in apps/core/tables.py, report queries and the CSV field list.
-For CRUD modules apply the new export permission through a new migration.
+From 0.5.0 apply the export permission migration. From 0.6.0 no new migration is needed.
+Keep local routes and permission checks when merging navigation. Users and Settings
+move to the footer. Admin moves to the staff account menu. Health and the development
+gallery stay available by URL. Replace data-editor links with Unpoly modal links
+and use modal_or_redirect after successful writes. Check the full-page fallback.
 Preserve previously applied migrations. Never grant exports automatically.
 
 For each manually merged source file still flagged, pass `--keep relative/path`
@@ -182,9 +186,9 @@ def plan_upgrade(root, keep=()):
     m = load_manifest(root)
     if m.template_version == __version__:
         return result
-    if m.template_version != "0.5.0" or m.template_id != "django-labb":
+    if m.template_version not in {"0.5.0", "0.6.0"} or m.template_id != "django-labb":
         raise GenerationError(
-            "Only v0.5.0 has a verified upgrade reference. Merge older versions manually."
+            "Verified upgrade references cover v0.5.0 and v0.6.0. Merge older versions manually."
         )
     options = config.InitOptions(
         project=config.validate_project_name(m.project_name),
@@ -197,11 +201,13 @@ def plan_upgrade(root, keep=()):
     )
     context = scaffold_context(options, registry.get(m.template_id))
     env = scaffold_environment()
-    reference = json.loads(
-        files("lazy_lanzy").joinpath("reference_050.json").read_text(encoding="utf8")
-    )
+    legacy = m.template_version == "0.5.0"
+    baseline = "reference_050.json" if legacy else "reference_060.json"
+    reference = json.loads(files("lazy_lanzy").joinpath(baseline).read_text(encoding="utf8"))
     oldenv = env.overlay(loader=DictLoader(reference))
-    oldcontext = dict(context, template_version="0.5.0", generator_version="0.5.0")
+    oldcontext = dict(
+        context, template_version=m.template_version, generator_version=m.template_version
+    )
     data = m.raw
     paths = set(m.scaffold_files)
     if m.dashboard:
@@ -237,12 +243,12 @@ def plan_upgrade(root, keep=()):
                 "apps/core/urls.py",
             }:
                 result.compare(rel, old, new, keep)
-        for rel in NEW:
+        for rel in NEW if legacy else ():
             key = "django_labb/" + rel
             result.compare(rel, None, env.get_template(key).render(context), keep)
             paths.add(rel)
         for key, model in modules.items():
-            old = render_module(key, model, m.tests_enabled, oldenv, legacy=True)
+            old = render_module(key, model, m.tests_enabled, oldenv, legacy=legacy)
             folder = checked(root, f"apps/{key}/migrations")
             initial = f"apps/{key}/migrations/0001_initial.py"
             result.originals[initial] = read(root, initial)
@@ -251,7 +257,7 @@ def plan_upgrade(root, keep=()):
                 for f in folder.glob("*.py")
                 if f.name not in {"__init__.py", "0001_initial.py", "0002_export.py"}
             ]
-            if not result.originals[initial] or extra:
+            if legacy and (not result.originals[initial] or extra):
                 result.conflicts.append(initial)
                 result.candidates[initial] = old[initial].encode()
                 result.reasons[initial] = (

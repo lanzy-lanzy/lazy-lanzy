@@ -7,6 +7,7 @@
     </div>
     <nav aria-label="Primary">
         {% for group in groups %}
+        <div class="{% if group.bottom %}dash-sidebar-footer{% else %}dash-sidebar-group{% endif %}">
         <h2 class="dash-kicker dash-label">{{ group.label }}</h2>
         {% for item in group.items %}
         <a href="{{ item.url }}" title="{{ item.label }}" aria-label="{{ item.label }}"
@@ -16,9 +17,7 @@
             {% if item.full_page %}<span class="dash-label dash-arrow" aria-hidden="true">↗</span>{% endif %}
         </a>
         {% endfor %}
+        </div>
         {% endfor %}
     </nav>
-    <button class="dash-collapse" x-cloak @click="toggleSidebar()" x-bind:aria-expanded="!collapsed" aria-label="Toggle sidebar">
-        <c-components.icon name="sidebar" /><span class="dash-label">Collapse sidebar</span>
-    </button>
 </aside>

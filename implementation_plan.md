@@ -1,20 +1,160 @@
-# Optional sidebar dashboard for django-labb
+# Lazy-Lanzy implementation plan and release roadmap
 
-**Status** — Proposed implementation plan. The commands and features below describe future releases.
+**Current release** — [v0.6.1](CHANGELOG.md). **Proposed next release** — v0.7.0, configurable CRUD modules. The proposed commands and file formats below are design examples. They are unavailable in v0.6.0.
 
-The dashboard should give developers a working Django application layout they can extend by adding a named route, a navigation entry and a page template. Keep the clean starter as the default. Dashboard projects should run with the shipped assets, without Node.js or a CDN at runtime.
+## v0.6.1 dashboard refinements
 
-## Suggested release roadmap
+Keep the icon-only desktop toggle on the sidebar divider. Pin Users and Settings below the workspace, keep admin in the staff account menu and preserve direct access to Health and the development gallery. Use Unpoly dialogs for short record details and common writes. Retain full pages for long details and JavaScript-disabled browsers. See the [release notes](CHANGELOG.md) for upgrade coverage.
 
-| Target | Focus | Deliverables |
+## Recommendation for v0.7.0
+
+Let developers describe a record once and generate a working Django module around it. A developer building a ticket tracker should be able to choose a subject, priority and due date and immediately get a matching form, table, detail page, migration, permissions and tests.
+
+Today [the generated model](src/lazy_lanzy/templates/crud/models.j2) and [form](src/lazy_lanzy/templates/crud/forms.j2) start with `name`, `description` and `active`. [Shared tables](src/lazy_lanzy/templates/django_labb/apps/core/tables.py) also rely on those names for searching, sorting and bulk actions. Changing a model alone can break the list. Removing this dependency would make the existing dashboard useful across more applications and give coding assistants a smaller, reviewable change to propose.
+
+**Release goal** — Generate two working modules with different fields in the same dashboard, without editing shared Python, HTML or JavaScript. Keep the existing one-command starter and preserve developer ownership of generated code.
+
+## Release roadmap
+
+| Target | Proposed outcome | Dependency or release gate |
+| --- | --- | --- |
+| **v0.7.0** | Configurable fields, forms, table columns, search, filters, export policy and generated tests. Include guided upgrades from v0.6.0 and AI instructions. | Both custom and default modules pass the acceptance scenarios below. |
+| **v0.7.x** | Address compatibility, accessibility and performance issues found in real projects. | Prioritize reproducible defects and add regression tests before extending the format. |
+| **v0.8.0** | Add relationships and record-level access. Start with foreign keys, permission-filtered choices, related search and explicit deletion rules. | Verify two users with different access cannot discover each other's records through choices, counts, links, bulk actions or downloads. |
+| **v0.9.0** | Add optional activity history for record changes, bulk actions, role changes and exports. Show a permission-aware timeline. | Define redaction, retention and event visibility first. Record only successful operations. Historical reporting starts when tracking is enabled. |
+| **v1.0.0 candidate** | Stabilize the CLI, module format, generated extension points and upgrade process. | Require documented compatibility rules, tested migration paths, installed-package examples and a supported-version matrix. Reassess readiness after v0.9.0. |
+
+The sequence is provisional. Relationships introduce new access paths. Activity history stores data beyond a record's lifetime. Give each its own design and permission tests. Defer CSV imports, a visual schema builder, REST APIs and additional framework presets until the module format has been exercised in real applications.
+
+## Proposed developer workflow
+
+Run the existing initialization command and enter the generated project.
+
+```powershell
+lazy-lanzy init team-workspace --dashboard --yes
+Set-Location team-workspace
+```
+
+Save this proposed input as `tickets.json`. The filenames and field names are examples. No ticket-specific behavior belongs in the generator.
+
+```json
+{
+  "version": 1,
+  "model": "Ticket",
+  "display": "subject",
+  "fields": {
+    "subject": {"type": "string", "max_length": 160},
+    "priority": {"type": "choice", "choices": ["low", "normal", "high"], "default": "normal"},
+    "due_date": {"type": "date", "required": false},
+    "notes": {"type": "text", "required": false}
+  },
+  "table": {
+    "columns": ["subject", "priority", "due_date"],
+    "search": ["subject"],
+    "filters": ["priority", "due_date"],
+    "sort": ["due_date", "subject"]
+  },
+  "export_fields": ["subject", "priority"]
+}
+```
+
+Use the proposed `--schema` option to preview and generate the module. Only the two lines with that option require v0.7.0.
+
+```powershell
+lazy-lanzy add crud tickets --schema tickets.json --dry-run
+lazy-lanzy add crud tickets --schema tickets.json
+lazy-lanzy add crud projects
+lazy-lanzy docs
+lazy-lanzy check --strict
+uv run python manage.py check
+uv run python manage.py makemigrations --check --dry-run
+uv run python manage.py migrate --plan
+uv run python manage.py migrate
+uv run pytest
+```
+
+**Expected result** — Tickets shows Subject, Priority and Due date. Search uses Subject. Priority has a choice filter and Due date has a range filter. Notes appears on the form and detail page. CSV offers only Subject and Priority to a user with both View and Export. Projects retains the standard fields and active-state actions. Both modules contribute to permitted dashboard totals.
+
+## v0.7.0 implementation sequence
+
+### 1. Define and validate the module format
+
+- Add an optional `--schema PATH` to [the CLI](src/lazy_lanzy/cli.py). Keep `add crud projects` and `--model` working. Reject conflicting model names with an actionable error before writing files.
+- Start with string, text, integer, decimal, boolean, date and single-choice fields. Specify required and optional values, defaults, length limits, decimal precision and choice validation. Keep primary keys and timestamps generator-managed.
+- Require a display field. Allow an optional `active_field` pointing to a boolean. No mapping means no activation controls. Default new schema exports to an empty allowlist. Keep the existing default module policy for the command without a schema.
+- Reject duplicate keys, unknown versions, reserved Django names, invalid identifiers, incompatible defaults, unsupported lookups and references to absent fields. Report the file, field path and correction. Treat all input as data and escape labels and choices in generated code and HTML.
+- Show proposed files, permissions, migration operations, searchable fields and CSV columns in the dry run. Failed validation and previews leave the project byte-for-byte unchanged.
+
+### 2. Generate editable Django code
+
+- In [crud.py](src/lazy_lanzy/crud.py), normalize the existing defaults and custom input into one validated representation. Render [CRUD templates](src/lazy_lanzy/templates/crud) from that representation, including model, migration, admin, form, detail, views, display label and realistic test fixtures.
+- Generate a small module-local Python configuration for the shared table and reporting code. Keep `config/crud.json` compatible with the existing module-to-model mapping. The app must run after the original JSON input is removed.
+- Treat generation as a one-time operation. Record the format version and original generation metadata in the manifest for upgrades. Refuse to overwrite an existing app. Subsequent changes belong in Django code and new migrations. Never rewrite an applied migration.
+- Keep installation atomic across the app, tests, registry and manifest. Simulate failure on the final write and verify restoration of every original file.
+
+### 3. Reuse the dashboard and enforce permissions
+
+- Extend [tables.py](src/lazy_lanzy/templates/django_labb/apps/core/tables.py), [the shared table](src/lazy_lanzy/templates/django_labb/templates/core/table.html) and [reports.py](src/lazy_lanzy/templates/django_labb/apps/core/reports.py) to consume declared fields. Keep the labb-inspired layout, all three styles, mobile cards, keyboard controls, drawers and full-page fallbacks.
+- Apply only approved search, sort and filter fields on the server. Add a primary-key tie-breaker for stable pagination. Preserve query state across edits. Reset selection on filter changes and isolate stored column preferences by module and configuration version.
+- Keep the shared visibility check on lists, details, writes, reports and exports. Require View plus the specific action permission. Enforce the export allowlist independently of visible columns. Reject forged fields and unsupported status actions on the server.
+- Preserve signed selections and all-or-nothing confirmation. Retain Users as a separate account configuration with existing protected-account rules, individual role changes and no CSV or bulk deletion.
+- Count accessible records and creation dates across modules. Show active and inactive counts only where mapped. Explain coverage when aggregating mixed modules. Keep current-record creation trends distinct from event history.
+
+### 4. Upgrade existing projects safely
+
+- Extend [upgrade.py](src/lazy_lanzy/upgrade.py) with a bundled v0.6.0 reference. Support preview, diff, local guide and explicit apply. Preserve a tested path from v0.5.0 through the v0.6.0 baseline. Document any required intermediate installation.
+- Adapt existing default modules without requiring schema files or changing their data. Flag custom models, forms, table code and divergent migrations for review. Include the reason, affected files and verification steps in the guide.
+- Block the entire upgrade on unresolved conflicts. Recheck originals before writing, update the manifest last and restore earlier writes on failure. Keep database migrations separate. Verify an immediate second preview reports zero pending changes.
+
+### 5. Make each feature usable by coding assistants
+
+- Update [generated guidance](src/lazy_lanzy/documentation) alongside each feature. Use `AGENTS.md` as a short index to a module guide with actual field names, permission names, extension points, examples and validation commands. Describe the live project after developer edits and flag anything inspection cannot establish.
+- Include a worked request such as “Add an optional follow-up date to Tickets, make it filterable and leave it out of CSV.” Show separate steps for a new module and an existing module. For the latter, edit the model, form and table configuration, create a new migration and test the export boundary.
+- Keep guidance local and optional. Preserve managed document boundaries, developer notes, `--no-docs` and `--no-tests`. Verify two consecutive documentation refreshes produce identical output.
+
+## Acceptance and release checks
+
+| Scenario | Required evidence |
+| --- | --- |
+| Default and custom modules coexist | Generate Projects and Tickets together. Create, edit, search, filter, sort, paginate and delete records. Test optional dates, invalid choices and stable ordering. Verify both URL modes. |
+| Actions match the model | Tickets has no status action or fictitious active count. A second schema mapping a boolean with a different name supports activation. Direct unsupported POSTs change nothing. |
+| Export access is explicit | Test View only, Export only, both and neither. Try page, filtered and selected CSV. Reject a requested Due date despite its visible column. Adding a field never grants export access. |
+| Bulk changes stay consistent | Select across pages, change one selected record and add a new match. Confirmation changes zero rows. Repeat after revoking a grant and verify the review screen hides inaccessible data. |
+| Invalid input is harmless | Submit invalid names, duplicate keys, unsupported types, bad defaults and conflicting paths. Compare complete project snapshots before and after. |
+| Upgrades preserve work | Upgrade a v0.6.0 fixture with existing records, custom code and developer notes. Exercise conflicts, rollback, migration planning and repeated preview. Verify the older upgrade path. |
+| Dashboard remains usable | Run browser checks at 320, 360 and 1280 pixels across Minimalist, Glass and Neumorphic. Cover keyboard focus, dark mode, no JavaScript and blocked browser storage. Compare list query counts at 10 and 100 rows to detect per-row queries. |
+| Release artifacts work | Install the wheel and source distribution in fresh environments. Generate clean, default, custom and documentation-disabled projects. Verify strict checks, Django checks, migrations, generated tests and packaged examples. |
+
+Run the repository checks from the root with Chrome and the integration dependencies available.
+
+```powershell
+uv sync --locked
+uv run ruff check .
+uv run ruff format --check .
+$env:LAZY_LANZY_INTEGRATION = "1"
+$env:LAZY_LANZY_BROWSER = "1"
+$env:PLAYWRIGHT_CHANNEL = "chrome"
+$env:LAZY_LANZY_PACKAGING = "1"
+uv run pytest
+uv build
+```
+
+Before tagging, confirm CI passes on supported Python versions, publish migration instructions and review the changelog against the installed CLI. After publishing, install the exact PyPI version in a fresh environment and repeat the two-module example.
+
+---
+
+## Historical dashboard plan
+
+The sections below preserve the original design and test notes. Their routes, public access assumptions and sample data describe earlier releases. Use the [current README](README.md) and [changelog](CHANGELOG.md) for shipped behavior.
+
+| Release | Focus | Original scope |
 | --- | --- | --- |
 | **v0.2.0** | Dashboard foundation | Opt-in CLI, separate public and dashboard layouts, configurable navigation, responsive sidebar, reusable Cotton components, Minimalist and Glass styles, light/dark/system modes, local assets, validation and generated documentation. |
 | **v0.2.1** | Appearance and component previews | Bento grid layout, experimental Neumorphic style, brand and accent colors, comfortable/compact density, reset to defaults and a development-only component showcase. |
 | **v0.3.0** | Authentication | Login, logout, registration, password reset, user menu, authentication layout and protected dashboard views. Provide a migration path for projects that want a public landing page at `/` and dashboard at `/dashboard/`. |
 | **v0.4.0** | Authorization | Roles, Django permissions, server-side access checks, permission-aware navigation and user management. Test direct URL access as well as menu visibility. |
 | **v0.5.0** | Application scaffolding | CRUD generation with forms, tables, filtering, pagination and navigation registration. Preserve developer edits when adding modules. |
-
-These targets are suggestions. The implementation steps and release checks below cover **v0.2.0**. Keep later features out of the CLI, generated routes and documentation until they ship.
+| **v0.6.0** | Application data and shared tables | Permission-aware reports, cross-page selection, bulk actions, CSV export and guided upgrades from v0.5.0. |
 
 ## v0.2.0 user experience
 
@@ -240,7 +380,7 @@ Repeat dashboard generation from the built wheel in a clean environment to catch
 - [ ] Check contrast, reduced motion, unsupported backdrop blur and navigation without JavaScript.
 - [ ] Rebuild CSS in a dashboard project and repeat the visual checks. Verify the clean starter retains its original presentation.
 
-## Design notes for later releases
+## Historical design notes for v0.2.1 through v0.5.0
 
 ### v0.2.1 appearance controls
 
@@ -252,12 +392,3 @@ Repeat dashboard generation from the built wheel in a clean environment to catch
 ### v0.3.0–v0.5.0 application features
 
 Build authentication on the separate layouts. Introduce server-enforced permissions before filtering navigation by role. Reuse the same navigation configuration and Cotton components when generating CRUD modules. Document any URL changes and provide migration instructions for existing projects.
-
-Potential future CLI examples, subject to design and implementation
-
-```powershell
-lazy-lanzy add authentication
-lazy-lanzy add roles
-lazy-lanzy add crud products
-lazy-lanzy add crud suppliers
-```

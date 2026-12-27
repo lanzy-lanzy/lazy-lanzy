@@ -47,6 +47,20 @@ def test_guard_and_navigation(client, member):
     assert Record.objects.get().name == "Sample"
 
 
+def test_modal_flow(client, member):
+    headers = {"HTTP_X_UP_MODE": "modal"}
+    assert client.post(url("create"), {"name": "Denied"}, **headers).status_code == 403
+    grant(member, "view", "add", "change", "delete")
+    invalid = client.post(url("create"), {"name": ""}, **headers)
+    assert invalid.context["form"].errors and "X-Up-Accept-Layer" not in invalid
+    created = client.post(url("create"), {"name": "Test"}, **headers)
+    assert created.status_code == 204 and created["X-Up-Accept-Layer"] == "null"
+    pk = Record.objects.get().pk
+    assert client.post(url("edit", pk), {"name": "New"}, **headers).status_code == 204
+    assert client.post(url("delete", pk), **headers).status_code == 204
+    assert not Record.objects.exists()
+
+
 def test_write_permissions(client, member):
     grant(member, "add")
     assert client.post(url("create"), {"name": "Denied"}).status_code == 403

@@ -77,6 +77,8 @@ def add_crud(root: Path, key: str, model: str | None, dry_run: bool) -> list[str
     manifest = load_manifest(root)
     if manifest.template_id != "django-labb" or not manifest.dashboard:
         raise UsageError("CRUD modules require a django-labb dashboard project.")
+    if manifest.template_version == "0.6.0":
+        raise GenerationError("Run lazy-lanzy upgrade before adding modules with modal forms.")
     for dependency in ("apps/core/tables.py", "templates/core/table.html"):
         if not _check_path(root, dependency).is_file():
             raise GenerationError(f"Missing {dependency}. Run lazy-lanzy upgrade first.")

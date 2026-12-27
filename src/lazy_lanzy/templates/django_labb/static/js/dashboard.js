@@ -25,9 +25,10 @@ if (document.querySelector(".dash-shell")) {
                     }
                 });
                 up.on("up:fragment:inserted", "#dashboard-main", (event, main) => {
+                    if (main.closest("up-modal")) return;
                     document.getElementById("section-name").textContent = main.dataset.section;
                     for (const link of document.querySelectorAll("#sidebar a")) {
-                        if (link.pathname === location.pathname) link.setAttribute("aria-current", "page");
+                        if (link.getAttribute("href") === main.dataset.activeUrl) link.setAttribute("aria-current", "page");
                         else link.removeAttribute("aria-current");
                     }
                     this.open = false;

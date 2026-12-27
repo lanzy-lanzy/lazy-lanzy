@@ -1,4 +1,4 @@
-"""Exercise offline comparisons and rollback using the bundled 0.5.0 templates."""
+"""Exercise offline comparisons and rollback using both bundled template releases."""
 
 import json
 import os
@@ -23,7 +23,8 @@ def snapshot(root):
     return {p.relative_to(root): p.read_bytes() for p in root.rglob("*") if p.is_file()}
 
 
-def legacy(tmp_path, docs=True):
+def legacy(tmp_path, docs=True, version="0.5.0"):
+    old = version == "0.5.0"
     args = ["init", "legacy", "--dashboard", "--yes", "-o", str(tmp_path)]
     if not docs:
         args.append("--no-docs")
@@ -31,20 +32,23 @@ def legacy(tmp_path, docs=True):
     root = tmp_path / "legacy"
     add_crud(root, "projects", None, False)
     reference = json.loads(
-        files("lazy_lanzy").joinpath("reference_050.json").read_text(encoding="utf8")
+        files("lazy_lanzy")
+        .joinpath("reference_050.json" if old else "reference_060.json")
+        .read_text(encoding="utf8")
     )
     env = scaffold_environment().overlay(loader=DictLoader(reference))
     opts = config.InitOptions(
         project=config.validate_project_name("legacy"), dashboard=True, ai_docs=docs
     )
     context = scaffold_context(opts, registry.get("django-labb"))
-    context.update(template_version="0.5.0", generator_version="0.5.0")
+    context.update(template_version=version, generator_version=version)
     data = load_manifest(root).raw
     paths = data["files"]["scaffold"]
-    for rel in (*NEW, "apps/projects/migrations/0002_export.py"):
-        (root / rel).unlink()
-        paths.remove(rel)
-    paths.append("apps/core/sample_sales.py")
+    if old:
+        for rel in (*NEW, "apps/projects/migrations/0002_export.py"):
+            (root / rel).unlink()
+            paths.remove(rel)
+        paths.append("apps/core/sample_sales.py")
     for rel in paths:
         key = "django_labb/" + rel
         if key in reference and rel != "config/crud.json":
@@ -54,9 +58,9 @@ def legacy(tmp_path, docs=True):
                 else env.get_template(key).render(context)
             )
             (root / rel).write_text(source, encoding="utf8")
-    for rel, body in render_module("projects", "Project", True, env, legacy=True).items():
+    for rel, body in render_module("projects", "Project", True, env, legacy=old).items():
         (root / rel).write_text(body, encoding="utf8")
-    data["template"]["version"] = data["generator"]["version"] = "0.5.0"
+    data["template"]["version"] = data["generator"]["version"] = version
     (root / MANIFEST).write_text(json.dumps(data), encoding="utf8")
     return root
 
@@ -124,3 +128,27 @@ def test_upgrade_rollback(tmp_path, monkeypatch):
     with pytest.raises(GenerationError, match="changed"):
         plan.apply()
     assert (tmp_path / "0").read_bytes() == b"old"
+
+
+@pytest.mark.parametrize("docs", [True, False])
+def test_modal_upgrade(tmp_path, docs):
+    root = legacy(tmp_path, docs, "0.6.0")
+    nav = root / "apps/core/navigation.py"
+    original = nav.read_bytes()
+    nav.write_bytes(original + b"# custom")
+    before = snapshot(root)
+    plan = plan_upgrade(root)
+    assert "apps/core/navigation.py" in plan.conflicts
+    assert "modal_or_redirect" in plan.guide()
+    with pytest.raises(GenerationError):
+        plan.apply()
+    assert snapshot(root) == before
+    nav.write_bytes(original)
+    plan = plan_upgrade(root)
+    assert not plan.conflicts
+    assert not any("/migrations/" in x for x in plan.updates)
+    plan.apply()
+    assert b"modal_or_redirect" in (root / "apps/projects/views.py").read_bytes()
+    assert b"dash-rail-toggle" in (root / "templates/layouts/dashboard.html").read_bytes()
+    assert not plan_upgrade(root).updates
+    assert runner.invoke(cli.app, ["check", "--strict", str(root)]).exit_code == 0

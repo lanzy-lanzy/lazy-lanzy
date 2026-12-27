@@ -48,7 +48,9 @@ def test_access(client, create, role, analytics, directory):
 def test_grants_and_revocation(client, create):
     actor = create("staff", is_staff=True)
     client.force_login(actor)
-    assert "Django Admin" in client.get(reverse("core:home")).content.decode()
+    html = client.get(reverse("core:home")).content.decode()
+    assert "Django Admin" not in html.split("</aside>", 1)[0]
+    assert reverse("admin:index") in html.split("account-dropdown", 1)[1]
     assert client.get(reverse("core:users")).status_code == 403
     permission = Permission.objects.get(codename="view_dashboard_analytics")
     actor.user_permissions.add(permission)

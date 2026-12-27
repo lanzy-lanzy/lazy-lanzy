@@ -58,9 +58,21 @@
     font-weight: 500; min-height: 40px; padding: 0 10px; border-radius: 7px;
     margin-bottom: 4px; color: var(--muted);
 }
-.dash-sidebar nav { margin-bottom: auto }
+.dash-sidebar nav { display:flex; flex:1; flex-direction:column; gap:12px; padding-bottom:12px }
+.dash-sidebar-footer { margin-top:auto; border-top:1px solid var(--line); padding-top:12px }
+.dash-sidebar-footer .dash-kicker { margin-top:0 }
+.dash-rail-toggle {
+    position:fixed; top:22px; left:calc(var(--rail) - 15px); z-index:5;
+    width:30px; height:30px; border-radius:50%; border:1px solid var(--line);
+    display:grid; place-items:center; color:var(--muted); background:var(--panel);
+    box-shadow:0 2px 5px #1013210d;
+}
+.dash-rail-toggle svg { width:16px; height:16px }
+@media (prefers-reduced-motion:no-preference) {
+    .dash-rail-toggle { transition:left .18s }
+}
 .dash-sidebar a svg, .dash-collapse svg { width: 18px; height: 18px }
-.dash-sidebar .dash-collapse { margin: 16px 0; border: 1px solid var(--line) }
+.dash-sidebar a { overflow-wrap:anywhere }
 .dash-arrow, .dash-brand button { margin-left: auto }
 .dash-sidebar a:is(:hover,[aria-current]), .dash-shell button:not(.dash-overlay):hover,
 .dash-switch [aria-pressed=true], .dash-collapse[aria-pressed=true] { background: var(--soft); color: var(--ink) }
@@ -174,7 +186,7 @@ tr:nth-child(3n) .customer span { background: #d7f2e8; color: #275449 }
     [data-enhanced] .dash-sidebar.is-open { visibility: visible }
     [data-enhanced] .mobile-only:not([x-cloak]) { display: flex !important }
     .dash-overlay { position: fixed; inset: 0; background: #07172c88 !important; z-index: 3 }
-    .dash-collapse, .dash-heading .dash-mark { display: none }
+    .dash-rail-toggle, .dash-collapse, .dash-heading .dash-mark { display: none }
     .dash-top { justify-content: space-between }
     .dash-heading { padding-left: 48px }
 }
@@ -212,7 +224,7 @@ tr:nth-child(3n) .customer span { background: #d7f2e8; color: #275449 }
     .columns { height: 150px }
     .sales-chart { font-size: 10px }
 }
-@media (prefers-reduced-motion: no-preference) {
+@media (min-width:960px) and (prefers-reduced-motion: no-preference) {
     .dash-sidebar, .dash-workspace { transition: width .18s, margin-left .18s }
 }
 
@@ -419,10 +431,31 @@ tr:nth-child(3n) .customer span { background: #d7f2e8; color: #275449 }
 .batch-tools button:disabled { opacity:.55; cursor:default }
 .workspace-table [hidden] { display:none }
 .workspace-table [aria-current] { outline:2px solid var(--accent) }
-.record-drawer { position:fixed; margin:0 0 0 auto; width:min(480px,100%); height:100dvh; max-height:none; max-width:100%; background:var(--panel); color:var(--ink); padding:24px; overflow:auto }
-.record-drawer::backdrop { background:#12172665 }
-.record-drawer h1,.record-drawer h2 { font-size:22px; font-weight:600; margin:20px 0 }
-.record-drawer select { appearance:auto; display:block; margin:12px 0 }
+/* Form controls shared by full pages and Unpoly layers. */
+:is(.dash-panel form, form.dash-panel, .record-editor):not(.dash-filter)
+:is(input:not([type=hidden],[type=checkbox],[type=radio],[type=submit],[type=button]),select,textarea) {
+    display:block; width:100%; min-width:0; margin-top:6px; padding:10px 12px;
+    border:1px solid color-mix(in srgb,var(--muted) 45%,var(--line)); border-radius:6px;
+    background:var(--panel); color:var(--ink); font:inherit;
+}
+:is(.dash-panel, up-modal) :is(input,textarea,select):focus-visible,
+up-modal :focus-visible { outline:2px solid var(--accent); outline-offset:2px }
+up-modal up-modal-backdrop { background:#10152270; backdrop-filter:blur(3px) }
+up-modal up-modal-box {
+    margin-block:auto; background:var(--panel); color:var(--ink); border:1px solid var(--line);
+    padding:clamp(18px,4vw,30px); border-radius:var(--radius);
+    font:14px/1.5 "Segoe UI",system-ui,sans-serif; box-shadow:0 20px 72px #10132138;
+}
+up-modal[size=medium] up-modal-box { width:32rem }
+up-modal up-modal-dismiss { color:var(--muted); padding:10px; top:6px; right:6px; z-index:1 }
+up-modal .dash-heading { min-height:0; height:auto; padding:0 32px 18px 0; margin:0 }
+up-modal .dash-mark { display:none }
+up-modal .crud.dash-card { border:0; padding:0; box-shadow:none; background:transparent }
+up-modal .crud :is(h1,h2) { font-size:18px; font-weight:600; padding-right:20px }
+up-modal button { cursor:pointer }
+up-modal .record-actions { margin-top:18px }
+[data-dashboard-style="glass"] up-modal-box { background:color-mix(in srgb,var(--panel) 94%,transparent); backdrop-filter:blur(22px) }
+[data-dashboard-style="neumorphic"] up-modal-box { box-shadow:var(--raised,0 12px 40px #10132145) }
 .notice { padding:12px; margin:12px 0; background:var(--soft); border-radius:8px }
 .notice button { float:right }
 @media(max-width:720px){

@@ -4,11 +4,17 @@
 <div class="dash-shell" data-login-url="{% url 'accounts:login' %}" x-data="dashboardShell" @keydown.escape.window="closeDrawer()">
     <a x-bind:inert="open" class="dash-skip" href="#dashboard-main">Skip to content</a>
     <c-components.dashboard_sidebar :groups="navigation" />
+    <button class="dash-rail-toggle" type="button" x-cloak @click="toggleSidebar()"
+            aria-controls="sidebar" x-bind:aria-expanded="!collapsed" aria-label="Toggle sidebar"
+            x-bind:title="collapsed ? 'Expand sidebar' : 'Collapse sidebar'">
+        <c-components.icon name="sidebar" />
+    </button>
     <div class="dash-workspace" x-bind:inert="open">
         <c-components.dashboard_topbar :section="section" />
-        <main id="dashboard-main" tabindex="-1" data-section="{{ section }}">
+        {% if in_modal %}<div id="record-layer">{% else %}
+        <main id="dashboard-main" tabindex="-1" data-section="{{ section }}" data-active-url="{{ active_url }}">{% endif %}
             {% block content %}{% endblock %}
-        </main>
+        {% if in_modal %}</div>{% else %}</main>{% endif %}
     </div>
     <button class="dash-overlay" x-cloak x-show="open" @click="closeDrawer()" tabindex="-1" aria-label="Dismiss navigation"></button>
 </div>

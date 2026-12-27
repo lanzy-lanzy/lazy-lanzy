@@ -1,10 +1,10 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required, permission_required
-from django.shortcuts import get_object_or_404, redirect
+from django.shortcuts import get_object_or_404
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods
 
-from apps.core.navigation import dashboard_page
+from apps.core.navigation import dashboard_page, modal_or_redirect
 from apps.core.tables import Table, visible
 
 from . import models
@@ -61,8 +61,8 @@ def _save(request, record=None):
             message += " This record no longer matches the current filters."
         messages.success(request, message)
         if "from_list" in request.GET:
-            return redirect(table.back)
-        return redirect("[[ key ]]:detail", pk=saved.pk)
+            return modal_or_redirect(request, table.back)
+        return modal_or_redirect(request, "[[ key ]]:detail", pk=saved.pk)
     return dashboard_page(
         request, "[[ key ]]/form.html", form=form, record=record,
         table=Table(request, models.[[ model ]]),
@@ -88,7 +88,7 @@ def delete(request, pk):
     if request.method == "POST":
         record.delete()
         messages.success(request, f"Deleted {record}.")
-        return redirect(Table(request, models.[[ model ]]).back)
+        return modal_or_redirect(request, Table(request, models.[[ model ]]).back)
     return dashboard_page(
         request, "[[ key ]]/delete.html", record=record,
         table=Table(request, models.[[ model ]]),

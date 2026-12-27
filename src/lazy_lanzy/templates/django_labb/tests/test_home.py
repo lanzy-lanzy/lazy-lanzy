@@ -25,9 +25,28 @@ def test_home_page_renders(client, name):
         assert f"/static/{asset}" in html
     active = [item["url"] for group in response.context["navigation"]
               for item in group["items"] if item["active"]]
-    assert active == [url]
-    assert html.count('aria-current="page"') == 1
+    assert active == ([] if name == "components" else [url])
+    assert html.count('aria-current="page"') == len(active)
+    assert 'class="dash-rail-toggle"' in html
+    sidebar = html.split('<aside id="sidebar"', 1)[1].split("</aside>", 1)[0]
+    assert 'class="dash-sidebar-footer"' in sidebar
+    for label in ("Health", "Components", "Django Admin"):
+        assert label not in sidebar
     assert client.post(url).status_code == 405
+
+
+def test_shared_namespace(client, monkeypatch):
+    from apps.core import navigation
+
+    links = [
+        {"label": "Overview", "url_name": "core:home", "namespace": "core"},
+        {"label": "More", "url_name": "core:settings", "namespace": "core",
+         "view_names": ["core:analytics"]},
+    ]
+    monkeypatch.setattr(navigation, "SIDEBAR_NAVIGATION", [{"label": "Main", "items": links}])
+    result = client.get(reverse("core:analytics"))
+    assert result.context["section"] == "More"
+    assert result.content.count(b'aria-current="page"') == 1
 
 
 def test_public_layout():

@@ -7,12 +7,12 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required, permission_required
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
-from django.shortcuts import get_object_or_404, redirect
+from django.shortcuts import get_object_or_404
 from django.urls import reverse
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST
 
-from apps.core.navigation import dashboard_page
+from apps.core.navigation import dashboard_page, modal_or_redirect
 from apps.core.tables import Table
 
 from .roles import MANAGE, member_access, role_group
@@ -60,4 +60,4 @@ def update_user(request, pk):
         }
     )
     url = reverse("core:users")
-    return redirect(f"{url}?{filters}" if filters else url)
+    return modal_or_redirect(request, f"{url}?{filters}" if filters else url)

@@ -3,7 +3,7 @@
 <div class="record-actions">
 <details class="column-menu"><summary class="dash-action">Columns</summary>
 <div class="dash-card">{% for key,label,link in columns %}<label><input type="checkbox" checked data-column="{{ key }}" {% if forloop.first %}disabled{% endif %}> {{ label }}</label>{% endfor %}</div></details>
-{% if can_add %}<a data-editor class="dash-action primary" href="{{ table.base }}new/?{{ params }}&amp;from_list=1">Add {{ singular }}</a>{% endif %}
+{% if can_add %}<a up-follow up-layer="new" up-mode="modal" up-target="#record-layer" up-history="false" up-cache="false" up-on-accepted="up.reload('#dashboard-main', {layer: 'root', cache: false})" class="dash-action primary" href="{{ table.base }}new/?{{ params }}&amp;from_list=1">Add {{ singular }}</a>{% endif %}
 </div></div>
 {% for message in messages %}<div role="status" class="notice">{{ message }} <button type="button" onclick="this.parentElement.remove()" aria-label="Dismiss">×</button></div>{% endfor %}
 <form class="dash-filter" method="get">
@@ -43,7 +43,7 @@
 <tbody>
 {% for obj,role,choices,token in rows %}
 <tr><td>{% if table.actions.change or table.actions.delete or table.actions.export %}<input type="checkbox" name="pick" form="batch" data-id="{{ obj.pk }}" value="{{ token }}" aria-label="Select {{ obj }}" {% if not token %}disabled{% endif %}>{% endif %}</td>
-<th scope="row" data-cell="{{ table.name }}">{% if table.users %}{{ obj.username }}{% if obj == request.user %} (you){% endif %}<small>{{ obj.email }}</small>{% else %}<a href="{{ table.base }}{{ obj.pk }}/?{{ params }}&amp;from_list=1">{{ obj.name }}</a>{% endif %}</th>
+<th scope="row" data-cell="{{ table.name }}">{% if table.users %}{{ obj.username }}{% if obj == request.user %} (you){% endif %}<small>{{ obj.email }}</small>{% else %}<a {% if obj.description|length <= 320 %}up-follow up-layer="new" up-mode="modal" up-target="#record-layer" up-history="false" up-cache="false" up-on-accepted="up.reload('#dashboard-main', {layer: 'root', cache: false})"{% endif %} href="{{ table.base }}{{ obj.pk }}/?{{ params }}&amp;from_list=1">{{ obj.name }}</a>{% endif %}</th>
 <td data-cell="{{ table.active }}">{% if obj.active or obj.is_active %}<span class="order-tag delivered">Active</span>{% else %}<span class="order-tag shipped">Inactive</span>{% endif %}</td>
 <td data-cell="{{ table.date }}">{% if table.users %}{{ obj.date_joined|date:"M j, Y" }}{% else %}{{ obj.updated_at|date:"M j, Y" }}{% endif %}</td>
 {% if table.users %}<td>{{ role }}</td>{% endif %}
@@ -60,9 +60,9 @@
 {% if obj.is_active %}<button class="dash-action" name="action" value="deactivate">Deactivate</button>{% else %}<button class="dash-action" name="action" value="activate">Activate</button>{% endif %}
 </form>
 {% else %}
-<a href="{{ table.base }}{{ obj.pk }}/?{{ params }}&amp;from_list=1">View</a>
-{% if table.actions.change %}<a data-editor href="{{ table.base }}{{ obj.pk }}/edit/?{{ params }}&amp;from_list=1">Edit</a>{% endif %}
-{% if table.actions.delete %}<a data-editor class="danger" href="{{ table.base }}{{ obj.pk }}/delete/?{{ params }}&amp;from_list=1">Delete</a>{% endif %}
+<a {% if obj.description|length <= 320 %}up-follow up-layer="new" up-mode="modal" up-target="#record-layer" up-history="false" up-cache="false" up-on-accepted="up.reload('#dashboard-main', {layer: 'root', cache: false})"{% endif %} href="{{ table.base }}{{ obj.pk }}/?{{ params }}&amp;from_list=1">View</a>
+{% if table.actions.change %}<a up-follow up-layer="new" up-mode="modal" up-target="#record-layer" up-history="false" up-cache="false" up-on-accepted="up.reload('#dashboard-main', {layer: 'root', cache: false})" href="{{ table.base }}{{ obj.pk }}/edit/?{{ params }}&amp;from_list=1">Edit</a>{% endif %}
+{% if table.actions.delete %}<a up-follow up-layer="new" up-mode="modal" up-target="#record-layer" up-history="false" up-cache="false" up-on-accepted="up.reload('#dashboard-main', {layer: 'root', cache: false})" class="danger" href="{{ table.base }}{{ obj.pk }}/delete/?{{ params }}&amp;from_list=1">Delete</a>{% endif %}
 {% endif %}</details>{% else %}Protected{% endif %}</td></tr>
 {% endfor %}
 </tbody>

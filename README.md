@@ -4,22 +4,22 @@
 
 > **PyPI:** `lazy-lanzy` is published at <https://pypi.org/project/lazy-lanzy/>. Run it directly with `uvx lazy-lanzy@latest --help` or install it with `uv tool install lazy-lanzy` / `pip install lazy-lanzy`. See [PUBLISHING.md](PUBLISHING.md) for the release and Trusted Publishing process.
 
-## What is in 0.6.0
+## What is in 0.6.1
 
-Version 0.6.0 adds real application reports, shared data tables and a guided upgrade from 0.5.0.
+Version 0.6.1 simplifies sidebar navigation and adds themed dialogs for CRUD, user roles and bulk confirmations.
 
 | Command | Purpose |
 | --- | --- |
 | `lazy-lanzy init` | Interactive or noninteractive project creation in a staging directory with safe collision handling. |
 | `lazy-lanzy check` | Read-only validation of the manifest, files, Django settings, labb/CSS artifacts, apps, and Markdown links with actionable diagnostics. |
 | `lazy-lanzy docs` | Idempotent refresh of generated documentation blocks while preserving user-maintained blocks; supports `--dry-run` and `--diff`. |
-| `lazy-lanzy upgrade` | Previews and applies verified 0.5.0 updates offline. |
+| `lazy-lanzy upgrade` | Previews and applies verified 0.5.0 and 0.6.0 updates offline. |
 | `lazy-lanzy add crud` | Adds an editable Django app, permission checks, dashboard views and navigation. |
 | `lazy-lanzy templates` | Lists genuinely available templates separately from clearly marked roadmap presets. |
 
 ### The `django-labb` template
 
-The only implemented template is `django-labb` (v0.6.0):
+The only implemented template is `django-labb` (v0.6.1):
 
 - **Django 5.2 LTS** with Django Templates, split settings (`base`, `development`, `production`), SQLite, and `uv`.
 - **labb 0.5** (`labbui`) component library and **django-cotton 2.10** components: real `<c-lb.*>` components and project components under `templates/cotton/components/`.
@@ -29,7 +29,7 @@ The only implemented template is `django-labb` (v0.6.0):
 - **Tests and lint (optional, enabled by default):** pytest + pytest-django suite and Ruff configuration in the generated `pyproject.toml`.
 - **AI-facing documentation (optional, enabled by default):** `AGENTS.md` is the main cross-agent instruction file; `GEMINI.md` and `CLAUDE.md` point to it; `ARCHITECTURE.md`, `DEVELOPMENT.md`, `CONTRIBUTING.md`, and eight core references plus an optional dashboard guide under `docs/` are generated from the actual scaffold and available metadata, based only on facts the generator and inspection can verify. Every generated Markdown file separates a **managed block** (refreshed by `lazy-lanzy docs`) from a **user-maintained block** (never overwritten).
 
-Planned presets (`django-basic`, `django-enterprise`, `django-htmx`, `fastapi`, `python-cli`, `python-library`) are registered only as clearly marked **roadmap** entries. They are not advertised as working and cannot be selected in 0.6.0; `lazy-lanzy templates` shows the distinction. Future commands such as `add authentication`, `add audit-logs`, and `docs sync` are roadmap ideas only — they do not exist in this release.
+Planned presets (`django-basic`, `django-enterprise`, `django-htmx`, `fastapi`, `python-cli`, `python-library`) are registered only as clearly marked **roadmap** entries. They are not advertised as working and cannot be selected in 0.6.1; `lazy-lanzy templates` shows the distinction. Future commands such as `add authentication`, `add audit-logs`, and `docs sync` are roadmap ideas only — they do not exist in this release.
 
 ## Optional dashboard
 
@@ -90,19 +90,25 @@ Products appear at `/products/` or `/dashboard/products/` in public landing mode
 
 Sign in as a superuser. In Django admin create a separate group, grant `products.view_product` and any of `products.add_product`, `products.change_product` and `products.delete_product`, then add users to it. Keep the reserved dashboard groups unchanged. Accounts with custom groups are managed through Django admin. Refresh the dashboard to update navigation. Every page requires View and each write also requires its own permission. These permissions apply to all records in the module. Scope querysets separately for per-owner or tenant access.
 
+## Sidebar and dialogs
+
+Users and Settings sit at the bottom of the sidebar. Staff can open Django Admin from the account menu. Health and the development gallery remain available by URL. Use the icon on the sidebar edge to expand or collapse it. Edit `apps/core/navigation.py` to group custom routes. For two links sharing a namespace, list each link's detail and edit routes in `view_names`. An exact route wins over a listed view, then the namespace fallback.
+
+Add, Edit, Delete and short record previews use Unpoly dialogs. Descriptions over 320 characters open on a full page. Keep regular links for complex details. For a custom form, follow the generated module's templates and views. Use `up-layer="new" up-mode="modal" up-target="#record-layer"`, preserve CSRF and permissions, render invalid forms in the same layer and call `modal_or_redirect` only after a successful write. Test Escape with unsaved edits, an invalid submission, a successful save and a direct visit with JavaScript disabled.
+
 ## Work with application records
 
 The dashboard counts records in registered modules the signed-in user can view. Analytics also requires `auth.view_dashboard_analytics`. The period filters creation counts for surviving records over at most 366 days. Totals and status counts describe current rows. Deleted records and earlier edits have no history here. Check `apps/core/reports.py` when changing model fields. Put shared row restrictions in `visible()` in `apps/core/tables.py` and test the list, detail, writes, reports and downloads with two users.
 
-Filter a list, choose a page size, sort a heading and hide a column. Open Edit, save and check that the query survives. The drawer has a full-page fallback. Select rows across pages or select all matching rows and uncheck exceptions. A filter change starts a new selection. Up to 5,000 rows can be selected for 30 minutes. Confirm activation, deactivation or deletion within 10 minutes. If a row changes or disappears, review the entire selection again. Users supports bulk status changes only for eligible accounts. Use Django admin for privileged and custom access.
+Filter a list, choose a page size, sort a heading and hide a column. Open Edit, save and check that the query survives. Generated forms support full-page navigation without JavaScript. Select rows across pages or select all matching rows and uncheck exceptions. A filter change starts a new selection. Up to 5,000 rows can be selected for 30 minutes. Confirm activation, deactivation or deletion within 10 minutes. If a row changes or disappears, review the entire selection again. Users supports bulk status changes only for eligible accounts. Use Django admin for privileged and custom access.
 
 For example, grant `products.view_product` and `products.export_product` in Django admin after migration. Set `EXPORT_FIELDS = ("name", "active")` in `apps/products/views.py` to restrict downloads. Try page, filtered and selected CSV downloads. Verify the header, then revoke Export and verify the download is denied. Column visibility is a preference, never an access rule.
 
 After adding modules run `lazy-lanzy docs`, `lazy-lanzy check --strict` and `uv run pytest`. Give an AI assistant the generated AGENTS.md when enabled, the relevant module and a specific task such as "Add a due date to Projects, create a migration and test filtering. Keep it out of CSV." Review the diff and test permission denials before deploying.
 
-### Upgrade a 0.5.0 application
+### Upgrade a 0.5.0 or 0.6.0 application
 
-Commit local changes and back up the database. Run these commands from the application root with Lazy-Lanzy 0.6.0 installed.
+Commit local changes and back up the database. Run these commands from the application root with Lazy-Lanzy 0.6.1 installed.
 
 ```bash
 lazy-lanzy upgrade --check
@@ -122,7 +128,7 @@ uv run pytest
 lazy-lanzy check --strict
 ```
 
-The command stages files locally and rolls back write errors. It never runs database migrations. Review the new export permission migration for each module. Restore both source and database backups to undo a deployed migration. For older versions, use a separate reference project and manually merge the required changes.
+The command stages files locally and rolls back write errors. It never runs database migrations. Only upgrades from 0.5.0 need the new export permission migration. Restore both source and database backups to undo a deployed migration. For older versions, use a separate reference project and manually merge the required changes.
 
 ### Migrating a 0.3.x dashboard
 
@@ -206,7 +212,7 @@ lazy-lanzy init [PROJECT_NAME] [OPTIONS]
 | `--template`, `-t` | Template preset ID | `django-labb` |
 | `--output-dir`, `-o` | Directory that will contain the new project folder | Current directory |
 | `--python-version` | Generated project's Python version: `3.11`, `3.12`, `3.13`, or `3.14` | `3.12` |
-| `--database` | Database backend; v0.6.0 supports only `sqlite` | `sqlite` |
+| `--database` | Database backend; v0.6.1 supports only `sqlite` | `sqlite` |
 | `--dashboard` / `--no-dashboard` | Add a protected dashboard, account flows and appearance controls | Disabled |
 | `--dashboard-theme` | Enable the dashboard with `minimalist`, `glass` or experimental `neumorphic` | `minimalist` |
 | `--docs` / `--no-docs` | Generate AI-facing documentation (`AGENTS.md`, pointers, guides, `docs/`) | Enabled |
@@ -284,7 +290,7 @@ Shows available templates with version, supported Python versions/database, desc
 
 ### Global options
 
-`--help` shows command help for the root command and every subcommand. `--version` prints the installed version (for example `lazy-lanzy 0.6.0`). Shell completion is available via `--install-completion` and `--show-completion`.
+`--help` shows command help for the root command and every subcommand. `--version` prints the installed version (for example `lazy-lanzy 0.6.1`). Shell completion is available via `--install-completion` and `--show-completion`.
 
 ### Exit codes
 

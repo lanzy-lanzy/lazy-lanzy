@@ -2,6 +2,14 @@
 
 All notable changes to Lazy-Lanzy are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses semantic versioning within the `0.x` line.
 
+## [0.6.1] - 2026-12-27
+
+- Moved Users and Settings to the sidebar footer and added an icon-only toggle on the desktop divider. Staff can reach Django Admin from the account menu. Health and the development gallery remain available by URL.
+- Added precise active-link matching for views sharing an app namespace.
+- Added themed Unpoly dialogs for short record previews, CRUD forms, user role changes and bulk confirmation. Preserved validation, filters and full-page fallbacks.
+- Improved form borders and focus styling across all dashboard themes.
+- Added guided upgrades from 0.6.0 without database changes. Upgrades from 0.5.0 remain supported.
+
 ## [0.6.0] - 2026-12-27
 
 - Replaced sample dashboard data with permission-aware module totals, recent updates and creation trends.
