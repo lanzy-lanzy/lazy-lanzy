@@ -1,43 +1,5 @@
 {% extends "layouts/dashboard.html" %}
 {% block content %}
 <c-dashboard.page_header title="Users" description="Manage workspace roles and account access" />
-<section class="dash-card dash-panel directory">
-    <div class="panel-head"><h2>Members ({{ page.paginator.count }})</h2></div>
-    {% for message in messages %}<p role="status">{{ message }}</p>{% endfor %}
-    <c-dashboard.filter_bar>
-        <label>Find a member <input type="search" name="q" placeholder="Username or email" value="{{ query }}"></label>
-        {% if query %}<a href="{% url 'core:users' %}">Clear</a>{% endif %}
-    </c-dashboard.filter_bar>
-    {% if rows %}
-    <ul>
-        {% for member, role, choices in rows %}
-        <li>
-            <div class="customer"><span aria-hidden="true">{{ member.username|first|upper }}</span>
-                <div>{{ member.username }}{% if member == request.user %} (you){% endif %}<small>{{ member.email }}</small></div>
-            </div>
-            {% if member.is_active %}<span class="order-tag delivered">Active</span>{% else %}<span class="order-tag shipped">Inactive</span>{% endif %}
-            {% if choices %}
-            <form method="post" action="{% url 'core:update_user' member.pk %}?q={{ query|urlencode }}&amp;page={{ page.number }}">
-                {% csrf_token %}
-                <select class="dash-action" name="role" aria-label="Role for {{ member.username }}">
-                    {% if role == "Unassigned" %}<option disabled selected>Unassigned</option>{% endif %}
-                    {% for choice in choices %}<option {% if role == choice %}selected{% endif %}>{{ choice }}</option>{% endfor %}
-                </select>
-                <button class="dash-action" name="action" value="role">Save</button>
-                {% if member.is_active %}<button class="dash-action" name="action" value="deactivate">Deactivate</button>
-                {% else %}<button class="dash-action" name="action" value="activate">Activate</button>{% endif %}
-            </form>
-            {% else %}<strong>{{ role }}</strong>{% endif %}
-        </li>
-        {% endfor %}
-    </ul>
-    {% if page.has_other_pages %}
-    <nav aria-label="Member pages">
-        {% if page.has_previous %}<a href="?q={{ query|urlencode }}&amp;page={{ page.previous_page_number }}">Previous</a>{% endif %}
-        Page {{ page.number }} of {{ page.paginator.num_pages }}
-        {% if page.has_next %}<a href="?q={{ query|urlencode }}&amp;page={{ page.next_page_number }}">Next</a>{% endif %}
-    </nav>
-    {% endif %}
-    {% else %}<c-dashboard.empty_state>No matching members.</c-dashboard.empty_state>{% endif %}
-</section>
+{% include 'core/table.html' with title="Members" %}
 {% endblock %}

@@ -1,0 +1,294 @@
+"""Compare packaged templates offline. Never run code from the target project."""
+
+import difflib
+import json
+import os
+from dataclasses import dataclass, field, replace
+from importlib.resources import files
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from jinja2 import DictLoader
+
+from . import __version__, config
+from .crud import REGISTRY, read_registry, render_module
+from .docs_generator import STATUS_CONFLICT, plan_docs
+from .errors import GenerationError
+from .generator import scaffold_context, scaffold_environment
+from .inspection import inspect_project, load_manifest
+from .registry import registry
+
+MANIFEST = config.MANIFEST_FILENAME
+NEW = (
+    "apps/core/reports.py",
+    "apps/core/tables.py",
+    "templates/core/table.html",
+    "templates/core/confirm.html",
+    "templates/core/report.html",
+    "static/js/tables.js",
+)
+
+
+def checked(root, rel):
+    path = root / rel
+    if not path.resolve().is_relative_to(root) or path.resolve() != path:
+        raise GenerationError(f"Unsafe path in upgrade: {rel}")
+    return path
+
+
+def read(root, rel):
+    path = checked(root, rel)
+    return path.read_bytes() if path.exists() else None
+
+
+@dataclass
+class Upgrade:
+    root: Path
+    originals: dict = field(default_factory=dict)
+    updates: dict = field(default_factory=dict)
+    conflicts: list = field(default_factory=list)
+    candidates: dict = field(default_factory=dict)
+    reasons: dict = field(default_factory=dict)
+
+    def compare(self, rel, old, new, keep):
+        actual = read(self.root, rel)
+        self.originals[rel] = actual
+        current = actual.replace(b"\r\n", b"\n") if actual is not None else None
+        target = new.encode()
+        if current == target:
+            return
+        self.candidates[rel] = target
+        if old is not None and current == old.encode():
+            self.updates[rel] = target
+        elif old is None and actual is None:
+            self.updates[rel] = target
+        elif actual is not None and rel in keep and old is not None:
+            return
+        elif (
+            old != new
+            or actual is None
+            or rel.endswith(
+                ("/models.py", "/urls.py", "/forms.py", "/navigation.py", "/settings/base.py")
+            )
+        ):
+            self.conflicts.append(rel)
+            self.reasons[rel] = (
+                "missing source"
+                if actual is None
+                else "new path already exists"
+                if old is None
+                else "local changes"
+            )
+
+    def describe(self, diff=False):
+        lines = [
+            f"Target {__version__} · {len(self.updates)} pending · {len(self.conflicts)} conflicts"
+        ]
+        for rel in [*self.conflicts, *self.updates]:
+            if rel in self.conflicts:
+                lines.append(
+                    f"Review {rel} ({self.reasons.get(rel, 'documentation markers or missing file')})"
+                )
+            else:
+                lines.append("Update " + rel)
+            if diff and rel != MANIFEST:
+                before = (self.originals[rel] or b"").decode(errors="replace")
+                after = self.candidates[rel].decode()
+                lines.extend(
+                    difflib.unified_diff(
+                        before.splitlines(),
+                        after.splitlines(),
+                        rel,
+                        rel + " (proposed)",
+                        lineterm="",
+                    )
+                )
+        return "\n".join(lines)
+
+    def guide(self):
+        return f"""# Upgrade to {__version__}
+
+{self.describe()}
+
+## Review
+
+Run `lazy-lanzy upgrade --diff` locally. Review means the file is missing,
+customized or could not be verified. Reconcile each change with the original project.
+Keep model fields, project access rules and user notes. Review shared table dependencies,
+the visibility rules in apps/core/tables.py, report queries and the CSV field list.
+For CRUD modules apply the new export permission through a new migration.
+Preserve previously applied migrations. Never grant exports automatically.
+
+For each manually merged source file still flagged, pass `--keep relative/path`
+to both the preview and apply commands. This explicitly accepts the local file as reviewed.
+Resolve missing files and new path collisions before applying. Back up the database.
+Run `lazy-lanzy upgrade --dry-run`, then `lazy-lanzy upgrade --apply`.
+No project code or database migration runs during the upgrade.
+
+## Verify
+
+Run `uv run python manage.py check`, inspect `uv run python manage.py migrate --plan`,
+then run migrations and tests. Verify allowed and denied access, CSV columns,
+stale selections and dashboard counts. Run `lazy-lanzy check --strict`.
+To roll back after a successful upgrade, restore the prior source revision and
+matching database backup together.
+"""
+
+    def apply(self):
+        if self.conflicts:
+            raise GenerationError("Resolve all upgrade conflicts before applying.")
+        if not self.updates:
+            return
+        with TemporaryDirectory(dir=self.root) as tmp:
+            stage = Path(tmp)
+            for i, (rel, data) in enumerate(self.updates.items()):
+                (stage / f"new{i}").write_bytes(data)
+                if self.originals[rel] is not None:
+                    (stage / f"old{i}").write_bytes(self.originals[rel])
+            for rel, original in self.originals.items():
+                if read(self.root, rel) != original:
+                    raise GenerationError(f"{rel} changed during preview. Retry.")
+            done = []
+            try:
+                for i, rel in enumerate(self.updates):
+                    path = checked(self.root, rel)
+                    if read(self.root, rel) != self.originals[rel]:
+                        raise GenerationError(f"{rel} changed during apply.")
+                    os.replace(stage / f"new{i}", path)
+                    done.append((i, rel))
+            except BaseException as exc:
+                failed = []
+                for i, rel in reversed(done):
+                    try:
+                        path = checked(self.root, rel)
+                        if self.originals[rel] is None:
+                            path.unlink()
+                        else:
+                            os.replace(stage / f"old{i}", path)
+                    except (OSError, GenerationError):
+                        failed.append(rel)
+                if failed:
+                    recovery = stage.rename(self.root / (stage.name + "-recovery"))
+                    raise GenerationError(
+                        f"Restore failed for {failed}. Backups in {recovery}"
+                    ) from exc
+                raise
+
+
+def plan_upgrade(root, keep=()):
+    root = root.resolve()
+    result = Upgrade(root)
+    result.originals[MANIFEST] = read(root, MANIFEST)
+    m = load_manifest(root)
+    if m.template_version == __version__:
+        return result
+    if m.template_version != "0.5.0" or m.template_id != "django-labb":
+        raise GenerationError(
+            "Only v0.5.0 has a verified upgrade reference. Merge older versions manually."
+        )
+    options = config.InitOptions(
+        project=config.validate_project_name(m.project_name),
+        dashboard=m.dashboard,
+        dashboard_theme=m.dashboard_theme,
+        ai_docs=m.ai_docs,
+        tests_enabled=m.tests_enabled,
+        python_version=m.python_version,
+        database=m.database,
+    )
+    context = scaffold_context(options, registry.get(m.template_id))
+    env = scaffold_environment()
+    reference = json.loads(
+        files("lazy_lanzy").joinpath("reference_050.json").read_text(encoding="utf8")
+    )
+    oldenv = env.overlay(loader=DictLoader(reference))
+    oldcontext = dict(context, template_version="0.5.0", generator_version="0.5.0")
+    data = m.raw
+    paths = set(m.scaffold_files)
+    if m.dashboard:
+        result.originals[REGISTRY] = read(root, REGISTRY)
+        modules = read_registry(root)
+        for rel in paths:
+            if (
+                rel.startswith("apps/")
+                and rel.endswith("/list.html")
+                and rel.split("/")[1] not in modules
+            ):
+                raise GenerationError(f"Check missing module registration for {rel}")
+        for key in sorted(reference):
+            if not key.startswith("django_labb/"):
+                continue
+            rel = key.split("/", 1)[1]
+            if (
+                rel not in paths
+                or rel in {REGISTRY, "apps/core/sample_sales.py"}
+                or "migrations/" in rel
+            ):
+                continue
+            if rel.startswith("static/"):
+                old = reference[key]
+                new = env.loader.get_source(env, key)[0].replace("\r\n", "\n")
+            else:
+                old = oldenv.get_template(key).render(oldcontext)
+                new = env.get_template(key).render(context)
+            if old != new or rel in {
+                "config/urls.py",
+                "config/settings/base.py",
+                "apps/core/navigation.py",
+                "apps/core/urls.py",
+            }:
+                result.compare(rel, old, new, keep)
+        for rel in NEW:
+            key = "django_labb/" + rel
+            result.compare(rel, None, env.get_template(key).render(context), keep)
+            paths.add(rel)
+        for key, model in modules.items():
+            old = render_module(key, model, m.tests_enabled, oldenv, legacy=True)
+            folder = checked(root, f"apps/{key}/migrations")
+            initial = f"apps/{key}/migrations/0001_initial.py"
+            result.originals[initial] = read(root, initial)
+            extra = [
+                f
+                for f in folder.glob("*.py")
+                if f.name not in {"__init__.py", "0001_initial.py", "0002_export.py"}
+            ]
+            if not result.originals[initial] or extra:
+                result.conflicts.append(initial)
+                result.candidates[initial] = old[initial].encode()
+                result.reasons[initial] = (
+                    "custom migration history, preserve applied migrations and reconcile "
+                    "the export permission manually"
+                    if extra
+                    else "missing initial migration"
+                )
+            for rel, new in render_module(key, model, m.tests_enabled, env).items():
+                if "/migrations/" in rel and rel in old:
+                    continue
+                result.compare(rel, old.get(rel), new, keep)
+                paths.add(rel)
+    data["files"]["scaffold"] = sorted(paths)
+    data["generator"]["version"] = data["template"]["version"] = __version__
+    updated = replace(
+        m,
+        template_version=__version__,
+        generator_version=__version__,
+        scaffold_files=tuple(sorted(paths)),
+    )
+    facts = inspect_project(root, updated)
+    added = [rel for rel in result.updates if "/migrations/" in rel]
+    facts = replace(
+        facts,
+        migration_files=tuple(sorted(set(facts.migration_files + tuple(added)))),
+        files_present={**facts.files_present, **{r: True for r in NEW if m.dashboard}},
+    )
+    for entry in plan_docs(root, updated, facts).entries:
+        rel = entry.spec.path
+        if rel not in m.documentation_files:
+            continue
+        if entry.status == STATUS_CONFLICT or entry.old_text is None or entry.new_text is None:
+            result.originals[rel] = read(root, rel)
+            result.candidates[rel] = result.originals[rel] or b""
+            result.conflicts.append(rel)
+        elif entry.new_text != entry.old_text:
+            result.compare(rel, entry.old_text.replace("\r\n", "\n"), entry.new_text, ())
+    result.updates[MANIFEST] = json.dumps(data, indent=2, ensure_ascii=False).encode() + b"\n"
+    return result

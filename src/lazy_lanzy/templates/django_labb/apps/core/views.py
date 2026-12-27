@@ -10,7 +10,7 @@ from __future__ import annotations
 [% if dashboard %]
 from apps.accounts.roles import ANALYTICS
 
-from . import sample_sales
+from . import reports
 from .navigation import dashboard_page
 [% endif %]
 
@@ -19,7 +19,7 @@ from .navigation import dashboard_page
 [% endif %]@require_GET
 def home(request: HttpRequest) -> HttpResponse:
     """Render the labb-powered starter home page."""
-[% if dashboard %]    return dashboard_page(request, "core/home.html", **sample_sales.overview())
+[% if dashboard %]    return dashboard_page(request, "core/home.html", **reports.report(request))
 
 
 @never_cache
@@ -27,9 +27,7 @@ def home(request: HttpRequest) -> HttpResponse:
 @permission_required(ANALYTICS, raise_exception=True)
 @require_GET
 def analytics(request: HttpRequest) -> HttpResponse:
-    query = request.GET.get("q", "").strip().casefold()
-    rows = [row for row in sample_sales.channels() if query in row["name"].casefold()]
-    return dashboard_page(request, "core/analytics.html", rows=rows)
+    return dashboard_page(request, "core/analytics.html", **reports.report(request, True))
 
 
 @never_cache

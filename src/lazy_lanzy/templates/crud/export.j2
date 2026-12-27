@@ -1,0 +1,16 @@
+from django.db import migrations
+
+
+class Migration(migrations.Migration):
+    dependencies = [("[[ key ]]", "0001_initial")]
+    operations = [
+        migrations.AlterModelOptions(
+            name="[[ model|lower ]]",
+            options={
+                "ordering": ["name", "pk"],
+                "verbose_name": "[[ label ]]",
+                "verbose_name_plural": "[[ title|lower ]]",
+                "permissions": [("export_[[ model|lower ]]", "Can export records")],
+            },
+        ),
+    ]

@@ -46,6 +46,8 @@ def test_add_modules(tmp_path):
     database = (root / "docs/DATABASE_DESIGN.md").read_text(encoding="utf8")
     assert "Product" in database and "Person" in database
     assert "No concrete project models" not in database
+    guidance = (root / "AGENTS.md").read_text(encoding="utf8")
+    assert "Product" in guidance and "Person" in guidance and "EXPORT_FIELDS" in guidance
     before = snapshot(root)
     assert command(root, "products").exit_code != 0
     assert snapshot(root) == before

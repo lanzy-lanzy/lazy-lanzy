@@ -9,6 +9,7 @@ class [[ model ]](TimeStampedModel):
     active = models.BooleanField(default=True)
 
     class Meta:
+        permissions = [("export_[[ model|lower ]]", "Can export records")]
         ordering = ["name", "pk"]
         verbose_name = "[[ label ]]"
         verbose_name_plural = "[[ title|lower ]]"

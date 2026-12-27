@@ -6,7 +6,7 @@
     <h2>Delete “{{ record.name }}”?</h2>
     <p>This permanently removes the record.</p>
     <div class="record-actions">
-        <a href="{% url '[[ key ]]:detail' record.pk %}">Cancel</a>
+        <a href="{% if record and not request.GET.from_list %}{% url '[[ key ]]:detail' record.pk %}{% else %}{{ table.back }}{% endif %}">Cancel</a>
         <button class="dash-action danger" type="submit">Delete [[ label ]]</button>
     </div>
 </form>

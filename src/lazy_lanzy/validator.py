@@ -394,6 +394,12 @@ def _check_crud(report: CheckReport, root: Path) -> None:
         source = ast.unparse(tree)
         if f"{key}.{{}}_{model.lower()}" not in source or "permission_required(" not in source:
             problems.append(f"Check model and permission wiring for {key}")
+        if "apps/core/tables.py" in report.manifest.scaffold_files:
+            model_source = _read_text(path.with_name("models.py")) or ""
+            if "table.submit()" not in source or "fields=EXPORT_FIELDS" not in source:
+                problems.append(f"Check table submission and export fields for {key}")
+            if f"export_{model.lower()}" not in model_source:
+                problems.append(f"Missing export permission on {key}.{model}")
     for rel in report.manifest.scaffold_files:
         match = re.fullmatch(r"apps/(\w+)/templates/\1/list\.html", rel)
         if match and match[1] not in modules:
@@ -476,6 +482,18 @@ def _check_files(report: CheckReport, root: Path) -> None:
         template_assets.extend(sorted(config.DASHBOARD_FILES))
         if manifest.template_version in {"0.2.0", "0.2.1", "0.3.0", "0.4.0"}:
             template_assets.remove("config/crud.json")
+        if manifest.template_version in {"0.2.0", "0.2.1", "0.3.0", "0.4.0", "0.5.0"}:
+            for item in (
+                "apps/core/reports.py",
+                "apps/core/tables.py",
+                "templates/core/table.html",
+                "templates/core/confirm.html",
+                "templates/core/report.html",
+                "static/js/tables.js",
+            ):
+                template_assets.remove(item)
+            if "apps/core/sample_sales.py" in manifest.scaffold_files:
+                template_assets.append("apps/core/sample_sales.py")
         if manifest.template_version not in {"0.2.0", "0.2.1"}:
             template_assets.extend(sorted(config.AUTH_FILES))
             if manifest.tests_enabled:
@@ -1316,7 +1334,11 @@ def _check_templates(report: CheckReport, root: Path) -> None:
                     {
                         "apps/core/navigation.py": ["has_perm", "is_staff", "core:users"],
                         "apps/accounts/members.py": ["@require_POST", "member_access"],
-                        "templates/accounts/users.html": ["csrf_token", "core:update_user"],
+                        (
+                            "templates/core/table.html"
+                            if (root / "templates/core/table.html").exists()
+                            else "templates/accounts/users.html"
+                        ): ["csrf_token", "core:update_user"],
                         "apps/accounts/views.py": ['role_group("Viewer")'],
                     }
                 )

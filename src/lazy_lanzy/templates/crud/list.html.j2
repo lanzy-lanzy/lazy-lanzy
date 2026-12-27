@@ -1,48 +1,5 @@
 {% extends "layouts/dashboard.html" %}
 {% block content %}
 <c-dashboard.page_header title="[[ title ]]" description="Browse and manage [[ title|lower ]]" />
-<section class="dash-card dash-panel crud">
-    <div class="panel-head">
-        <h2>[[ title ]] ({{ page.paginator.count }})</h2>
-        {% if perms.[[ key ]].add_[[ model|lower ]] %}<a class="dash-action primary" href="{% url '[[ key ]]:create' %}">Add [[ label ]]</a>{% endif %}
-    </div>
-    {% for message in messages %}<p role="status">{{ message }}</p>{% endfor %}
-    <c-dashboard.filter_bar>
-        <label>Search <input name="q" type="search" value="{{ query }}" placeholder="Name or description"></label>
-        <label>Status
-            <select name="status" class="dash-action">
-                <option value="">All</option>
-                <option value="active" {% if status == "active" %}selected{% endif %}>Active</option>
-                <option value="inactive" {% if status == "inactive" %}selected{% endif %}>Inactive</option>
-            </select>
-        </label>
-        {% if query or status %}<a href="{% url '[[ key ]]:list' %}">Clear</a>{% endif %}
-    </c-dashboard.filter_bar>
-    {% if page %}
-    <c-dashboard.data_table caption="[[ title ]]">
-        <thead><tr><th scope="col">Name</th><th scope="col">Status</th><th class="optional" scope="col">Updated</th><th scope="col">Actions</th></tr></thead>
-        <tbody>
-            {% for row in page %}
-            <tr>
-                <th scope="row"><a href="{% url '[[ key ]]:detail' row.pk %}">{{ row.name }}</a></th>
-                <td>{% if row.active %}<span class="order-tag delivered">Active</span>{% else %}<span class="order-tag shipped">Inactive</span>{% endif %}</td>
-                <td class="optional">{{ row.updated_at|date:"M j, Y" }}</td>
-                <td><div class="record-actions">
-                    <a href="{% url '[[ key ]]:detail' row.pk %}">View</a>
-                    {% if perms.[[ key ]].change_[[ model|lower ]] %}<a href="{% url '[[ key ]]:edit' row.pk %}">Edit</a>{% endif %}
-                    {% if perms.[[ key ]].delete_[[ model|lower ]] %}<a class="danger" href="{% url '[[ key ]]:delete' row.pk %}">Delete</a>{% endif %}
-                </div></td>
-            </tr>
-            {% endfor %}
-        </tbody>
-    </c-dashboard.data_table>
-    {% if page.has_other_pages %}
-    <nav class="record-actions" aria-label="[[ title ]] pages">
-        {% if page.has_previous %}<a href="?q={{ query|urlencode }}&amp;status={{ status|urlencode }}&amp;page={{ page.previous_page_number }}">Previous</a>{% endif %}
-        Page {{ page.number }} of {{ page.paginator.num_pages }}
-        {% if page.has_next %}<a href="?q={{ query|urlencode }}&amp;status={{ status|urlencode }}&amp;page={{ page.next_page_number }}">Next</a>{% endif %}
-    </nav>
-    {% endif %}
-    {% else %}<c-dashboard.empty_state>{% if query or status %}No matches. Try clearing the filters.{% else %}No [[ title|lower ]] yet.{% endif %}</c-dashboard.empty_state>{% endif %}
-</section>
+{% include 'core/table.html' with title="[[ title ]]" singular="[[ label ]]" can_add=perms.[[ key ]].add_[[ model|lower ]] %}
 {% endblock %}

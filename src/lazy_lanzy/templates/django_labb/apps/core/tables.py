@@ -1,0 +1,273 @@
+"""Shared list state, permission-scoped data and signed selection snapshots."""
+
+import csv
+import hashlib
+import json
+from datetime import date
+from urllib.parse import urlencode
+
+from django.contrib import messages
+from django.contrib.auth import get_user_model
+from django.core import signing
+from django.core.exceptions import PermissionDenied
+from django.core.paginator import Paginator
+from django.db import transaction
+from django.db.models import Q
+from django.http import HttpResponse, JsonResponse
+from django.shortcuts import redirect
+from django.urls import reverse
+from django.utils import timezone
+
+from apps.accounts.roles import MANAGE, member_access
+
+from .navigation import dashboard_page
+
+FILTERS = ("q", "status", "start", "end")
+PARAMS = (*FILTERS, "sort", "size", "page")
+SIZES = (10, 15, 25, 50, 100)
+LIMIT = 5000
+
+
+def state(request, **changes):
+    values = {k: request.GET.get(k) for k in PARAMS}
+    values.update(changes)
+    return urlencode({k: v for k, v in values.items() if v})
+
+
+def visible(user, model):
+    """Apply any additional project record restrictions here for all surfaces."""
+    if not user.has_perm(f"{model._meta.app_label}.view_{model._meta.model_name}"):
+        return model.objects.none()
+    return model.objects.all()
+
+
+def day(value):
+    try:
+        return date.fromisoformat(value or "")
+    except ValueError:
+        return None
+
+
+def fingerprint(obj, users):
+    if users:
+        data = [
+            obj.username,
+            obj.email,
+            obj.first_name,
+            obj.last_name,
+            str(obj.date_joined),
+            obj.is_active,
+            obj.is_superuser,
+            obj.is_staff,
+            sorted(p.pk for p in obj.user_permissions.all()),
+            sorted(
+                (g.pk, g.name, sorted(p.pk for p in g.permissions.all())) for g in obj.groups.all()
+            ),
+        ]
+    else:
+        data = [str(getattr(obj, f.attname)) for f in obj._meta.concrete_fields]
+    return hashlib.sha256(json.dumps(data).encode()).hexdigest()
+
+
+class Table:
+    def __init__(self, request, model, *, users=False, fields=()):
+        self.request = request
+        self.users = users
+        self.model = model
+        self.key = model._meta.app_label
+        self.fields = fields
+        self.base = reverse("core:users" if users else f"{self.key}:list")
+        self.params = state(request)
+        self.back = self.base + ("?" + self.params if self.params else "")
+        self.scope = urlencode({k: request.GET.get(k, "") for k in FILTERS})
+        self.salt = f"{request.session.session_key}:{request.user.pk}:{self.key}:{self.scope}"
+        self.storage = hashlib.sha256(self.salt.encode()).hexdigest()
+        self.active = "is_active" if users else "active"
+        self.name = "username" if users else "name"
+        self.date = "date_joined" if users else "updated_at"
+        self.query = request.GET.get("q", "").strip()
+        self.status = request.GET.get("status", "")
+        self.sort = request.GET.get("sort", self.name)
+        if self.sort.removeprefix("-") not in (self.name, self.active, self.date):
+            self.sort = self.name
+        self.size = next((s for s in SIZES if str(s) == request.GET.get("size")), 15)
+        self.actions = {}
+        for action in ("change", "delete", "export"):
+            grant = f"{self.key}.{action}_{model._meta.model_name}"
+            self.actions[action] = action == "change" if users else request.user.has_perm(grant)
+
+    def queryset(self):
+        if self.users:
+            qs = self.model.objects.prefetch_related(
+                "groups__permissions__content_type", "user_permissions"
+            )
+            if self.query:
+                qs = qs.filter(Q(username__icontains=self.query) | Q(email__icontains=self.query))
+        else:
+            qs = visible(self.request.user, self.model)
+            if self.query:
+                qs = qs.filter(Q(name__icontains=self.query) | Q(description__icontains=self.query))
+        if self.status in ("active", "inactive"):
+            qs = qs.filter(**{self.active: self.status == "active"})
+        for key, op in (("start", "gte"), ("end", "lte")):
+            value = day(self.request.GET.get(key))
+            if value:
+                qs = qs.filter(**{f"{self.date}__date__{op}": value})
+        return qs.order_by(self.sort, "pk")
+
+    def eligible(self, obj):
+        if not self.users:
+            return True
+        role, choices = member_access(self.request.user, obj)
+        return bool(choices) and role != "Manager"
+
+    def token(self, obj):
+        return signing.dumps([obj.pk, fingerprint(obj, self.users)], salt=self.salt)
+
+    def context(self):
+        page = Paginator(self.queryset(), self.size).get_page(self.request.GET.get("page"))
+        rows = []
+        for obj in page:
+            role, choices = member_access(self.request.user, obj) if self.users else ("", ())
+            token = self.token(obj) if self.eligible(obj) else ""
+            rows.append((obj, role, choices, token))
+        headings = [
+            (self.name, "Member" if self.users else "Name"),
+            (self.active, "Status"),
+            (self.date, "Joined" if self.users else "Updated"),
+        ]
+        columns = [
+            (k, label, state(self.request, sort="-" + k if self.sort == k else k, page=1))
+            for k, label in headings
+        ]
+        pages = [
+            (n, state(self.request, page=n) if isinstance(n, int) else "")
+            for n in page.paginator.get_elided_page_range(page.number, on_each_side=1)
+        ]
+        return dict(
+            table=self,
+            rows=rows,
+            page=page,
+            pages=pages,
+            columns=columns,
+            sizes=SIZES,
+            query=self.query,
+            status=self.status,
+            params=self.params,
+        )
+
+    def selection(self):
+        tokens = {}
+        protected = 0
+        for i, obj in enumerate(self.queryset().iterator(chunk_size=250)):
+            if i >= LIMIT:
+                return JsonResponse(
+                    {"error": "Over 5,000 matches. Narrow your filters."}, status=400
+                )
+            if self.eligible(obj):
+                tokens[str(obj.pk)] = self.token(obj)
+            else:
+                protected += 1
+        return JsonResponse({"tokens": tokens, "protected": protected})
+
+    def conflict(self):
+        messages.error(self.request, "Selection changed or expired. Nothing applied. Review again.")
+        return redirect(self.back)
+
+    def submit(self):
+        post = self.request.POST
+        action = post.get("action")
+        if action == "select":
+            if not any(self.actions.values()):
+                raise PermissionDenied
+            return self.selection()
+        grant = "change" if action in ("activate", "deactivate") else action
+        if not self.actions.get(grant) or action == "change":
+            raise PermissionDenied
+        if action == "export" and post.get("range") in ("page", "filtered"):
+            rows = self.queryset()
+            if post["range"] == "page":
+                rows = Paginator(rows, self.size).get_page(self.request.GET.get("page"))
+            return self.export(rows)
+        try:
+            if post.get("confirm"):
+                confirmed, expected = signing.loads(
+                    post["confirm"], salt=self.salt + ":confirm", max_age=600
+                )
+                if confirmed != action:
+                    raise PermissionDenied
+            else:
+                tokens = (
+                    json.loads(post["selection"]) if post.get("selection") else post.getlist("pick")
+                )
+                if not isinstance(tokens, list) or not 0 < len(tokens) <= LIMIT:
+                    return self.conflict()
+                expected = [signing.loads(value, salt=self.salt, max_age=1800) for value in tokens]
+        except (signing.BadSignature, TypeError, ValueError, AttributeError):
+            return self.conflict()
+        versions = dict(expected)
+        if not versions or len(versions) != len(expected):
+            return self.conflict()
+        with transaction.atomic():
+            actor = get_user_model().objects.filter(pk=self.request.user.pk).first()
+            permission = (
+                MANAGE if self.users else f"{self.key}.{grant}_{self.model._meta.model_name}"
+            )
+            if not actor or not actor.has_perm(permission):
+                raise PermissionDenied
+            self.request.user = actor
+            rows = list(self.queryset().filter(pk__in=versions).select_for_update())
+            if len(rows) != len(versions) or any(
+                not self.eligible(obj) or fingerprint(obj, self.users) != versions[obj.pk]
+                for obj in rows
+            ):
+                return dashboard_page(
+                    self.request,
+                    "core/confirm.html",
+                    table=self,
+                    stale=True,
+                    originals=[obj for obj in rows if self.eligible(obj)],
+                )
+            if action == "export":
+                return self.export(rows)
+            if not post.get("confirm"):
+                token = signing.dumps(
+                    [action, expected], salt=self.salt + ":confirm", compress=True
+                )
+                return dashboard_page(
+                    self.request,
+                    "core/confirm.html",
+                    table=self,
+                    action=action,
+                    count=len(rows),
+                    originals=rows,
+                    token=token,
+                )
+            if action == "delete":
+                self.model.objects.filter(pk__in=versions).delete()
+            else:
+                changes = {self.active: action == "activate"}
+                if not self.users:
+                    changes["updated_at"] = timezone.now()
+                self.model.objects.filter(pk__in=versions).update(**changes)
+        messages.success(self.request, f"{action.title()} completed for {len(rows)} records.")
+        return redirect(self.back)
+
+    def export(self, rows):
+        columns = self.request.POST.getlist("fields")
+        if not columns or not set(columns).issubset(self.fields):
+            raise PermissionDenied
+        response = HttpResponse(content_type="text/csv; charset=utf-8")
+        response["Content-Disposition"] = f'attachment; filename="{self.key}.csv"'
+        response.write("\ufeff")
+        writer = csv.writer(response)
+        writer.writerow(columns)
+        for obj in rows:
+            values = []
+            for name in columns:
+                value = str(getattr(obj, name))
+                if value.lstrip().startswith(("=", "+", "-", "@")):
+                    value = "'" + value
+                values.append(value)
+            writer.writerow(values)
+        return response

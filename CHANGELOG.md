@@ -2,6 +2,14 @@
 
 All notable changes to Lazy-Lanzy are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses semantic versioning within the `0.x` line.
 
+## [0.6.0] - 2026-12-27
+
+- Replaced sample dashboard data with permission-aware module totals, recent updates and creation trends.
+- Added sortable, filterable tables, mobile layouts, drawers, column preferences and cross-page selection. Bulk changes recheck the selected records before committing. Users has additional account safeguards.
+- Added per-module CSV permissions, explicit field lists and page, filtered or selected exports.
+- Added offline upgrade previews, local migration guidance, conflict checks and rollback on write errors for 0.5.0 projects.
+- Updated generated AI instructions and dashboard examples. Run migrations after upgrading and assign export permissions explicitly.
+
 ## [0.5.0] - 2026-12-27
 
 ### CRUD generation

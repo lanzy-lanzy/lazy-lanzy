@@ -27,7 +27,7 @@ A single Django process serves server-rendered HTML pages. Views return Django t
 [% if dashboard %]| `templates/base.html` | Shared HTML, labb dependencies and local assets. |
 | `templates/layouts/` | Public header and footer or the dashboard shell. |
 | `apps/core/navigation.py` | Grouped navigation and dashboard context. |
-| `templates/core/` | Dashboard overview at `/`, sample Analytics at `/analytics/` and Settings at `/settings/`. The initial style is `[[ dashboard_theme ]]`. [% if authentication %]The dashboard and its development gallery require sign-in. The optional public landing mode moves workspace pages under `/dashboard/`.[% else %]All three example pages are public.[% endif %] |
+| `templates/core/` | Dashboard overview at `/`, Analytics at `/analytics/` and Settings at `/settings/`. The initial style is `[[ dashboard_theme ]]`. [% if authentication %]The dashboard and its development gallery require sign-in. The optional public landing mode moves workspace pages under `/dashboard/`.[% else %]All three example pages are public.[% endif %] |
 [% else %]| `templates/base.html` | Base HTML document: `lb_tags`, theme attribute, labb dependencies, header/footer includes, content blocks. |
 | `templates/cotton/components/site_header.html` | Project-owned navigation component, used as `<c-components.site_header />`. |
 | `templates/cotton/components/site_footer.html` | Project-owned footer component, used as `<c-components.site_footer />`. |

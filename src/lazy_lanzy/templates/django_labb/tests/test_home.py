@@ -36,17 +36,11 @@ def test_public_layout():
     assert 'id="sidebar"' not in html
 
 
-def test_sales_overview(client):
+def test_empty_overview(client):
     response = client.get(reverse("core:home"))
-    context = response.context
-    assert sum(row["orders"] for row in context["channels"]) == context["total_orders"]
-    assert sum(count for _, count, _ in context["statuses"]) == context["total_orders"]
-    assert sum(row["share"] for row in context["channels"]) == 100
-    assert context["charts"][0]["bars"][-1]["value"] == context["metrics"][0]["value"]
-    assert context["charts"][1]["bars"][-1]["value"] == context["metrics"][1]["value"]
-    html = response.content.decode()
-    assert "Sample data" in html and "Recent orders" in html
-    assert "manage.py" not in html
+    assert response.context["total"] == 0
+    assert response.context["rows"] == []
+    assert "Workspace overview" in response.content.decode()
 
 
 def test_component_gallery(client):
@@ -58,10 +52,10 @@ def test_component_gallery(client):
 
 def test_filter(client):
     filtered = client.get(reverse("core:analytics"), {"q": "retail"}).content.decode()
-    assert "Retail" in filtered and "Wholesale" not in filtered
+    assert "No matches" in filtered
     assert 'value="retail"' in filtered
     response = client.get(reverse("core:analytics"), {"q": "missing"})
-    assert "No matching channels" in response.content.decode()
+    assert "No matches" in response.content.decode()
 [% else %]"""Tests for the starter home page."""
 
 from __future__ import annotations

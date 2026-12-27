@@ -77,6 +77,9 @@ def add_crud(root: Path, key: str, model: str | None, dry_run: bool) -> list[str
     manifest = load_manifest(root)
     if manifest.template_id != "django-labb" or not manifest.dashboard:
         raise UsageError("CRUD modules require a django-labb dashboard project.")
+    for dependency in ("apps/core/tables.py", "templates/core/table.html"):
+        if not _check_path(root, dependency).is_file():
+            raise GenerationError(f"Missing {dependency}. Run lazy-lanzy upgrade first.")
     registry = _check_path(root, REGISTRY)
     metadata = _check_path(root, MANIFEST_FILENAME)
     modules = read_registry(root)
@@ -93,7 +96,18 @@ def add_crud(root: Path, key: str, model: str | None, dry_run: bool) -> list[str
             f"Module {key} conflicts with existing files or registration. No changes made."
         )
 
-    env = scaffold_environment()
+    files = render_module(key, model, manifest.tests_enabled, scaffold_environment())
+    modules[key] = model
+    data = manifest.raw
+    data["files"]["scaffold"] = sorted(set(manifest.scaffold_files) | set(files) | {REGISTRY})
+    if not dry_run:
+        _install(root, root / app, files, {registry: modules, metadata: data})
+    return [*files, REGISTRY, MANIFEST_FILENAME]
+
+
+def render_module(key, model, tests_enabled, env, *, legacy=False):
+    app = f"apps/{key}"
+    test = f"tests/test_crud_{key}.py"
     context = dict(
         key=key,
         model=model,
@@ -105,9 +119,11 @@ def add_crud(root: Path, key: str, model: str | None, dry_run: bool) -> list[str
         f"{app}/{part}.py": part for part in ("apps", "models", "forms", "views", "urls", "admin")
     }
     templates[f"{app}/migrations/0001_initial.py"] = "migration"
+    if not legacy:
+        templates[f"{app}/migrations/0002_export.py"] = "export"
     for page in ("list", "detail", "form", "delete"):
         templates[f"{app}/templates/{key}/{page}.html"] = page + ".html"
-    if manifest.tests_enabled:
+    if tests_enabled:
         templates[test] = "tests"
     try:
         for rel, template in templates.items():
@@ -115,12 +131,7 @@ def add_crud(root: Path, key: str, model: str | None, dry_run: bool) -> list[str
     except TemplateError as exc:
         raise GenerationError(f"Cannot render CRUD templates: {exc}") from exc
 
-    modules[key] = model
-    data = manifest.raw
-    data["files"]["scaffold"] = sorted(set(manifest.scaffold_files) | set(files) | {REGISTRY})
-    if not dry_run:
-        _install(root, root / app, files, {registry: modules, metadata: data})
-    return [*files, REGISTRY, MANIFEST_FILENAME]
+    return files
 
 
 def _install(root, app, files, updates):

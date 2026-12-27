@@ -45,6 +45,7 @@ from lazy_lanzy.errors import LazyLanzyError, UsageError
 from lazy_lanzy.generator import GenerationResult, generate_project
 from lazy_lanzy.inspection import load_manifest
 from lazy_lanzy.registry import TemplateSpec, registry
+from lazy_lanzy.upgrade import plan_upgrade
 from lazy_lanzy.validator import CheckReport, check_project
 
 console = Console()
@@ -90,6 +91,39 @@ def crud(
         typer.echo(
             "Grant model permissions in Django admin. Refresh guidance with lazy-lanzy docs."
         )
+
+
+@app.command()
+def upgrade(
+    path: Annotated[Path | None, typer.Option("--path")] = None,
+    check: bool = False,
+    dry_run: bool = False,
+    diff: bool = False,
+    guide: bool = False,
+    apply: bool = False,
+    keep: Annotated[
+        list[str] | None, typer.Option("--keep", help="Preserve a manually reconciled file.")
+    ] = None,
+) -> None:
+    """Preview a 0.5.0 upgrade. Use --apply for all-or-nothing updates."""
+    try:
+        if (apply or guide) and (dry_run or check or diff or (apply and guide)):
+            raise UsageError("Run preview, guide and apply separately.")
+        root = _require_project_root(path)
+        plan = plan_upgrade(root, keep or ())
+        typer.echo(plan.describe(diff))
+        if guide:
+            with (root / "UPGRADE_GUIDE.md").open("x", encoding="utf8") as stream:
+                stream.write(plan.guide())
+            return
+        if plan.conflicts:
+            raise UsageError("No changes applied. Use --guide for migration guidance.")
+        if apply:
+            plan.apply()
+            typer.echo("Upgrade complete. Review migrations before running manage.py migrate.")
+    except (LazyLanzyError, OSError, UnicodeError) as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(code=1) from exc
 
 
 T = TypeVar("T")

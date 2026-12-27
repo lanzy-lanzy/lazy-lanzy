@@ -1,0 +1,126 @@
+"""Exercise offline comparisons and rollback using the bundled 0.5.0 templates."""
+
+import json
+import os
+from importlib.resources import files
+
+import pytest
+from jinja2 import DictLoader
+from typer.testing import CliRunner
+
+from lazy_lanzy import cli, config
+from lazy_lanzy.crud import add_crud, render_module
+from lazy_lanzy.errors import GenerationError
+from lazy_lanzy.generator import scaffold_context, scaffold_environment
+from lazy_lanzy.inspection import load_manifest
+from lazy_lanzy.registry import registry
+from lazy_lanzy.upgrade import MANIFEST, NEW, Upgrade, plan_upgrade
+
+runner = CliRunner()
+
+
+def snapshot(root):
+    return {p.relative_to(root): p.read_bytes() for p in root.rglob("*") if p.is_file()}
+
+
+def legacy(tmp_path, docs=True):
+    args = ["init", "legacy", "--dashboard", "--yes", "-o", str(tmp_path)]
+    if not docs:
+        args.append("--no-docs")
+    assert runner.invoke(cli.app, args).exit_code == 0
+    root = tmp_path / "legacy"
+    add_crud(root, "projects", None, False)
+    reference = json.loads(
+        files("lazy_lanzy").joinpath("reference_050.json").read_text(encoding="utf8")
+    )
+    env = scaffold_environment().overlay(loader=DictLoader(reference))
+    opts = config.InitOptions(
+        project=config.validate_project_name("legacy"), dashboard=True, ai_docs=docs
+    )
+    context = scaffold_context(opts, registry.get("django-labb"))
+    context.update(template_version="0.5.0", generator_version="0.5.0")
+    data = load_manifest(root).raw
+    paths = data["files"]["scaffold"]
+    for rel in (*NEW, "apps/projects/migrations/0002_export.py"):
+        (root / rel).unlink()
+        paths.remove(rel)
+    paths.append("apps/core/sample_sales.py")
+    for rel in paths:
+        key = "django_labb/" + rel
+        if key in reference and rel != "config/crud.json":
+            source = (
+                reference[key]
+                if rel.startswith("static/")
+                else env.get_template(key).render(context)
+            )
+            (root / rel).write_text(source, encoding="utf8")
+    for rel, body in render_module("projects", "Project", True, env, legacy=True).items():
+        (root / rel).write_text(body, encoding="utf8")
+    data["template"]["version"] = data["generator"]["version"] = "0.5.0"
+    (root / MANIFEST).write_text(json.dumps(data), encoding="utf8")
+    return root
+
+
+@pytest.mark.parametrize("docs", [True, False])
+def test_upgrade(tmp_path, docs):
+    root = legacy(tmp_path, docs)
+    args = ["upgrade", "--path", str(root)]
+    before = snapshot(root)
+    with pytest.raises(GenerationError, match="upgrade"):
+        add_crud(root, "events", None, False)
+    for flag in ("--dry-run", "--check", "--diff"):
+        preview = runner.invoke(cli.app, [*args, flag])
+        assert preview.exit_code == 0, preview.output
+        assert "0002_export.py" in preview.output
+    assert snapshot(root) == before
+    extra = root / "apps/projects/migrations/0002_local.py"
+    extra.write_text("# custom migration", encoding="utf8")
+    assert "custom migration history" in plan_upgrade(root).guide()
+    with pytest.raises(GenerationError):
+        plan_upgrade(root).apply()
+    extra.unlink()
+    path = root / "apps/projects/views.py"
+    proposal = plan_upgrade(root).updates["apps/projects/views.py"]
+    path.write_bytes(path.read_bytes() + b"# custom")
+    before = snapshot(root)
+    assert runner.invoke(cli.app, [*args, "--apply"]).exit_code != 0
+    assert snapshot(root) == before
+    assert runner.invoke(cli.app, [*args, "--guide"]).exit_code == 0
+    assert "apps/projects/views.py" in (root / "UPGRADE_GUIDE.md").read_text(encoding="utf8")
+    path.write_bytes(proposal + b"# custom")
+    result = runner.invoke(cli.app, [*args, "--keep", "apps/projects/views.py", "--apply"])
+    assert result.exit_code == 0, result.output
+    assert path.read_bytes() == proposal + b"# custom"
+    assert (root / "AGENTS.md").exists() == docs
+    assert not plan_upgrade(root).updates
+    assert runner.invoke(cli.app, ["check", "--strict", str(root)]).exit_code == 0
+
+
+def test_upgrade_rollback(tmp_path, monkeypatch):
+    plan = Upgrade(tmp_path)
+    for i in range(53):
+        name = str(i)
+        (tmp_path / name).write_bytes(b"old" if i < 50 else b"edit")
+        plan.compare(name, "old", "new", ())
+    assert len(plan.updates) == 50 and len(plan.conflicts) == 3
+    before = snapshot(tmp_path)
+    with pytest.raises(GenerationError):
+        plan.apply()
+    assert snapshot(tmp_path) == before
+    plan.conflicts.clear()
+    plan.compare(MANIFEST, None, "new manifest", ())
+    replace = os.replace
+
+    def fail_manifest(src, dst):
+        if dst.name == MANIFEST:
+            raise OSError("write failure")
+        replace(src, dst)
+
+    monkeypatch.setattr(os, "replace", fail_manifest)
+    with pytest.raises(OSError, match="write failure"):
+        plan.apply()
+    assert snapshot(tmp_path) == before
+    (tmp_path / "4").write_bytes(b"changed")
+    with pytest.raises(GenerationError, match="changed"):
+        plan.apply()
+    assert (tmp_path / "0").read_bytes() == b"old"

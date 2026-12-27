@@ -1,0 +1,81 @@
+"""Current records only. Removed rows and prior edits have no event history."""
+
+from datetime import date, timedelta
+
+from django.apps import apps
+from django.conf import settings
+from django.db.models import Count, Max, Q
+from django.db.models.functions import TruncDate
+from django.urls import reverse
+from django.utils import timezone
+
+from .tables import day, visible
+
+
+def report(request, analytics=False):
+    today = timezone.localdate()
+    end = min(day(request.GET.get("end")) or today, today)
+    first = date.fromordinal(max(1, end.toordinal() - 365))
+    default = date.fromordinal(max(1, end.toordinal() - 29))
+    start = max(first, min(day(request.GET.get("start")) or default, end))
+    interval = (end - start).days + 1
+    width = (interval + 9) // 10
+    bars = [{"day": start + timedelta(days=i), "count": 0} for i in range(0, interval, width)]
+    query = request.GET.get("q", "").strip() if analytics else ""
+    rows, recent = [], []
+    for key, name in settings.CRUD_MODULES.items():
+        if not request.user.has_perm(f"{key}.view_{name.lower()}"):
+            continue
+        label = key.replace("_", " ").title()
+        if query.casefold() not in label.casefold():
+            continue
+        model = apps.get_model(key, name)
+        fields = {f.name for f in model._meta.fields}
+        qs = visible(request.user, model)
+        stats = {"total": Count("pk")}
+        if "active" in fields:
+            stats["active"] = Count("pk", filter=Q(active=True))
+        if "updated_at" in fields:
+            stats["latest"] = Max("updated_at")
+            if not analytics:
+                for obj in qs.order_by("-updated_at", "-pk")[:5]:
+                    recent.append(
+                        (obj.updated_at, label, str(obj), reverse(f"{key}:detail", args=[obj.pk]))
+                    )
+        row = qs.aggregate(**stats)
+        row.update(label=label, url=reverse(f"{key}:list"))
+        if "active" in row:
+            row["inactive"] = row["total"] - row["active"]
+        if "created_at" in fields:
+            row["created"] = 0
+            daily = (
+                qs.annotate(day=TruncDate("created_at"))
+                .filter(day__range=(start, end))
+                .values("day")
+                .annotate(n=Count("pk"))
+                .order_by()
+            )
+            for item in daily:
+                bars[(item["day"] - start).days // width]["count"] += item["n"]
+                row["created"] += item["n"]
+        rows.append(row)
+    peak = max(b["count"] for b in bars) or 1
+    for bar in bars:
+        bar["height"] = round(bar["count"] * 100 / peak)
+    total = sum(r["total"] for r in rows)
+    created = sum(r.get("created", 0) for r in rows)
+    for row in rows:
+        row["share"] = round(100 * row["total"] / (total or 1))
+    return dict(
+        rows=rows,
+        module_count=len(rows),
+        total=total,
+        created=created,
+        bars=bars,
+        query=query,
+        width=width,
+        recent=sorted(recent, reverse=True)[:5],
+        start=start,
+        end=end,
+        active=sum(r.get("active", 0) for r in rows),
+    )

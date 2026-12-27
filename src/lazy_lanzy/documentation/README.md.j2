@@ -20,7 +20,17 @@ Run `uv run python manage.py createsuperuser` after migrating. Sign in as that u
 
 Only superusers can appoint or edit Managers through Users. Self-edits, staff, superusers, custom groups and individual grants are protected. Use Django admin for exceptional accounts. Staff access alone grants no dashboard permissions. Views and menus check effective Django permissions, including direct grants. All signed-in users get the base Viewer pages, even without a group.
 
-[% endif %][% if crud %]## Generate a CRUD module
+[% endif %][% if crud %][% if files_present.get("apps/core/reports.py") %]## Work with application records
+
+The dashboard counts records in registered modules the signed-in user can view. Analytics also requires `auth.view_dashboard_analytics`. The period filters creation counts for surviving records over at most 366 days. Totals and status counts describe current rows. Deleted records and earlier edits have no history here. Check `apps/core/reports.py` when changing model fields. Put shared row restrictions in `visible()` in `apps/core/tables.py` and test the list, detail, writes, reports and downloads with two users.
+
+Filter a list, choose a page size, sort a heading and hide a column. Open Edit, save and check that the query survives. The drawer has a full-page fallback. Select rows across pages or select all matching rows and uncheck exceptions. A filter change starts a new selection. Up to 5,000 rows can be selected for 30 minutes. Confirm activation, deactivation or deletion within 10 minutes. If a row changes or disappears, review the entire selection again. Users supports bulk status changes only for eligible accounts. Use Django admin for privileged and custom access.
+
+For example, grant `products.view_product` and `products.export_product` in Django admin after migration. Set `EXPORT_FIELDS = ("name", "active")` in `apps/products/views.py` to restrict downloads. Try page, filtered and selected CSV downloads. Verify the header, then revoke Export and verify the download is denied. Column visibility is a preference, never an access rule.
+
+After adding modules run `lazy-lanzy docs`, `lazy-lanzy check --strict` and `uv run pytest`. Give an AI assistant the generated AGENTS.md when enabled, the relevant module and a specific task such as "Add a due date to Projects, create a migration and test filtering. Keep it out of CSV." Review the diff and test permission denials before deploying.
+[% endif %]
+## Generate a CRUD module
 
 From a generated dashboard project with the Lazy-Lanzy CLI installed, run
 
@@ -49,7 +59,7 @@ By default `/`, `/analytics/` and `/settings/` require sign-in. Set `DJANGO_PUBL
 ## What is included
 
 - Django [[ django_series ]] with a split settings package (`config/settings/`).
-[% if dashboard %]- Dashboard overview at `/`, sample Analytics at `/analytics/` and Settings at `/settings/`. The initial style is `[[ dashboard_theme ]]`. [% if authentication %]The dashboard and its development gallery require sign-in. The optional public landing mode moves workspace pages under `/dashboard/`.[% else %]All three example pages are public.[% endif %][% if files_present.get("templates/core/components.html") %] Development also includes the interactive component gallery at `/components/`.[% endif %][% if ai_docs %] See [Dashboard guide](docs/DASHBOARD_GUIDE.md).[% endif %][% else %]- A working home page at `/` built with real labb components and daisyUI classes.[% endif %]
+[% if dashboard %]- Dashboard overview at `/`, Analytics at `/analytics/` and Settings at `/settings/`. The initial style is `[[ dashboard_theme ]]`. [% if authentication %]The dashboard and its development gallery require sign-in. The optional public landing mode moves workspace pages under `/dashboard/`.[% else %]All three example pages are public.[% endif %][% if files_present.get("templates/core/components.html") %] Development also includes the interactive component gallery at `/components/`.[% endif %][% if ai_docs %] See [Dashboard guide](docs/DASHBOARD_GUIDE.md).[% endif %][% else %]- A working home page at `/` built with real labb components and daisyUI classes.[% endif %]
 - A JSON health endpoint at `/health/`.
 - Django admin at `/admin/` with Django's built-in authentication.
 - Three registered project apps: `apps.core`, [% if authentication %]`apps.accounts` (authentication)[% else %]`apps.accounts` (placeholder)[% endif %], and `apps.common` (abstract `TimeStampedModel`).

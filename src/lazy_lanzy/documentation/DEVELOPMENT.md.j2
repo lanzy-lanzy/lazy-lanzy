@@ -18,7 +18,7 @@ uv run python manage.py runserver
 ```
 
 - `uv sync` creates `.venv/` and installs `django[[ django_spec ]]`, `labbui[[ labbui_spec ]]`, `django-cotton[[ cotton_spec ]]`, and `django-shortcuts[[ django_shortcuts_spec ]]`, plus the dev group (`django-browser-reload`[% if tests_enabled %], `pytest`, `pytest-django`, `ruff`[% endif %]).
-- `migrate` creates `db.sqlite3` and Django's built-in tables. No project app migrations exist until you add concrete models.
+- `migrate` creates `db.sqlite3` and Django's built-in tables. Use `uv run python manage.py showmigrations` to review project migrations.
 - Open <http://127.0.0.1:8000/> for the home page, <http://127.0.0.1:8000/health/> for JSON health, and <http://127.0.0.1:8000/admin/> for admin.
 - `createsuperuser` is optional; skip it if you do not need admin access.
 

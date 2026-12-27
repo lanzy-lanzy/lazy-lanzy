@@ -391,3 +391,49 @@ tr:nth-child(3n) .customer span { background: #d7f2e8; color: #275449 }
     .crud .dash-table th:nth-child(2) { width: 72px }
     .crud .dash-table th:last-child { width: 60px }
 }
+
+.grid-scroll { overflow-x:auto }
+.report-full { grid-column:1/-1 }
+.trend-bars { height:200px; display:flex; gap:2%; margin:42px 0; align-items:end; border-bottom:1px solid var(--line); background:repeating-linear-gradient(0deg,transparent 0 49px,var(--line) 49px 50px) }
+.trend-bars div { position:relative; flex:1; height:var(--bar); background:var(--accent); border-radius:5px 5px 0 0 }
+.trend-bars :is(span,b) { position:absolute; left:50%; transform:translateX(-50%); font-size:11px; white-space:nowrap }
+.trend-bars b { bottom:100% }
+.trend-bars span { top:calc(100% + 8px) }
+.module-share,.batch-tools,.workspace-table .panel-head { display:flex; flex-wrap:wrap; align-items:center; gap:10px }
+.module-share { justify-content:space-between; margin-top:18px; overflow-wrap:anywhere }
+.module-share meter { width:100%; accent-color:var(--accent) }
+.workspace-table input[type=checkbox] { appearance:auto; accent-color:var(--accent); width:16px; height:16px }
+.workspace-table .dash-table { table-layout:auto }
+.workspace-table tr > :last-child { width:auto; text-align:right }
+.workspace-table th { min-width:72px }
+.workspace-table th:first-child { min-width:28px }
+.workspace-table th small { display:block; color:var(--muted) }
+.workspace-table summary { cursor:pointer; list-style:none }
+.workspace-table .row-menu summary { padding:6px 10px; letter-spacing:2px }
+.workspace-table .row-menu a { display:block; padding:5px }
+.workspace-table .column-menu { position:relative }
+.column-menu .dash-card { position:absolute; right:0; padding:14px; z-index:3; min-width:140px }
+.column-menu label,.batch-tools label { display:block; padding:4px 0 }
+.batch-tools { background:var(--soft); padding:10px; border-radius:var(--radius); font-size:13px }
+.batch-tools fieldset { padding:12px 0 }
+.batch-tools button:disabled { opacity:.55; cursor:default }
+.workspace-table [hidden] { display:none }
+.workspace-table [aria-current] { outline:2px solid var(--accent) }
+.record-drawer { position:fixed; margin:0 0 0 auto; width:min(480px,100%); height:100dvh; max-height:none; max-width:100%; background:var(--panel); color:var(--ink); padding:24px; overflow:auto }
+.record-drawer::backdrop { background:#12172665 }
+.record-drawer h1,.record-drawer h2 { font-size:22px; font-weight:600; margin:20px 0 }
+.record-drawer select { appearance:auto; display:block; margin:12px 0 }
+.notice { padding:12px; margin:12px 0; background:var(--soft); border-radius:8px }
+.notice button { float:right }
+@media(max-width:720px){
+ .workspace-table :is(table,tbody) { display:block; width:100% }
+ .workspace-table thead { display:block }
+ .workspace-table thead th:not(:first-child) { display:none }
+ .workspace-table tbody tr { display:grid; grid-template-columns:minmax(0,1fr) auto; padding:10px 0; border-top:1px solid var(--line); align-items:center }
+ .workspace-table tbody :is(td,th) { border:none; width:auto; padding:6px }
+ .workspace-table tbody th { grid-row:1; grid-column:1 }
+ .workspace-table tbody td:first-child { grid-row:1; grid-column:2; text-align:right }
+ .workspace-table tbody td:last-child { grid-column:2; justify-self:end }
+ .workspace-table .dash-filter input { max-width:100% }
+ .trend-bars div:nth-child(even) span { display:none }
+}

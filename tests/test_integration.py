@@ -222,7 +222,7 @@ assert client.get("/dashboard/users/").status_code == 403
 assert client.get("/dashboard/products/").status_code == 403
 assert client.get("/dashboard/analytics/").status_code == 403
 assert b"Open dashboard" in client.get("/").content
-assert b"Sales overview" in client.get("/dashboard/").content
+assert b"Workspace overview" in client.get("/dashboard/").content
 """
         _ok(
             _run(

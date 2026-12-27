@@ -473,6 +473,8 @@ def detect_apps_and_models(root: Path) -> tuple[list[DetectedApp], list[Detected
         purpose = _KNOWN_APP_PURPOSES.get(
             label, "Detected project app. Describe its responsibilities in the user notes."
         )
+        if label == "accounts" and (child / "urls.py").is_file():
+            purpose = "Account forms, authentication views and named routes."
         apps.append(
             DetectedApp(
                 dir_name=child.name,

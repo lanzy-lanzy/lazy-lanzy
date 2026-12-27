@@ -81,3 +81,71 @@ def test_filter_and_pagination(client, member):
     result = client.get(url("list"), {"q": "item", "status": "inactive"})
     assert "Hidden" in result.content.decode()
     assert "No matches" in client.get(url("list"), {"q": "missing"}).content.decode()
+
+
+def test_export_policy(client, member):
+    grant(member, "view")
+    Record.objects.create(name="=unsafe", description="private")
+    data = {"action": "export", "range": "filtered", "fields": ["name"]}
+    assert client.post(url("list"), data).status_code == 403
+    grant(member, "export")
+    csv = client.post(url("list"), data)
+    assert csv.status_code == 200 and b"'=unsafe" in csv.content and b"private" not in csv.content
+    assert client.post(url("list"), {**data, "fields": ["pk"]}).status_code == 403
+
+
+def test_export_scopes(client, member, monkeypatch):
+    from apps.[[ key ]] import views
+
+    grant(member, "export")
+    path = url("list") + "?size=10&q=Row"
+    data = {"action": "export", "range": "page", "fields": ["name"]}
+    assert client.post(path, data).status_code == 403
+    grant(member, "view")
+    Record.objects.bulk_create([Record(name=f"Row {i}") for i in range(12)])
+    Record.objects.create(name="Outside")
+    assert len(client.post(path, data).content.splitlines()) == 11
+    assert len(client.post(path, {**data, "range": "filtered"}).content.splitlines()) == 13
+    tokens = client.post(path, {"action": "select"}).json()["tokens"]
+    selected = {**data, "range": "selected", "pick": list(tokens.values())[:2]}
+    assert len(client.post(path, selected).content.splitlines()) == 3
+    monkeypatch.setattr(views, "EXPORT_FIELDS", ("active",))
+    assert client.post(path, data).status_code == 403
+
+
+def test_selection(client, member):
+    grant(member, "view", "change", "delete")
+    Record.objects.bulk_create([Record(name=f"Row {i}") for i in range(18)])
+    path = url("list") + "?size=10&sort=-name"
+    tokens = client.post(path, {"action": "select"}).json()["tokens"]
+    assert len(tokens) == 18
+    data = {"action": "deactivate", "pick": list(tokens.values())}
+    preview = client.post(path, data)
+    assert preview.context["count"] == 18
+    late = Record.objects.create(name="Later")
+    confirm = {"action": "deactivate", "confirm": preview.context["token"]}
+    assert client.post(path, confirm).status_code == 302
+    assert Record.objects.filter(active=True).get() == late
+    tokens = client.post(path, {"action": "select"}).json()["tokens"]
+    preview = client.post(path, {"action": "delete", "pick": list(tokens.values())})
+    Record.objects.filter(pk=late.pk).update(name="Changed")
+    review = client.post(path, {"action": "delete", "confirm": preview.context["token"]})
+    assert review.context["stale"] and len(review.context["originals"]) == 19
+    assert Record.objects.count() == 19
+    assert client.post(path, {"action": "delete", "pick": ["bad"]}).status_code == 302
+    assert Record.objects.count() == 19
+
+
+def test_metrics_and_state(client, member):
+    item = Record.objects.create(name="Private")
+    assert client.get(reverse("core:home")).context["total"] == 0
+    grant(member, "view", "change")
+    assert client.get(reverse("core:home")).context["total"] == 1
+    member.user_permissions.add(Permission.objects.get(codename="view_dashboard_analytics"))
+    report = client.get(reverse("core:analytics"))
+    assert report.context["created"] == 1
+    assert sum(bar["count"] for bar in report.context["bars"]) == 1
+    query = "?q=Private&sort=-name&size=10&page=2"
+    response = client.post(url("edit", item.pk) + query + "&from_list=1", {"name": "Updated"})
+    assert response.url == url("list") + query
+    assert client.get(response.url).context["page"].number == 1

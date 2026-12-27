@@ -102,3 +102,23 @@ def test_protected_targets(client, create):
     url = reverse("core:update_user", args=[user.pk])
     assert client.post(url, {"action": "role", "role": "Manager"}).status_code == 302
     assert user.has_perm("auth.manage_dashboard_users") and not user.is_staff
+
+
+def test_account_batch(client, create):
+    manager = create("boss", "Manager")
+    ordinary = create("ordinary", "Viewer")
+    create("peer", "Manager")
+    create("staff", is_staff=True)
+    client.force_login(manager)
+    path = reverse("core:users")
+    tokens = client.post(path, {"action": "select"}).json()["tokens"]
+    assert list(tokens) == [str(ordinary.pk)]
+    data = {"pick": list(tokens.values()), "action": "deactivate"}
+    assert client.post(path, {**data, "action": "delete"}).status_code == 403
+    assert client.post(path, {**data, "action": "export"}).status_code == 403
+    preview = client.post(path, data)
+    ordinary.is_staff = True
+    ordinary.save()
+    client.post(path, {"action": "deactivate", "confirm": preview.context["token"]})
+    ordinary.refresh_from_db()
+    assert ordinary.is_active

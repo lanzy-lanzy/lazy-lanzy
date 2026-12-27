@@ -58,7 +58,12 @@ DASHBOARD_FILES = frozenset(
     {
         "config/crud.json",
         "apps/core/navigation.py",
-        "apps/core/sample_sales.py",
+        "apps/core/reports.py",
+        "apps/core/tables.py",
+        "templates/core/table.html",
+        "templates/core/confirm.html",
+        "templates/core/report.html",
+        "static/js/tables.js",
         "templates/layouts/public.html",
         "templates/layouts/dashboard.html",
         "templates/core/analytics.html",

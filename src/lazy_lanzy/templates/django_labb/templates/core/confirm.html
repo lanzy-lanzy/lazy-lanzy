@@ -1,0 +1,21 @@
+{% extends "layouts/dashboard.html" %}
+{% block content %}
+<c-dashboard.page_header title="Review selection" description="Confirm this action before continuing" />
+{% if stale %}
+<p role="alert">Selection changed. Nothing applied. Review the original records still eligible under these filters, then select again.</p>
+<a class="dash-action" href="{{ table.back }}" data-reset="{{ table.key }}">Return to list</a>
+{% else %}
+<form class="dash-card dash-panel crud" method="post">
+{% csrf_token %}
+<h2>{{ action|title }} {{ count }} selected record{{ count|pluralize }}?</h2>
+{% if action == 'delete' %}<p>This permanently deletes the selected records.</p>{% endif %}
+<input type="hidden" name="confirm" value="{{ token }}">
+<div class="record-actions"><a href="{{ table.back }}">Cancel</a>
+<button class="dash-action" name="action" value="{{ action }}">Confirm {{ action }}</button></div>
+</form>
+{% endif %}
+<details class="dash-card dash-panel" {% if stale %}open{% endif %}>
+<summary>Review eligible records ({{ originals|length }})</summary>
+<ul>{% for obj in originals %}<li>{{ obj }} · #{{ obj.pk }}</li>{% empty %}<li>No eligible records remain.</li>{% endfor %}</ul>
+</details>
+{% endblock %}

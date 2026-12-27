@@ -9,9 +9,9 @@
     <div class="record-notes">{{ record.description|default:"No description"|linebreaksbr }}</div>
     <p>Updated {{ record.updated_at|date:"M j, Y H:i" }}</p>
     <div class="record-actions">
-        <a href="{% url '[[ key ]]:list' %}">Back to [[ title|lower ]]</a>
-        {% if perms.[[ key ]].change_[[ model|lower ]] %}<a class="dash-action" href="{% url '[[ key ]]:edit' record.pk %}">Edit</a>{% endif %}
-        {% if perms.[[ key ]].delete_[[ model|lower ]] %}<a class="dash-action danger" href="{% url '[[ key ]]:delete' record.pk %}">Delete</a>{% endif %}
+        <a href="{{ table.back }}">Back to [[ title|lower ]]</a>
+        {% if perms.[[ key ]].change_[[ model|lower ]] %}<a data-editor class="dash-action" href="{% url '[[ key ]]:edit' record.pk %}?{{ request.GET.urlencode }}">Edit</a>{% endif %}
+        {% if perms.[[ key ]].delete_[[ model|lower ]] %}<a data-editor class="dash-action danger" href="{% url '[[ key ]]:delete' record.pk %}?{{ request.GET.urlencode }}">Delete</a>{% endif %}
     </div>
 </section>
 {% endblock %}

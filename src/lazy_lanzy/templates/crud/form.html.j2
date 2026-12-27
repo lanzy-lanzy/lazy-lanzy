@@ -6,7 +6,7 @@
     {% csrf_token %}
     {{ form.as_div }}
     <div class="record-actions">
-        <a href="{% if record %}{% url '[[ key ]]:detail' record.pk %}{% else %}{% url '[[ key ]]:list' %}{% endif %}">Cancel</a>
+        <a href="{% if record and not request.GET.from_list %}{% url '[[ key ]]:detail' record.pk %}{% else %}{{ table.back }}{% endif %}">Cancel</a>
         <button class="dash-action primary" type="submit">Save [[ label ]]</button>
     </div>
 </form>

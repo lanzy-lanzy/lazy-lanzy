@@ -44,10 +44,44 @@ Sign in as a superuser. In Django admin create a separate group, grant `products
 
 By default `/`, `/analytics/` and `/settings/` require sign-in. Set `DJANGO_PUBLIC_LANDING=true` in the process environment and restart to use `/` as a public landing page. The named routes move to `/dashboard/`, `/dashboard/analytics/` and `/dashboard/settings/`. Old Analytics and Settings links redirect with their query strings. Account URLs, the public `/health/` endpoint and the development-only `/components/` URL stay in place. Use named URLs in templates so links work in both modes.
 [% endif %]
-## Replace the sample sales data
+[% if files_present.get("apps/core/reports.py") %]## Work with application records
+
+The dashboard counts records in registered modules the signed-in user can view. Analytics also requires `auth.view_dashboard_analytics`. The period filters creation counts for surviving records over at most 366 days. Totals and status counts describe current rows. Deleted records and earlier edits have no history here. Check `apps/core/reports.py` when changing model fields. Put shared row restrictions in `visible()` in `apps/core/tables.py` and test the list, detail, writes, reports and downloads with two users.
+
+Filter a list, choose a page size, sort a heading and hide a column. Open Edit, save and check that the query survives. The drawer has a full-page fallback. Select rows across pages or select all matching rows and uncheck exceptions. A filter change starts a new selection. Up to 5,000 rows can be selected for 30 minutes. Confirm activation, deactivation or deletion within 10 minutes. If a row changes or disappears, review the entire selection again. Users supports bulk status changes only for eligible accounts. Use Django admin for privileged and custom access.
+
+For example, grant `products.view_product` and `products.export_product` in Django admin after migration. Set `EXPORT_FIELDS = ("name", "active")` in `apps/products/views.py` to restrict downloads. Try page, filtered and selected CSV downloads. Verify the header, then revoke Export and verify the download is denied. Column visibility is a preference, never an access rule.
+
+After adding modules run `lazy-lanzy docs`, `lazy-lanzy check --strict` and `uv run pytest`. Give an AI assistant the generated AGENTS.md when enabled, the relevant module and a specific task such as "Add a due date to Projects, create a migration and test filtering. Keep it out of CSV." Review the diff and test permission denials before deploying.
+
+### Upgrade a 0.5.0 application
+
+Commit local changes and back up the database. Run these commands from the application root with Lazy-Lanzy 0.6.0 installed.
+
+```bash
+lazy-lanzy upgrade --check
+lazy-lanzy upgrade --dry-run
+lazy-lanzy upgrade --diff
+lazy-lanzy upgrade --guide
+```
+
+Preview is the default. Keep diffs private. The optional guide writes a local `UPGRADE_GUIDE.md` for manual or AI-assisted review. No AI service is contacted. Compare customized files with the proposed changes. After merging a file manually, repeat `--keep apps/products/views.py` for each reviewed file on both preview and apply. Resolve new path collisions separately. Unresolved conflicts block all updates.
+
+```bash
+lazy-lanzy upgrade --apply
+uv run python manage.py check
+uv run python manage.py migrate --plan
+uv run python manage.py migrate
+uv run pytest
+lazy-lanzy check --strict
+```
+
+The command stages files locally and rolls back write errors. It never runs database migrations. Review the new export permission migration for each module. Restore both source and database backups to undo a deployed migration. For older versions, use a separate reference project and manually merge the required changes.
+[% else %]## Replace the sample sales data
 
 The sales overview and channel report use `apps/core/sample_sales.py`. Replace the example aggregates with application queries in the views before using private data, and add access checks first. The chart switches between revenue and orders. Select a channel in the legend to filter Analytics. The sidebar starts compact on desktop and remembers changes on this device.
 
+[% endif %]
 ## Add a page
 
 1. [% if authentication %]Add a GET view with `@never_cache` and `@login_required` in[% else %]Add a GET view in[% endif %] `apps/core/views.py` that returns `dashboard_page(request, "core/orders.html")`. Register it in `apps/core/urls.py` with `name="orders"`.
