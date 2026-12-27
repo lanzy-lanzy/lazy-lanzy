@@ -59,7 +59,25 @@ def test_empty_overview(client):
     response = client.get(reverse("core:home"))
     assert response.context["total"] == 0
     assert response.context["rows"] == []
-    assert "Workspace overview" in response.content.decode()
+    assert response.context["page_title"]
+
+
+def test_protected_widget_page(client, tmp_path, settings):
+    import json
+
+    from django.test import Client
+
+    from apps.widgets.contract import preset
+
+    settings.BASE_DIR = tmp_path
+    folder = tmp_path / "config/pages"
+    folder.mkdir(parents=True)
+    (folder / "reports.json").write_text(json.dumps(preset("reports", True)))
+    path = reverse("core:widget_page", args=["reports"])
+    assert Client().get(path).status_code == 302
+    assert client.get(path).status_code == 200
+    assert client.get(reverse("core:widget_page", args=["analytics"])).status_code == 404
+    assert client.post(path).status_code == 405
 
 
 def test_component_gallery(client):
@@ -69,7 +87,11 @@ def test_component_gallery(client):
         assert content in html
 
 
-def test_filter(client):
+def test_filter(client, monkeypatch):
+    from apps.widgets import renderer
+    from apps.widgets.contract import preset
+
+    monkeypatch.setattr(renderer, "definition", preset)
     filtered = client.get(reverse("core:analytics"), {"q": "retail"}).content.decode()
     assert "No matches" in filtered
     assert 'value="retail"' in filtered

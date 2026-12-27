@@ -163,7 +163,9 @@ def contact(request: HttpRequest) -> HttpResponse:
 
 @require_GET
 def health(request: HttpRequest) -> JsonResponse:
-    return JsonResponse({"status": "ok", "project": "[[ project_name ]]", "template": "django-portfolio"})
+    return JsonResponse(
+        {"status": "ok", "project": "[[ project_name ]]", "template": "django-portfolio"}
+    )
 
 
 @require_GET
@@ -182,9 +184,13 @@ def sitemap_xml(request: HttpRequest) -> HttpResponse:
         request.build_absolute_uri(reverse("portfolio:contact")),
     ]
     for project in Project.objects.only("slug"):
-        urls.append(request.build_absolute_uri(reverse("portfolio:project_detail", args=[project.slug])))
+        urls.append(
+            request.build_absolute_uri(reverse("portfolio:project_detail", args=[project.slug]))
+        )
     for article in Article.objects.filter(published=True).only("slug"):
-        urls.append(request.build_absolute_uri(reverse("portfolio:article_detail", args=[article.slug])))
+        urls.append(
+            request.build_absolute_uri(reverse("portfolio:article_detail", args=[article.slug]))
+        )
     items = "".join(f"<url><loc>{url}</loc></url>" for url in urls)
     xml = (
         '<?xml version="1.0" encoding="UTF-8"?>'

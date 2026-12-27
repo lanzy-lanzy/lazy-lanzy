@@ -179,6 +179,123 @@ def _validate_database_for_template(value: str, spec: TemplateSpec) -> str:
 # ---------------------------------------------------------------------------
 
 
+@app.command()
+def widgets(ctx: typer.Context, json_output: Annotated[bool, typer.Option("--json")] = False):
+    """List available widget types and default operations."""
+    from .widget_schema import CATALOG, VERSION
+
+    if json_output:
+        typer.echo(
+            json.dumps(
+                {
+                    "version": VERSION,
+                    "widgets": [
+                        dict(type=k, description=v[0], operation=v[1]) for k, v in CATALOG.items()
+                    ],
+                }
+            )
+        )
+        return
+    ui = _get_ui(ctx)
+    print_header(ui, "Dashboard widgets", compact=True)
+    for key, (label, _) in CATALOG.items():
+        ui.stdout.print(f"  {key:18} {label}", markup=False)
+
+
+@add.command("page")
+def add_page(
+    ctx: typer.Context,
+    name: str,
+    path: Path | None = None,
+    blank: bool = False,
+    dry_run: bool = False,
+):
+    """Create a protected page under pages/<name>/ with --blank."""
+    from .pages import change
+
+    ui = _get_ui(ctx)
+    try:
+        if not blank:
+            raise UsageError("Specify --blank to create an empty page.")
+        rel = change(_require_project_root(path), name, dry_run=dry_run)
+        print_success(
+            ui, ("Would create " if dry_run else "Created ") + rel + " (sign-in required)"
+        )
+    except (LazyLanzyError, OSError, ValueError, RecursionError) as exc:
+        print_error(ui, exc)
+        raise typer.Exit(code=getattr(exc, "exit_code", 1)) from None
+
+
+@add.command("widget")
+def add_widget(
+    ctx: typer.Context,
+    kind: Annotated[str | None, typer.Argument()] = None,
+    page: str | None = None,
+    module: str | None = None,
+    title: str | None = None,
+    span: Annotated[int, typer.Option(min=1, max=12)] = 12,
+    identifier: Annotated[str | None, typer.Option("--id")] = None,
+    text: str | None = None,
+    path: Path | None = None,
+    dry_run: bool = False,
+):
+    """Append a validated widget to a page without overwriting existing widgets."""
+    from .crud import read_registry
+    from .pages import build_widget, change, locations
+    from .widget_schema import CATALOG
+
+    ui = _get_ui(ctx)
+    try:
+        root = _require_project_root(path)
+        names = locations(root)
+        if kind is None and _stdin_is_tty():
+            if not page:
+                page = str(
+                    select_option(
+                        ui, "Page", [SelectChoice(k, k.title()) for k in names], default="overview"
+                    )
+                )
+            kind = str(
+                select_option(
+                    ui,
+                    "Widget",
+                    [SelectChoice(k, k, v[0]) for k, v in CATALOG.items()],
+                    default="stat-card",
+                )
+            )
+            choices = read_registry(root)
+            if not module and choices and kind in CATALOG and CATALOG[kind][1] != "none":
+                selected = select_option(
+                    ui,
+                    "Source",
+                    [SelectChoice("*", "All permitted modules")]
+                    + [SelectChoice(k, v) for k, v in choices.items()],
+                    default="*",
+                )
+                module = None if selected == "*" else str(selected)
+            title = title or str(prompt_text(ui, "Title"))
+            if kind == "text" and text is None:
+                text = str(prompt_text(ui, "Text"))
+        if not kind:
+            raise UsageError("Specify a widget type. See lazy-lanzy widgets.")
+        item = build_widget(
+            kind, title or kind.replace("-", " ").title(), identifier, module, span, text
+        )
+        rel = change(root, page or "overview", item, dry_run)
+        label = "Would add" if dry_run else "Added"
+        access = "sign-in"
+        if kind == "quick-actions":
+            access = "View and Add for creation"
+        elif CATALOG[kind][1] != "none":
+            access = "module View"
+        if page == "analytics":
+            access += " + Analytics"
+        print_success(ui, f"{label} {item['id']} to {rel} ({module or 'page defaults'}, {access})")
+    except (LazyLanzyError, OSError, ValueError, RecursionError) as exc:
+        print_error(ui, exc)
+        raise typer.Exit(code=getattr(exc, "exit_code", 1)) from None
+
+
 @add.command("crud")
 def crud(
     ctx: typer.Context,
@@ -243,7 +360,7 @@ def upgrade(
     no_color: Annotated[bool, typer.Option("--no-color", help="Disable ANSI colors.")] = False,
     plain: Annotated[bool, typer.Option("--plain", help="Disable rich formatting.")] = False,
 ) -> None:
-    """Preview a 0.5.0, 0.6.0, or 0.6.1 upgrade. Use --apply for all-or-nothing updates."""
+    """Preview a supported project upgrade through 0.6.4. Use --apply for all-or-nothing updates."""
     ui = make_ui()
     try:
         ui = _get_ui(ctx, quiet=quiet, verbose=verbose, debug=debug, no_color=no_color, plain=plain)
@@ -302,6 +419,7 @@ def _print_generation_plan(ui: UIContext, options: config.InitOptions, spec: Tem
         rows.append(("API", "DRF + OpenAPI 3 (Swagger/ReDoc) + JWT Auth"))
     elif options.dashboard:
         rows.append(("Dashboard", options.dashboard_theme.title()))
+        rows.append(("Content", options.preset.title()))
         rows.append(("Authentication", "Included"))
         rows.append(("Roles", "Included"))
     else:
@@ -531,6 +649,7 @@ def _run_init(
     python_version: str | None,
     database: str | None,
     dashboard: bool | None,
+    preset: str | None,
     dashboard_theme: str | None,
     ai_docs: bool | None,
     tests_enabled: bool | None,
@@ -635,6 +754,10 @@ def _run_init(
     else:
         resolved_database = _validate_database_for_template(database, spec)
 
+    if preset is not None:
+        if preset not in ("blank", "standard") or dashboard is False or not spec.supports_dashboard:
+            raise UsageError("--preset requires a django-labb dashboard and standard or blank.")
+        dashboard = True
     if not spec.supports_dashboard:
         if dashboard or dashboard_theme is not None:
             raise UsageError(
@@ -703,6 +826,18 @@ def _run_init(
             if raw_tty:
                 print_step_answer(ui, "Dashboard style", dashboard_theme.title())
 
+    if dashboard and interactive and raw_tty and preset is None:
+        preset = str(
+            select_option(
+                ui,
+                "Dashboard content",
+                [
+                    SelectChoice("standard", "Standard", "Start with permission-aware reports."),
+                    SelectChoice("blank", "Blank", "Compose pages from an empty workspace."),
+                ],
+                default="standard",
+            )
+        )
     if ai_docs is None:
         resolved_ai_docs = (
             bool(confirm_action(ui, "Generate AI documentation?", default=config.DEFAULT_AI_DOCS))
@@ -748,6 +883,7 @@ def _run_init(
         python_version=resolved_python,
         database=resolved_database,
         dashboard=dashboard,
+        preset=preset or "standard",
         dashboard_theme=dashboard_theme or config.DEFAULT_DASHBOARD_THEME,
         ai_docs=bool(resolved_ai_docs),
         tests_enabled=bool(resolved_tests),
@@ -833,6 +969,9 @@ def init(
             help="Include a sidebar dashboard with authentication and roles (off by default).",
         ),
     ] = None,
+    preset: Annotated[
+        str | None, typer.Option("--preset", help="Dashboard content: standard or blank.")
+    ] = None,
     dashboard_theme: Annotated[
         str | None,
         typer.Option(
@@ -911,6 +1050,7 @@ def init(
             database=database,
             dashboard=dashboard,
             dashboard_theme=dashboard_theme,
+            preset=preset,
             ai_docs=ai_docs,
             tests_enabled=tests_enabled,
             yes=yes,

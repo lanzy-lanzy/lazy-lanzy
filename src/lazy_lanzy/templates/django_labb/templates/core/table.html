@@ -1,4 +1,4 @@
-<section class="dash-card dash-panel crud workspace-table" data-scope="{{ table.storage }}" data-module="{{ table.key }}">
+<section class="dash-card dash-panel crud workspace-table" data-scope="{{ table.storage }}" data-module="{{ prefix }}{{ table.key }}">
 <div class="panel-head"><h2>{{ title }} ({{ page.paginator.count }})</h2>
 <div class="record-actions">
 <details class="column-menu"><summary class="dash-action"><c-components.icon name="sliders" />Columns</summary>
@@ -7,17 +7,18 @@
 </div></div>
 {% for message in messages %}<div role="status" class="notice">{{ message }} <button type="button" onclick="this.parentElement.remove()" aria-label="Dismiss">×</button></div>{% endfor %}
 <form class="dash-filter" method="get">
-<label>Search<input type="search" name="q" value="{{ query }}" placeholder="Search {{ title|lower }}"></label>
-<label>Status<select class="dash-action" name="status"><option value="">All</option><option value="active" {% if status == "active" %}selected{% endif %}>Active</option><option value="inactive" {% if status == "inactive" %}selected{% endif %}>Inactive</option></select></label>
-<label>{% if table.users %}Joined{% else %}Updated{% endif %} from<input type="date" name="start" value="{{ request.GET.start }}"></label>
-<label>Through<input type="date" name="end" value="{{ request.GET.end }}"></label>
-<label>Sort<select class="dash-action" name="sort">{% for key,label,link in columns %}<option value="{{ key }}" {% if table.sort == key %}selected{% endif %}>{{ label }} ↑</option><option value="-{{ key }}" {% if table.sort == '-'|add:key %}selected{% endif %}>{{ label }} ↓</option>{% endfor %}</select></label>
-<label>Rows<select class="dash-action" name="size">{% for size in sizes %}<option {% if size == table.size %}selected{% endif %}>{{ size }}</option>{% endfor %}</select></label>
-<button class="dash-action"><c-components.icon name="filter" />Filter</button><a href="{{ table.base }}">Clear</a>
+{% for k,v in preserved %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+<label>Search<input type="search" name="{{ prefix }}q" value="{{ query }}" placeholder="Search {{ title|lower }}"></label>
+<label>Status<select class="dash-action" name="{{ prefix }}status"><option value="">All</option><option value="active" {% if status == "active" %}selected{% endif %}>Active</option><option value="inactive" {% if status == "inactive" %}selected{% endif %}>Inactive</option></select></label>
+<label>{% if table.users %}Joined{% else %}Updated{% endif %} from<input type="date" name="{{ prefix }}start" value="{{ request.GET.start }}"></label>
+<label>Through<input type="date" name="{{ prefix }}end" value="{{ request.GET.end }}"></label>
+<label>Sort<select class="dash-action" name="{{ prefix }}sort">{% for key,label,link in columns %}<option value="{{ key }}" {% if table.sort == key %}selected{% endif %}>{{ label }} ↑</option><option value="-{{ key }}" {% if table.sort == '-'|add:key %}selected{% endif %}>{{ label }} ↓</option>{% endfor %}</select></label>
+<label>Rows<select class="dash-action" name="{{ prefix }}size">{% for size in sizes %}<option {% if size == table.size %}selected{% endif %}>{{ size }}</option>{% endfor %}</select></label>
+<button class="dash-action"><c-components.icon name="filter" />Filter</button><a href="{{ clear|default:table.base }}">Clear</a>
 </form>
 {% if rows %}
 {% if table.actions.change or table.actions.delete or table.actions.export %}
-<form method="post" id="batch">
+<form method="post" id="{{ prefix }}batch" data-batch {% if batch_url %}action="{{ batch_url }}"{% endif %}>
 {% csrf_token %}<input type="hidden" name="selection">
 <div class="batch-tools">
 <strong aria-live="polite" data-count></strong>
@@ -42,7 +43,7 @@
 {% if table.users %}<th scope="col">Role</th>{% endif %}<th scope="col">Actions</th></tr></thead>
 <tbody>
 {% for obj,role,choices,token in rows %}
-<tr><td>{% if table.actions.change or table.actions.delete or table.actions.export %}<input type="checkbox" name="pick" form="batch" data-id="{{ obj.pk }}" value="{{ token }}" aria-label="Select {{ obj }}" {% if not token %}disabled{% endif %}>{% endif %}</td>
+<tr><td>{% if table.actions.change or table.actions.delete or table.actions.export %}<input type="checkbox" name="pick" form="{{ prefix }}batch" data-id="{{ obj.pk }}" value="{{ token }}" aria-label="Select {{ obj }}" {% if not token %}disabled{% endif %}>{% endif %}</td>
 <th scope="row" data-cell="{{ table.name }}">{% if table.users %}{{ obj.username }}{% if obj == request.user %} (you){% endif %}<small>{{ obj.email }}</small>{% else %}<a {% if obj.description|length <= 320 %}up-follow up-layer="new" up-mode="modal" up-target="#record-layer" up-history="false" up-cache="false" up-on-accepted="up.reload('#dashboard-main', {layer: 'root', cache: false})"{% endif %} href="{{ table.base }}{{ obj.pk }}/?{{ params }}&amp;from_list=1">{{ obj.name }}</a>{% endif %}</th>
 <td data-cell="{{ table.active }}">{% if obj.active or obj.is_active %}<span class="order-tag delivered">Active</span>{% else %}<span class="order-tag shipped">Inactive</span>{% endif %}</td>
 <td data-cell="{{ table.date }}">{% if table.users %}{{ obj.date_joined|date:"M j, Y" }}{% else %}{{ obj.updated_at|date:"M j, Y" }}{% endif %}</td>

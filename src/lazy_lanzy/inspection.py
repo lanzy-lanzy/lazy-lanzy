@@ -79,6 +79,11 @@ class Manifest:
                 "tests": self.tests_enabled,
                 "dashboard": self.dashboard,
                 "dashboard_theme": self.dashboard_theme,
+                **{
+                    k: self.raw["options"][k]
+                    for k in ("preset", "page_version")
+                    if k in self.raw["options"]
+                },
             },
             "files": {
                 "scaffold": sorted(self.scaffold_files),
@@ -127,6 +132,7 @@ def build_manifest(
     documentation_files: list[str],
     dashboard: bool = False,
     dashboard_theme: str = config.DEFAULT_DASHBOARD_THEME,
+    preset: str = "standard",
 ) -> Manifest:
     """Create a manifest for a newly generated project."""
     data = {
@@ -145,6 +151,7 @@ def build_manifest(
             "tests": tests_enabled,
             "dashboard": dashboard,
             "dashboard_theme": dashboard_theme,
+            **({"preset": preset, "page_version": 1} if dashboard else {}),
         },
         "files": {
             "scaffold": sorted(scaffold_files),
@@ -573,6 +580,7 @@ def inspect_project(root: Path, manifest: Manifest) -> ProjectFacts:
         "uv.lock",
     )
     files_present = {rel: (root / rel).is_file() for rel in tracked_paths}
+    files_present["config/page.schema.json"] = "config/page.schema.json" in manifest.scaffold_files
     output_css = root / "static/css/output.css"
     output_css_bytes = output_css.stat().st_size if output_css.is_file() else 0
     css_input, css_output, labb_packages = _load_labb_info(root)

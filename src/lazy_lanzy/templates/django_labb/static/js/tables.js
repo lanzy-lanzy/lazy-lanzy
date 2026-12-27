@@ -28,7 +28,7 @@
             };
         }
 
-        const batch = root.querySelector("#batch");
+        const batch = root.querySelector("[data-batch]");
         const key = "selection:" + root.dataset.module;
         if (!batch) {
             storage("sessionStorage", key, {});
@@ -57,7 +57,7 @@
             page.checked = picks.length > 0 && picks.every(p => p.checked);
             page.indeterminate = !page.checked && picks.some(p => p.checked);
             clear.hidden = !n;
-            all("#batch button[name=action]:not([value=export])").forEach(btn => btn.disabled = !n);
+            all("[data-batch] button[name=action]:not([value=export])").forEach(btn => btn.disabled = !n);
             batch.elements.selection.value = JSON.stringify(Object.values(selected));
         }
         function pick(input) {
@@ -80,7 +80,7 @@
                 const body = new FormData();
                 body.set("action", "select");
                 body.set("csrfmiddlewaretoken", batch.elements.csrfmiddlewaretoken.value);
-                const response = await fetch(location.href, {method:"POST",body});
+                const response = await fetch(batch.action, {method:"POST",body});
                 const result = await response.json();
                 if (!response.ok) throw new Error(result.error);
                 selected = result.tokens;
@@ -117,7 +117,7 @@
     };
     document.addEventListener("submit", event => {
         const form = event.target;
-        if (form.id !== "batch" || !event.submitter || event.submitter.value === "export") return;
+        if (!form.hasAttribute("data-batch") || !event.submitter || event.submitter.value === "export") return;
         event.preventDefault();
         up.submit(form, {...modal, submitButton: event.submitter});
     });

@@ -476,3 +476,14 @@ up-modal .record-actions { margin-top:18px }
  .workspace-table .dash-filter input { max-width:100% }
  .trend-bars div:nth-child(even) span { display:none }
 }
+
+.widget-grid { display:grid; grid-template-columns:repeat(12,minmax(0,1fr)); gap:var(--widget-gap) }
+.widget-slot { min-width:0; grid-column:span var(--desktop); overflow-wrap:anywhere }
+.widget-slot > .dash-card { height:100%; margin:0 }
+.widget-heading { font-size:1.25rem; font-weight:600; letter-spacing:-.025em }
+.widget-links { display:flex; flex-wrap:wrap; gap:10px; margin-top:16px }
+.widget-empty { grid-column:1/-1; display:grid; justify-items:center; align-content:center; gap:14px; min-height:48vh; text-align:center }
+.widget-empty code { border-radius:var(--radius); padding:10px; background:var(--soft); overflow-wrap:anywhere }
+.widget-empty svg { width:32px; height:32px; color:var(--accent) }
+@container (max-width:960px) { .widget-slot { grid-column:span var(--tablet) } }
+@container (max-width:760px) { .widget-slot { grid-column:span var(--mobile) } }

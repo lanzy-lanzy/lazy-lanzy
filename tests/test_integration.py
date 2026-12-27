@@ -340,3 +340,54 @@ assert b"Workspace overview" in client.get("/dashboard/").content
         _terminate(process)
         if process.stdout is not None:
             process.stdout.close()
+
+
+@pytest.fixture(scope="module")
+def distributions(tmp_path_factory):
+    if not INTEGRATION_ENABLED:
+        pytest.skip("set LAZY_LANZY_INTEGRATION=1")
+    root = tmp_path_factory.mktemp("packages")
+    _ok(_run(["uv", "build", "--out-dir", str(root)], cwd=Path(__file__).parents[1]), "build")
+    return root
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize(
+    "kind", ["clean", "standard", "blank", "django-portfolio", "django-rest-api"]
+)
+def test_installed_starters(tmp_path, kind, distributions):
+    suffix = "*.tar.gz" if kind in ("clean", "django-portfolio") else "*.whl"
+    package = next(distributions.glob(suffix))
+    tools = tmp_path / "tools"
+    _ok(_run(["uv", "venv", str(tools)], cwd=tmp_path), "venv")
+    bin_dir = tools / ("Scripts" if os.name == "nt" else "bin")
+    python = bin_dir / ("python.exe" if os.name == "nt" else "python")
+    _ok(
+        _run(["uv", "pip", "install", "--python", str(python), str(package)], cwd=tmp_path),
+        "install",
+    )
+    cli = str(bin_dir / ("lazy-lanzy.exe" if os.name == "nt" else "lazy-lanzy"))
+    args = [] if kind == "clean" else ["--template", kind]
+    if kind in ("standard", "blank"):
+        args = ["--dashboard", "--preset", kind]
+    _ok(_run([cli, "init", "studio", "--yes", *args], cwd=tmp_path), kind)
+    root = tmp_path / "studio"
+
+    def run(*cmd):
+        _ok(_run(list(cmd), cwd=root), " ".join(cmd))
+
+    if kind in ("standard", "blank"):
+        run(cli, "add", "crud", "projects")
+    run(cli, "docs")
+    run(cli, "check", "--strict")
+    run(cli, "docs", "--dry-run")
+    run("uv", "sync")
+    manage = ["uv", "run", "python", "manage.py"]
+    run(*manage, "check")
+    run(*manage, "makemigrations", "--check", "--dry-run")
+    run(*manage, "migrate", "--noinput")
+    if kind == "django-portfolio":
+        for _ in range(2):
+            run(*manage, "seed_portfolio")
+    run("uv", "run", "ruff", "check", ".")
+    run("uv", "run", "pytest", "-q")

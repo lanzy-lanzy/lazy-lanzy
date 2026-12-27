@@ -81,6 +81,7 @@ class Table:
         self.back = self.base + ("?" + self.params if self.params else "")
         self.scope = urlencode({k: request.GET.get(k, "") for k in FILTERS})
         self.salt = f"{request.session.session_key}:{request.user.pk}:{self.key}:{self.scope}"
+        self.salt += ":" + request.GET.get("widget", "")
         self.storage = hashlib.sha256(self.salt.encode()).hexdigest()
         self.active = "is_active" if users else "active"
         self.name = "username" if users else "name"
@@ -91,6 +92,10 @@ class Table:
         if self.sort.removeprefix("-") not in (self.name, self.active, self.date):
             self.sort = self.name
         self.size = next((s for s in SIZES if str(s) == request.GET.get("size")), 15)
+        if request.GET.get("widget") and request.GET.get("size", "").isdecimal():
+            size = request.GET["size"]
+            if len(size) <= 2 and 1 <= int(size) <= 50:
+                self.size = int(size)
         self.actions = {}
         for action in ("change", "delete", "export"):
             grant = f"{self.key}.{action}_{model._meta.model_name}"

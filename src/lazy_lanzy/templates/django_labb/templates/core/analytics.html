@@ -1,10 +1,10 @@
 {% extends "layouts/dashboard.html" %}
 {% block content %}
-<c-dashboard.page_header title="Analytics" description="Compare modules and explore creation dates" />
-<form method="get" class="dash-filter">
+<c-dashboard.page_header :title="page_title" description="Compare modules and explore creation dates" />
+{% if not blank %}<form method="get" class="dash-filter">
 <label>Module<input type="search" name="q" value="{{ query }}" placeholder="All modules"></label>
 <label>From<input name="start" type="date" value="{{ start|date:'Y-m-d' }}"></label>
 <label>Through<input name="end" type="date" value="{{ end|date:'Y-m-d' }}"></label>
-<button class="dash-action">Filter</button><a href="{% url 'core:analytics' %}">Reset</a></form>
+<button class="dash-action">Filter</button><a href="{% url 'core:analytics' %}">Reset</a></form>{% endif %}
 {% include "core/report.html" with analytics=True %}
 {% endblock %}

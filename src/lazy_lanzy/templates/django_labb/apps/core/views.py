@@ -9,8 +9,8 @@ from __future__ import annotations
 [% endif %]from django.views.decorators.http import require_GET
 [% if dashboard %]
 from apps.accounts.roles import ANALYTICS
+from apps.widgets.renderer import compose
 
-from . import reports
 from .navigation import dashboard_page
 [% endif %]
 
@@ -19,7 +19,7 @@ from .navigation import dashboard_page
 [% endif %]@require_GET
 def home(request: HttpRequest) -> HttpResponse:
     """Render the labb-powered starter home page."""
-[% if dashboard %]    return dashboard_page(request, "core/home.html", **reports.report(request))
+[% if dashboard %]    return dashboard_page(request, "core/home.html", **compose(request, "overview"))
 
 
 @never_cache
@@ -27,7 +27,18 @@ def home(request: HttpRequest) -> HttpResponse:
 @permission_required(ANALYTICS, raise_exception=True)
 @require_GET
 def analytics(request: HttpRequest) -> HttpResponse:
-    return dashboard_page(request, "core/analytics.html", **reports.report(request, True))
+    return dashboard_page(request, "core/analytics.html", **compose(request, "analytics"))
+
+
+@never_cache
+@login_required
+@require_GET
+def widget_page(request, name):
+    from django.http import Http404
+
+    if name in ("analytics", "overview"):
+        raise Http404
+    return dashboard_page(request, "core/page.html", **compose(request, name))
 
 
 @never_cache

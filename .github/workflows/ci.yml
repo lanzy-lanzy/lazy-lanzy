@@ -37,3 +37,16 @@ jobs:
         env:
           LAZY_LANZY_PACKAGING: "1"
         run: uv run pytest -m packaging
+
+  starters:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+      - run: uv sync --locked
+      - name: Validate all installed starters and dashboard styles
+        env:
+          LAZY_LANZY_INTEGRATION: "1"
+        run: uv run pytest -m integration

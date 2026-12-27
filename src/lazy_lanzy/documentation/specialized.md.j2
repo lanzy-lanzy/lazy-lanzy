@@ -1,0 +1,56 @@
+# [[ doc_title ]] · [[ project_title ]]
+
+[% if document in ("README.md","AGENTS.md","ARCHITECTURE.md","docs/PROJECT_OVERVIEW.md","docs/SYSTEM_ARCHITECTURE.md") %]
+[% if is_rest_api %]This Django REST Framework project uses SimpleJWT, django-filter, django-cors-headers and drf-spectacular. Start at `config/urls.py`. The API router in `apps/api/urls.py` mounts the account endpoints and the owner-scoped Item viewset. Follow `apps/items/views.py` for queryset restrictions and `apps/common/exceptions.py` for error responses.
+
+Use `/api/v1/auth/register/`, `/api/v1/auth/token/`, `/api/v1/auth/token/refresh/` and `/api/v1/auth/me/` for identity. Send access tokens using the Bearer authorization scheme. Records live at `/api/v1/items/`. Inspect the OpenAPI document at `/api/schema/`, Swagger UI at `/api/docs/` and ReDoc at `/api/redoc/`.
+[% else %]This Django portfolio renders public pages from `apps/portfolio/`. Follow `urls.py`, `views.py` and the corresponding templates under `templates/portfolio/`. Manage SiteProfile, Project, Experience, Article, Testimonial and ContactMessage in Django admin. Run `uv run python manage.py seed_portfolio` for development content.
+
+Review `/`, `/projects/`, `/writing/`, slug detail pages and `/contact/`. Keep the inbox private. Check `/sitemap.xml` and `/robots.txt` after changing public URLs. Alpine manages local interactions. Unpoly enhances filters and project details.
+[% endif %]
+[% endif %]
+[% if document in ("README.md","AGENTS.md","DEVELOPMENT.md","CONTRIBUTING.md") %]
+## Local workflow
+
+Use Python [[ python_version ]] and SQLite. Start in the project root.
+
+```sh
+uv sync
+uv run python manage.py migrate
+[% if is_portfolio %]uv run python manage.py seed_portfolio
+[% endif %]uv run python manage.py createsuperuser
+uv run python manage.py runserver
+```
+
+Visit `/health/` and `/admin/` on the local server. Keep secrets outside version control.
+[% if ai_docs %]Read [database design](docs/DATABASE_DESIGN.md), [security](docs/SECURITY.md) and [testing](docs/TESTING.md) before editing. Preserve developer notes when refreshing with `lazy-lanzy docs`. Run `lazy-lanzy check --strict` afterwards.
+[% endif %]
+[% endif %]
+[% if document in ("docs/DATABASE_DESIGN.md","ARCHITECTURE.md","AGENTS.md") %]
+## Data model
+
+[% for model in concrete_models %]- [[ model.name ]] in `[[ model.file ]]`
+[% endfor %]
+
+Detected migration files ([[ migration_files|length ]])
+
+[% for file in migration_files %]- `[[ file ]]`
+[% endfor %]
+Review `uv run python manage.py migrate --plan`. Make new migrations for schema changes and keep applied migrations intact.
+[% endif %]
+[% if document in ("docs/SECURITY.md","docs/DEPLOYMENT.md","AGENTS.md","docs/CODING_STANDARDS.md") %]
+## Access and deployment
+
+[% if is_rest_api %]Keep permissions and owner scoping in the viewset. Derive ownership on the server. Validate serializers and test direct requests with a second account. Review SimpleJWT lifetimes and set `DJANGO_CORS_ALLOWED_ORIGINS` for trusted clients. Never log credentials, tokens or request bodies.
+[% else %]Keep contact submissions behind POST, CSRF validation and the honeypot. Verify only authorized staff can read ContactMessage entries. Escape user content and review publication status before listing content or exposing slugs.
+[% endif %]
+Select `config.settings.production`. Set a unique `DJANGO_SECRET_KEY` and explicit `DJANGO_ALLOWED_HOSTS` in the environment. Use HTTPS and run `uv run python manage.py check --deploy` with production settings. Back up the database before migration. Run collectstatic and verify static serving and `/health/` before routing traffic.
+[% endif %]
+[% if document in ("docs/UI_GUIDELINES.md","docs/TESTING.md","docs/CODING_STANDARDS.md","DEVELOPMENT.md","CONTRIBUTING.md","AGENTS.md") %]
+## Verification
+
+[% if is_rest_api %]Keep the OpenAPI contract consistent with serializers, filters, pagination and error responses. Exercise authenticated and anonymous requests, token refresh and owner isolation with DRF APIClient. Inspect Swagger UI and ReDoc after schema changes.
+[% else %]Edit `static/css/portfolio.css` for editorial styling. After changing Tailwind classes run `npm install` and `uv run labb build`. Check project filters, case-study dialogs, contact validation, keyboard use, mobile menus, light and dark modes and full-page links.
+[% endif %]
+Run `uv run python manage.py check` and `uv run python manage.py makemigrations --check --dry-run`. [% if tests_enabled %]Run `uv run pytest` and `uv run ruff check .` before committing.[% else %]Tests were disabled at generation. Add coverage for each change.[% endif %]
+[% endif %]

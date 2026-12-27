@@ -49,7 +49,8 @@ class Command(BaseCommand):
                 "client": "Meridian Supply",
                 "summary": (
                     "Replaced three legacy spreadsheets with a server-rendered Django workspace "
-                    "featuring instant search, keyboard-first modal edits, and audit-safe CSV exports."
+                    "featuring instant search, keyboard-first modal "
+                    "edits, and audit-safe CSV exports."
                 ),
                 "challenge": (
                     "Warehouse leads lost hours every week reconciling stock transfers across "
@@ -133,7 +134,8 @@ class Command(BaseCommand):
                     "validating security defaults, and refreshing AI coding guides safely."
                 ),
                 "challenge": (
-                    "Starter templates quickly went stale and overwrote developer notes during upgrades."
+                    "Starter templates quickly went stale and overwrote "
+                    "developer notes during upgrades."
                 ),
                 "solution": (
                     "Implemented marker-based documentation refreshes, atomic staging commits, "
@@ -158,7 +160,8 @@ class Command(BaseCommand):
                 "period": "2024 — Present",
                 "location": "Remote",
                 "summary": (
-                    "Leading frontend architecture, Django design systems, and developer experience "
+                    "Leading frontend architecture, Django design "
+                    "systems, and developer experience "
                     "for B2B operations products."
                 ),
                 "display_order": 1,
@@ -266,6 +269,7 @@ class Command(BaseCommand):
 
         self.stdout.write(
             self.style.SUCCESS(
-                "Portfolio seeded: profile, 4 projects, 3 experience items, 2 articles, 2 testimonials."
+                "Portfolio seeded: profile, 4 projects, 3 experience "
+                "items, 2 articles, 2 testimonials."
             )
         )

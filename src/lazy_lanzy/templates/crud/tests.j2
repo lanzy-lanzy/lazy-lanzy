@@ -150,7 +150,14 @@ def test_selection(client, member):
     assert Record.objects.count() == 19
 
 
-def test_metrics_and_state(client, member):
+def test_metrics_and_state(client, member, monkeypatch):
+    from importlib.util import find_spec
+
+    if find_spec("apps.widgets"):
+        from apps.widgets import renderer
+        from apps.widgets.contract import preset
+
+        monkeypatch.setattr(renderer, "definition", preset)
     item = Record.objects.create(name="Private")
     assert client.get(reverse("core:home")).context["total"] == 0
     grant(member, "view", "change")
@@ -163,3 +170,63 @@ def test_metrics_and_state(client, member):
     response = client.post(url("edit", item.pk) + query + "&from_list=1", {"name": "Updated"})
     assert response.url == url("list") + query
     assert client.get(response.url).context["page"].number == 1
+
+def test_widget_scope(client, member, monkeypatch, django_assert_num_queries):
+    renderer = pytest.importorskip("apps.widgets.renderer")
+    from apps.widgets.contract import preset
+
+    page = preset("overview", True)
+    monkeypatch.setattr(renderer, "definition", lambda name: page)
+    home = reverse("core:home")
+    req = client.get(home).wsgi_request
+    req.user.get_all_permissions()
+    with django_assert_num_queries(0):
+        assert renderer.compose(req, "overview")["blank"]
+
+    def add(wid, kind, **extra):
+        page["widgets"].append(dict(
+            id=wid, type=kind, title=wid, span=12, source=dict(module="[[ key ]]", **extra)
+        ))
+
+    add("restricted-count", "stat-card")
+    add("second", "stat-card")
+    with django_assert_num_queries(0):
+        assert not renderer.compose(req, "overview")["widgets"]
+    assert b"restricted-count" not in client.get(home).content
+    grant(member, "view", "export")
+    Record.objects.create(name="Brook")
+    Record.objects.create(name="Lake")
+    req = client.get(home).wsgi_request
+    req.user.get_all_permissions()
+    with django_assert_num_queries(1):
+        assert len(renderer.compose(req, "overview")["widgets"]) == 2
+    page["widgets"].clear()
+    add("short", "recent-records", limit=1)
+    add("long", "recent-records", limit=2)
+    with django_assert_num_queries(2):
+        short, long = renderer.compose(req, "overview")["widgets"]
+    assert "Brook" not in short[-1] and "Brook" in long[-1]
+    page["widgets"].clear()
+    add("left", "data-table")
+    add("right", "data-table")
+    response = client.get(home, {"overview__left__q": "Brook", "overview__right__q": "Lake"})
+    left, right = response.context["widgets"]
+    for key, html, expected, omitted in (
+        ("left", left[-1], ">Brook<", ">Lake<"), ("right", right[-1], ">Lake<", ">Brook<")
+    ):
+        assert expected in html and omitted not in html
+        assert f'id="overview__{key}__batch"' in html
+        assert 'name="fields" value="name"' in html
+    first = url("list") + "?widget=overview__left__"
+    second = url("list") + "?widget=overview__right__"
+    tokens = client.post(first, {"action": "select"}).json()["tokens"]
+    post = {"action": "export", "fields": ["name"], "pick": list(tokens.values())}
+    assert client.post(second, post).status_code == 302
+    assert client.post(first, post)["Content-Type"].startswith("text/csv")
+    page["widgets"].clear()
+    add("broken", "stat-card")
+    page["widgets"].append(dict(type="text", id="safe", title="Safe", text="<tag>", span=12))
+    monkeypatch.setattr(renderer, "visible", lambda *args: 1 / 0)
+    html = client.get(home).content.decode()
+    assert "temporarily unavailable" in html and "&lt;tag&gt;" in html
+    assert "division by zero" not in html

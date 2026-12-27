@@ -12,7 +12,7 @@ from django.utils import timezone
 from .tables import day, visible
 
 
-def report(request, analytics=False):
+def report(request, analytics=False, *, module=None, limit=5, recent_rows=True, trend=True):
     today = timezone.localdate()
     end = min(day(request.GET.get("end")) or today, today)
     first = date.fromordinal(max(1, end.toordinal() - 365))
@@ -24,6 +24,8 @@ def report(request, analytics=False):
     query = request.GET.get("q", "").strip() if analytics else ""
     rows, recent = [], []
     for key, name in settings.CRUD_MODULES.items():
+        if module and key != module:
+            continue
         if not request.user.has_perm(f"{key}.view_{name.lower()}"):
             continue
         label = key.replace("_", " ").title()
@@ -37,8 +39,8 @@ def report(request, analytics=False):
             stats["active"] = Count("pk", filter=Q(active=True))
         if "updated_at" in fields:
             stats["latest"] = Max("updated_at")
-            if not analytics:
-                for obj in qs.order_by("-updated_at", "-pk")[:5]:
+            if recent_rows:
+                for obj in qs.order_by("-updated_at", "-pk")[:limit]:
                     recent.append(
                         (obj.updated_at, label, str(obj), reverse(f"{key}:detail", args=[obj.pk]))
                     )
@@ -46,7 +48,7 @@ def report(request, analytics=False):
         row.update(label=label, url=reverse(f"{key}:list"))
         if "active" in row:
             row["inactive"] = row["total"] - row["active"]
-        if "created_at" in fields:
+        if trend and "created_at" in fields:
             row["created"] = 0
             daily = (
                 qs.annotate(day=TruncDate("created_at"))
@@ -74,7 +76,7 @@ def report(request, analytics=False):
         bars=bars,
         query=query,
         width=width,
-        recent=sorted(recent, reverse=True)[:5],
+        recent=sorted(recent, reverse=True)[:limit],
         start=start,
         end=end,
         active=sum(r.get("active", 0) for r in rows),

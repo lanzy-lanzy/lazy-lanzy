@@ -12,6 +12,7 @@ app_name = "core"
 
 [% if dashboard %]prefix = "dashboard/" if settings.PUBLIC_LANDING else ""
 urlpatterns = [
+    path(prefix + "pages/<slug:name>/", views.widget_page, name="widget_page"),
     path(prefix, views.home, name="home"),
     path(prefix + "analytics/", views.analytics, name="analytics"),
     path(prefix + "users/", members.users, name="users"),

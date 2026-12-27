@@ -1,16 +1,154 @@
 # Lazy-Lanzy implementation plan and release roadmap
 
-**Current release** — [v0.6.4](CHANGELOG.md). **Proposed next release** — v0.7.0, configurable CRUD modules. The proposed commands and file formats below are design examples. They are unavailable in v0.6.x.
+**Current release** — [v0.6.5](CHANGELOG.md), blank dashboards and reusable widgets. **Next proposal** — v0.6.6, an authorized widget editor. Configurable CRUD fields remain planned for v0.7.0.
 
-## v0.6.4 multi-template expansion
+## Revised release roadmap
+
+| Target | Outcome | Release gate |
+| --- | --- | --- |
+| **v0.6.5** | Fix template quality and upgrade gaps. Ship blank and standard dashboards on one widget renderer, eight widgets, CLI composition and AI guidance. | A fresh blank page runs zero report queries. An upgraded standard dashboard retains its data, permissions and layout. |
+| **v0.6.6** | Add an authorized widget editor with live preview, save and cancel. | The editor and CLI validate and render the same page format. Decide how to store edits in read-only deployments. |
+| **v0.6.7** | Add drag-and-drop ordering and resizing with keyboard alternatives. | Layouts survive reloads and remain usable on mobile without a pointer. |
+| **v0.6.8** | Add personal layouts, role defaults and reset controls. | Preferences never grant data access. Test permission revocation and isolation between users. |
+| **v0.6.9** | Stabilize accessibility, performance and upgrade behavior. | Publish measured query budgets and test upgrades using real earlier releases. |
+| **v0.7.0** | Generate configurable CRUD modules with custom fields and matching widget data sources. | Default and custom modules coexist without changes to shared views or templates. |
+| **v0.7.x** | Resolve compatibility and usability issues from real projects. | Add regression tests before extending the module format. |
+| **v0.8.0** | Add relationships and record-level access. | Test visibility across related choices, widgets, counts, links, bulk actions and exports. |
+| **v0.9.0** | Add optional activity history for records, roles and exports. | Define redaction, retention and visibility. Record successful operations only, starting when tracking is enabled. |
+| **v1.0.0 candidate** | Stabilize the CLI, extension points and file formats. | Require a compatibility policy, tested upgrade paths, installed-package examples and a supported-version matrix. |
+
+## v0.6.5 release goal
+
+A developer should be able to start with an empty, signed-in workspace, add one real metric and a recent-records list, then rearrange them without editing shared Python, HTML or JavaScript. The standard dashboard should demonstrate the same system. Every page content block is a widget. Navigation, authentication, access checks, themes and the page heading remain shared infrastructure.
+
+### 1. Fix the v0.6.4 issues first
+
+The [published v0.6.4 package](https://pypi.org/project/lazy-lanzy/0.6.4/) passed 71 strict checks and 64 generated Django tests across the Labb dashboard, Portfolio and REST API in the baseline review. The following gaps survived those checks.
+
+| Finding | Required change and verification |
+| --- | --- |
+| REST API guidance contradicts the generated application | Split [documentation templates](src/lazy_lanzy/documentation) into shared sections and template-specific content. Correct `AGENTS.md`, README, architecture, security, development and deployment guides. Verify JWT, DRF, CORS and real routes. Reject references to absent labb builds, placeholder accounts and claims that the API has no endpoints. Check Portfolio models, pages and seeding the same way. |
+| v0.6.3 is recognized by validation but rejected by `upgrade --check` | Use one compatibility policy in [config](src/lazy_lanzy/config.py), [registry](src/lazy_lanzy/registry.py), [validation](src/lazy_lanzy/validator.py) and [upgrade planning](src/lazy_lanzy/upgrade.py). Track generator, template and page format versions independently. Distinguish stale managed docs from required source changes. Test an actual v0.6.3 project before and after refreshing docs. |
+| Fresh projects fail Ruff | Fix six long lines in Portfolio’s `seed_portfolio.py` and `views.py` and the unused `Client` import in the API’s `tests/test_settings.py`. Run Ruff inside every generated project in [CI](.github/workflows/ci.yml). Keep the existing rules. |
+| PyPI metadata and README disagree about available templates | Update [package metadata](pyproject.toml) and [README](README.md) to describe all three starters, correct the limitations and directory tree, and use “production-oriented” while the package is Alpha. Lead with installation, a template comparison and actual screenshots of the CLI, dashboard, blank workspace, Portfolio and API docs. Check absolute public image links on PyPI. Move historical upgrade detail to linked guides. |
+
+### 2. Offer a blank starting point
+
+Keep `django-labb` as the template and make page content a separate choice from theme and density. Preserve clean initialization by default and standard content for existing `--dashboard` users. Offer Standard and Blank in interactive dashboard setup. Reject incompatible preset flags before writing files, including on Portfolio and REST API projects.
+
+| Starting point | Behavior |
+| --- | --- |
+| `lazy-lanzy init site --yes` | Existing clean starter without dashboard or widget files. |
+| `lazy-lanzy init office --dashboard --yes` | Standard dashboard composed from widgets. Explicit `--preset standard` produces the same result. |
+| `lazy-lanzy init studio --dashboard --preset blank --yes` | Shared labb shell with an empty Overview, no sample records, cards, charts or preconfigured reports. |
+
+Blank keeps login, roles, Users, Settings, themes, navigation, modal CRUD and the optional public landing page. Preserve the named Analytics route and its permission guard. Start its page empty too. Adding a module makes its authorized navigation available without populating a blank page.
+
+Show an authorized administrator a short CLI setup hint. Show ordinary users a neutral welcome without configuration details. Distinguish an empty page from a configured page where every widget is hidden. Avoid exposing hidden titles, counts or module names. Defer the browser editor and its Add widget button to v0.6.6.
+
+### 3. Build one widget renderer for both presets
+
+- Store ordered page definitions under `config/pages/`. Generate `overview.json` and `analytics.json` from the chosen preset once. Treat subsequent edits as project-owned. Preserve the manifest’s existing options and record the preset and format version.
+- In the generated `apps/widgets/` package, register each widget’s stable type, allowed options, Cotton template, access checks and data provider. Keep custom providers in trusted project Python. Use shared definitions for CLI validation, runtime validation, the catalog and packaged JSON schemas.
+- Extract [report queries](src/lazy_lanzy/templates/django_labb/apps/core/reports.py) into reusable providers. Replace the fixed [report markup](src/lazy_lanzy/templates/django_labb/templates/core/report.html) with ordered Cotton widgets. Update [dashboard views](src/lazy_lanzy/templates/django_labb/apps/core/views.py) to resolve the page and check access before requesting data.
+- Use a responsive 12-column grid with source order as keyboard and reading order. Accept an integer span from 1 to 12 or separate mobile, tablet and desktop spans. Default mobile widgets to full width. Reuse existing labb styles, appearance controls, Alpine and Unpoly. Keep page content usable without JavaScript.
+- Render a safe, local fallback for a failed provider so other widgets remain usable. Log the page and widget ID for diagnostics. Keep restricted widgets absent. Never substitute fabricated metrics or expose exception text.
+
+| Initial widget | Purpose and acceptance example |
+| --- | --- |
+| `heading` | Add a section heading below the single page heading. |
+| `text` | Show escaped plain text for instructions or a welcome message. |
+| `stat-card` | Count records visible to the signed-in user. |
+| `stat-group` | Group permitted metrics and show active counts only where supported. |
+| `bar-chart` | Render creation trends or module distribution with accessible values. Label trends as current records by creation date. |
+| `data-table` | Reuse permission-aware tables for module comparisons or records. Isolate filter, selection, form and pagination state when two tables share a page. |
+| `recent-records` | Show bounded, permitted records with working detail links and empty states. |
+| `quick-actions` | Resolve named routes and show only authorized actions, including create dialogs. |
+
+### 4. Define the developer and AI workflow
+
+Blank `config/pages/overview.json`
+
+```json
+{
+  "version": 1,
+  "title": "Workspace overview",
+  "layout": {"type": "grid", "columns": 12, "gap": 16},
+  "widgets": []
+}
+```
+
+PowerShell walkthrough using the existing CRUD generator
+
+```powershell
+lazy-lanzy init studio --dashboard --preset blank --yes
+Set-Location studio
+lazy-lanzy add crud projects
+uv sync
+uv run python manage.py migrate
+lazy-lanzy widgets
+lazy-lanzy add widget stat-card --page overview --module projects --title "Total projects" --span 4 --dry-run
+lazy-lanzy add widget stat-card --page overview --module projects --title "Total projects" --span 4
+lazy-lanzy add widget recent-records --page overview --module projects --title "Recent projects" --span 8
+lazy-lanzy docs
+lazy-lanzy check --strict
+```
+
+Expected page after the two additions
+
+```json
+{
+  "version": 1,
+  "title": "Workspace overview",
+  "layout": {"type": "grid", "columns": 12, "gap": 16},
+  "widgets": [
+    {
+      "id": "total-projects",
+      "type": "stat-card",
+      "title": "Total projects",
+      "span": 4,
+      "source": {"module": "projects", "operation": "count"}
+    },
+    {
+      "id": "recent-projects",
+      "type": "recent-records",
+      "title": "Recent projects",
+      "span": 8,
+      "source": {"module": "projects", "limit": 5}
+    }
+  ]
+}
+```
+
+Support `widgets --json` for discovery, interactive `add widget` for guided setup and `add page reports --blank` for a new protected page. Derive stable IDs from titles on creation, allow explicit IDs and reject collisions. Preview the page, permissions and changed files. Keep existing output options, exit codes, cancellation and noninteractive behavior. Apply validated changes atomically.
+
+Generate `docs/WIDGET_GUIDE.md` with a catalog, provider examples, permission rules, responsive settings and test instructions. Link it from `AGENTS.md` only when enabled. Explain how to add a widget to an existing page without regenerating the app. Preserve developer notes, `--no-docs` and `--no-tests`. Two consecutive documentation refreshes must produce identical files.
+
+### 5. Enforce access, validation and performance
+
+- Check page permissions first. Reuse [shared record visibility](src/lazy_lanzy/templates/django_labb/apps/core/tables.py) for every metric, chart, record and link. Require View plus each action grant. Keep CSV restricted to the module’s Export permission and approved field list. Recheck on the server even for direct requests.
+- Allow only registered types, sources, fields, operations, bounded limits and named routes. Reject arbitrary imports, executable expressions, SQL, JavaScript and template paths. Validate duplicate JSON keys and IDs, invalid spans, unsupported versions, missing providers and unknown field or permission references. Report the page, widget and offending property in `check --strict` without executing project code.
+- Resolve only visible widgets. Share equivalent queries within the request, scoped to the user and filters. Empty and unauthorized pages must issue zero widget data queries. Measure duplicate metrics and recent-record limits with query-count tests.
+
+### 6. Upgrade and release checks for v0.6.5
+
+1. Bundle a verified v0.6.4 baseline and reuse verified identical files where applicable. Test real v0.6.3 and v0.6.4 fixtures, plus supported older paths. For untouched dashboard projects, preserve standard content. Require explicit opt-in for blank content. Leave unrelated templates and custom pages intact.
+2. Exercise `upgrade --check`, `--diff`, `--guide` and `--apply`. Flag customized reports, existing page definitions and package-name collisions. A conflict must block all writes. Simulate a failed final manifest write, compare the restored snapshot and confirm a second successful preview has no pending changes. Keep database changes separate.
+3. Compare the standard widget dashboard against v0.6.4 using the same records and roles. Verify totals, filters, date ranges, module links, mobile layouts and Analytics access in both routing modes. Test zero records, denied access, revoked grants and one failed provider. Verify two tables on one page cannot share selection or submit each other’s actions.
+4. Extend [integration tests](tests/test_integration.py), [packaging tests](tests/test_packaging.py) and [template tests](tests/test_templates_v064.py). Generate clean, standard, blank, Portfolio and API projects from installed distributions. Run strict validation, documentation refresh, Django checks, migration drift checks, migrations, pytest and Ruff inside each. Exercise Portfolio seeding twice and API authentication and owner isolation.
+5. Test the three dashboard themes at 320, 360 and 1280 pixels in light and dark mode. Check keyboard order, contrast, blocked storage, JavaScript-disabled use and Unpoly updates. Run the [repository verification commands](#repository-verification) and verify a fresh PyPI install using the blank-to-two-widget walkthrough after publication.
+
+## Recent releases
+
+### v0.6.4 multi-template expansion
 
 Added two new selectable templates alongside `django-labb`: `django-portfolio` (database-backed editorial portfolio with Alpine.js + Unpoly + `seed_portfolio`) and `django-rest-api` (DRF + OpenAPI 3 / Swagger / ReDoc + SimpleJWT + owner-scoped CRUD), backed by template-aware generation, validation, and AI documentation.
 
-## v0.6.3 modern CLI experience
+### v0.6.3 modern CLI experience
 
 Refactored the CLI presentation layer under `src/lazy_lanzy/ui/` with semantic colors, Unicode/ASCII-safe status glyphs, a welcome screen, arrow-key interactive prompts, real-time task progress, grouped project health checks, highlighted diffs, global output flags (`--quiet`, `--verbose`, `--debug`, `--no-color`, `--plain`), and backward compatibility for `0.6.1`/`0.6.2` projects.
 
-## v0.6.1–v0.6.2 dashboard refinements
+### v0.6.1–v0.6.2 dashboard refinements
 
 Keep the icon-only desktop toggle on the sidebar divider. Pin Users and Settings below the workspace, keep admin in the staff account menu and preserve direct access to Health and the development gallery. Use Unpoly dialogs for short record details and common writes. Retain full pages for long details and JavaScript-disabled browsers. See the [release notes](CHANGELOG.md) for upgrade coverage.
 
@@ -22,19 +160,7 @@ Today [the generated model](src/lazy_lanzy/templates/crud/models.j2) and [form](
 
 **Release goal** — Generate two working modules with different fields in the same dashboard, without editing shared Python, HTML or JavaScript. Keep the existing one-command starter and preserve developer ownership of generated code.
 
-## Release roadmap
-
-| Target | Proposed outcome | Dependency or release gate |
-| --- | --- | --- |
-| **v0.7.0** | Configurable fields, forms, table columns, search, filters, export policy and generated tests. Include guided upgrades from v0.6.0 and AI instructions. | Both custom and default modules pass the acceptance scenarios below. |
-| **v0.7.x** | Address compatibility, accessibility and performance issues found in real projects. | Prioritize reproducible defects and add regression tests before extending the format. |
-| **v0.8.0** | Add relationships and record-level access. Start with foreign keys, permission-filtered choices, related search and explicit deletion rules. | Verify two users with different access cannot discover each other's records through choices, counts, links, bulk actions or downloads. |
-| **v0.9.0** | Add optional activity history for record changes, bulk actions, role changes and exports. Show a permission-aware timeline. | Define redaction, retention and event visibility first. Record only successful operations. Historical reporting starts when tracking is enabled. |
-| **v1.0.0 candidate** | Stabilize the CLI, module format, generated extension points and upgrade process. | Require documented compatibility rules, tested migration paths, installed-package examples and a supported-version matrix. Reassess readiness after v0.9.0. |
-
-The sequence is provisional. Relationships introduce new access paths. Activity history stores data beyond a record's lifetime. Give each its own design and permission tests. Defer CSV imports, a visual schema builder, REST APIs and additional framework presets until the module format has been exercised in real applications.
-
-## Proposed developer workflow
+## Proposed v0.7.0 developer workflow
 
 Run the existing initialization command and enter the generated project.
 
@@ -110,7 +236,7 @@ uv run pytest
 
 ### 4. Upgrade existing projects safely
 
-- Extend [upgrade.py](src/lazy_lanzy/upgrade.py) with a bundled v0.6.0 reference. Support preview, diff, local guide and explicit apply. Preserve a tested path from v0.5.0 through the v0.6.0 baseline. Document any required intermediate installation.
+- Extend [upgrade.py](src/lazy_lanzy/upgrade.py) with a verified reference for the latest supported v0.6.x dashboard. Support preview, diff, local guide and explicit apply. Preserve a tested path from v0.5.0 through the v0.6.0 baseline. Document any required intermediate installation.
 - Adapt existing default modules without requiring schema files or changing their data. Flag custom models, forms, table code and divergent migrations for review. Include the reason, affected files and verification steps in the guide.
 - Block the entire upgrade on unresolved conflicts. Recheck originals before writing, update the manifest last and restore earlier writes on failure. Keep database migrations separate. Verify an immediate second preview reports zero pending changes.
 
@@ -120,7 +246,7 @@ uv run pytest
 - Include a worked request such as “Add an optional follow-up date to Tickets, make it filterable and leave it out of CSV.” Show separate steps for a new module and an existing module. For the latter, edit the model, form and table configuration, create a new migration and test the export boundary.
 - Keep guidance local and optional. Preserve managed document boundaries, developer notes, `--no-docs` and `--no-tests`. Verify two consecutive documentation refreshes produce identical output.
 
-## Acceptance and release checks
+## v0.7.0 acceptance and release checks
 
 | Scenario | Required evidence |
 | --- | --- |
@@ -129,9 +255,11 @@ uv run pytest
 | Export access is explicit | Test View only, Export only, both and neither. Try page, filtered and selected CSV. Reject a requested Due date despite its visible column. Adding a field never grants export access. |
 | Bulk changes stay consistent | Select across pages, change one selected record and add a new match. Confirmation changes zero rows. Repeat after revoking a grant and verify the review screen hides inaccessible data. |
 | Invalid input is harmless | Submit invalid names, duplicate keys, unsupported types, bad defaults and conflicting paths. Compare complete project snapshots before and after. |
-| Upgrades preserve work | Upgrade a v0.6.0 fixture with existing records, custom code and developer notes. Exercise conflicts, rollback, migration planning and repeated preview. Verify the older upgrade path. |
+| Upgrades preserve work | Upgrade a v0.6.x widget dashboard with existing records, custom code and developer notes. Exercise conflicts, rollback, migration planning and repeated preview. Verify the older upgrade path. |
 | Dashboard remains usable | Run browser checks at 320, 360 and 1280 pixels across Minimalist, Glass and Neumorphic. Cover keyboard focus, dark mode, no JavaScript and blocked browser storage. Compare list query counts at 10 and 100 rows to detect per-row queries. |
 | Release artifacts work | Install the wheel and source distribution in fresh environments. Generate clean, default, custom and documentation-disabled projects. Verify strict checks, Django checks, migrations, generated tests and packaged examples. |
+
+## Repository verification
 
 Run the repository checks from the root with Chrome and the integration dependencies available.
 
@@ -147,7 +275,7 @@ uv run pytest
 uv build
 ```
 
-Before tagging, confirm CI passes on supported Python versions, publish migration instructions and review the changelog against the installed CLI. After publishing, install the exact PyPI version in a fresh environment and repeat the two-module example.
+Before tagging, confirm CI passes on supported Python versions, publish migration instructions and review the changelog against the installed CLI. After publishing, install the exact PyPI version in a fresh environment and repeat the walkthrough for the release being verified.
 
 ---
 

@@ -1,0 +1,44 @@
+{% if kind == "heading" %}<h2 class="widget-heading">{{ title }}</h2>
+{% elif kind == "text" %}<section class="dash-card dash-panel"><h2>{{ title }}</h2><p>{{ widget.text|linebreaksbr }}</p></section>
+{% elif kind == "quick-actions" %}<section class="dash-card dash-panel"><h2>{{ title }}</h2>
+<div class="widget-links">{% for href,label,create in links %}<a class="dash-action" {% if create %}up-follow up-layer="new" up-mode="modal" up-target="#record-layer" up-history="false" up-cache="false" up-on-accepted="up.reload('#dashboard-main', {layer: 'root', cache: false})"{% endif %} href="{{ href }}">{{ label }}</a>{% endfor %}</div></section>
+{% elif kind == "stat-card" %}<div class="dash-card"><c-dashboard.stat_card :title="title" :value="value" icon="chart" /></div>
+{% elif kind == "stat-group" %}
+<div class="dash-card dash-stats">
+<c-dashboard.stat_card title="Modules" :value="module_count" icon="grid" />
+<c-dashboard.stat_card title="Records" :value="total" icon="chart" />
+<c-dashboard.stat_card title="Active records" :value="active" icon="pulse" />
+<c-dashboard.stat_card title="Created in period" :value="created" icon="trend" />
+</div>
+{% elif kind == "bar-chart" and widget.source.operation != "distribution" %}
+<section class="dash-card dash-panel wide">
+<h2>{{ title }}</h2>
+<p>{{ start|date:"M j, Y" }} – {{ end|date:"M j, Y" }} · Current records by creation date</p>
+{% if created %}
+<figure class="trend-bars">{% for bar in bars %}<div style="--bar:{{ bar.height }}%"><b>{{ bar.count }}</b><span>{{ bar.day|date:"M j" }}</span></div>{% endfor %}</figure>
+<p>Intervals of {{ width }} day{{ width|pluralize }} starting on the dates shown.</p>
+{% else %}<c-dashboard.empty_state>No current records were created in this period.</c-dashboard.empty_state>{% endif %}
+</section>
+{% elif kind == "bar-chart" %}
+<c-dashboard.panel :title="title" description="Share of current records">
+{% for row in rows %}<div class="module-share"><a href="{{ row.url }}">{{ row.label }}</a><span>{{ row.share }}%</span>
+<meter min="0" max="100" value="{{ row.share }}" aria-label="{{ row.label }} share"></meter></div>
+{% empty %}<p>No accessible modules match this view.</p>{% endfor %}
+</c-dashboard.panel>
+{% elif kind == "data-table" and table %}
+{% include "core/table.html" %}
+{% elif kind == "data-table" %}
+<section class="dash-card dash-panel report-full">
+<h2>{{ title }}</h2>
+{% if rows %}
+<div class="grid-scroll">
+<c-dashboard.data_table caption="Module comparison">
+<thead><tr><th scope="col">Module</th><th scope="col">Total</th><th scope="col">Created in period</th><th scope="col">Active</th><th scope="col">Inactive</th><th scope="col">Last update</th></tr></thead>
+<tbody>{% for row in rows %}<tr><th scope="row"><a href="{{ row.url }}">{{ row.label }}</a></th><td>{{ row.total }}</td><td>{{ row.created|default_if_none:"—" }}</td><td>{{ row.active|default_if_none:"—" }}</td><td>{{ row.inactive|default_if_none:"—" }}</td><td>{{ row.latest|date:"M j, Y"|default:"—" }}</td></tr>{% endfor %}</tbody>
+</c-dashboard.data_table></div>
+{% else %}<c-dashboard.empty_state>{% if query %}No matches. Clear the module filter.{% elif user.is_superuser %}Use lazy-lanzy add crud to add your first module, then run migrations.{% else %}No modules available. Contact your administrator to request access.{% endif %}</c-dashboard.empty_state>{% endif %}
+</section>
+{% elif kind == "recent-records" %}<section class="dash-card dash-panel report-full">
+<h2>{{ title }}</h2>
+{% for when,label,name,url in recent %}<div class="module-share"><a href="{{ url }}">{{ name }}</a><span>{{ label }} · {{ when|timesince }} ago</span></div>{% empty %}<p>No recent records.</p>{% endfor %}
+</section>{% endif %}

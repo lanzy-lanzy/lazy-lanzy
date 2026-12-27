@@ -27,7 +27,7 @@ from lazy_lanzy.docs_generator import (
     locate_markers,
     render_managed_block,
 )
-from lazy_lanzy.errors import GenerationError
+from lazy_lanzy.errors import GenerationError, LazyLanzyError
 from lazy_lanzy.inspection import (
     EXPECTED_STARTER_APPS,
     Manifest,
@@ -1558,6 +1558,8 @@ def _link_problems(root: Path, path: Path, text: str) -> list[str]:
 def _check_docs(report: CheckReport, root: Path, facts: ProjectFacts) -> None:
     manifest = report.manifest
     expected = documentation_files_for(manifest.ai_docs, manifest.dashboard)
+    if not manifest.raw["options"].get("page_version") and "docs/WIDGET_GUIDE.md" in expected:
+        expected.remove("docs/WIDGET_GUIDE.md")
     missing = _missing_files(root, expected)
     if missing:
         report.add(
@@ -1889,6 +1891,19 @@ def check_project(root: Path, manifest: Manifest, *, strict: bool = False) -> Ch
 
     _check_files(report, root)
     _check_crud(report, root)
+    if manifest.dashboard and (
+        manifest.raw["options"].get("page_version")
+        or manifest.template_version == config.TEMPLATE_VERSIONS[config.DEFAULT_TEMPLATE]
+    ):
+        from .pages import inspect_pages
+
+        try:
+            inspect_pages(root)
+            report.add(
+                STATUS_OK, "Widget pages", "Page definitions and module references validated."
+            )
+        except (OSError, ValueError, LazyLanzyError) as exc:
+            report.add(STATUS_ERROR, "Widget pages", str(exc))
     _check_pyproject(report, root)
     _check_python_version_file(report, root)
     _check_node_packages(report, root)

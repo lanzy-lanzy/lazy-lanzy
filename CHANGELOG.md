@@ -2,6 +2,14 @@
 
 All notable changes to Lazy-Lanzy are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses semantic versioning within the `0.x` line.
 
+## [0.6.5] - 2026-12-28
+
+- Start with a blank or standard labb dashboard. Compose eight permission-aware widget types in ordered, responsive JSON pages.
+- Discover widgets with `lazy-lanzy widgets`, create protected pages and preview changes with `add widget --dry-run`. Generated dashboards include a schema and widget guide.
+- Keep table filters, selection and export fields isolated. Share report queries within requests and handle widget errors locally.
+- Upgrade supported earlier dashboards to standard pages with conflict checks and rollback. Recognize v0.6.3 and v0.6.4 baselines.
+- Correct Portfolio and REST API documentation, lint generated starters and test installed packages across all presets.
+
 ## [0.6.4] - 2026-12-27
 
 ### Multi-template expansion: Portfolio & REST API

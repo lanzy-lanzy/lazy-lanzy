@@ -12,7 +12,7 @@ from jinja2 import DictLoader
 
 from . import __version__, config
 from .crud import REGISTRY, read_registry, render_module
-from .docs_generator import STATUS_CONFLICT, plan_docs
+from .docs_generator import STATUS_CONFLICT, WIDGET_GUIDE, plan_docs
 from .errors import GenerationError
 from .generator import scaffold_context, scaffold_environment
 from .inspection import inspect_project, load_manifest
@@ -123,6 +123,11 @@ gallery stay available by URL. Replace data-editor links with Unpoly modal links
 and use modal_or_redirect after successful writes. Check the full-page fallback.
 Preserve previously applied migrations. Never grant exports automatically.
 
+The standard preset retains your reports. Review config/pages, apps/widgets,
+custom module names and any existing report templates. Keep blank pages opt-in.
+Check module permissions and the analytics guard with two different users.
+Refresh managed documentation separately if only the instructions are outdated.
+
 For each manually merged source file still flagged, pass `--keep relative/path`
 to both the preview and apply commands. This explicitly accepts the local file as reviewed.
 Resolve missing files and new path collisions before applying. Back up the database.
@@ -153,11 +158,17 @@ matching database backup together.
                 if read(self.root, rel) != original:
                     raise GenerationError(f"{rel} changed during preview. Retry.")
             done = []
+            created_dirs = []
             try:
                 for i, rel in enumerate(self.updates):
                     path = checked(self.root, rel)
                     if read(self.root, rel) != self.originals[rel]:
                         raise GenerationError(f"{rel} changed during apply.")
+                    for parent in reversed(path.relative_to(self.root).parents):
+                        folder = self.root / parent
+                        if not folder.exists():
+                            folder.mkdir()
+                            created_dirs.append(folder)
                     os.replace(stage / f"new{i}", path)
                     done.append((i, rel))
             except BaseException as exc:
@@ -171,6 +182,11 @@ matching database backup together.
                             os.replace(stage / f"old{i}", path)
                     except (OSError, GenerationError):
                         failed.append(rel)
+                for folder in reversed(created_dirs):
+                    try:
+                        folder.rmdir()
+                    except OSError:
+                        failed.append(str(folder))
                 if failed:
                     recovery = stage.rename(self.root / (stage.name + "-recovery"))
                     raise GenerationError(
@@ -184,12 +200,13 @@ def plan_upgrade(root, keep=()):
     result = Upgrade(root)
     result.originals[MANIFEST] = read(root, MANIFEST)
     m = load_manifest(root)
-    if m.template_version in {__version__, "0.6.2", "0.6.2.post1"}:
+    target = config.TEMPLATE_VERSIONS.get(m.template_id)
+    if m.template_version == target:
         return result
-    if m.template_version not in {"0.5.0", "0.6.0", "0.6.1"} or m.template_id != "django-labb":
-        raise GenerationError(
-            "Verified upgrade references cover v0.5.0, v0.6.0, and v0.6.1. Merge older versions manually."
-        )
+    if m.template_version not in config.BASELINES or not target:
+        raise GenerationError("No verified baseline for this template version. Review manually.")
+    if m.template_id != config.DEFAULT_TEMPLATE and m.template_version != "0.6.4":
+        raise GenerationError("No verified baseline for this template version.")
     options = config.InitOptions(
         project=config.validate_project_name(m.project_name),
         dashboard=m.dashboard,
@@ -202,12 +219,7 @@ def plan_upgrade(root, keep=()):
     context = scaffold_context(options, registry.get(m.template_id))
     env = scaffold_environment()
     legacy = m.template_version == "0.5.0"
-    baselines = {
-        "0.5.0": "reference_050.json",
-        "0.6.0": "reference_060.json",
-        "0.6.1": "reference_061.json",
-    }
-    baseline = baselines[m.template_version]
+    baseline = f"reference_{config.BASELINES[m.template_version]}.json"
     reference = json.loads(files("lazy_lanzy").joinpath(baseline).read_text(encoding="utf8"))
     oldenv = env.overlay(loader=DictLoader(reference))
     oldcontext = dict(
@@ -215,6 +227,12 @@ def plan_upgrade(root, keep=()):
     )
     data = m.raw
     paths = set(m.scaffold_files)
+    if m.template_id != config.DEFAULT_TEMPLATE:
+        prefix = m.template_id.replace("-", "_") + "/"
+        for key in sorted(reference):
+            if key.startswith(prefix) and (rel := key.removeprefix(prefix)) in paths:
+                old = oldenv.get_template(key).render(oldcontext)
+                result.compare(rel, old, env.get_template(key).render(context), keep)
     if m.dashboard:
         result.originals[REGISTRY] = read(root, REGISTRY)
         modules = read_registry(root)
@@ -248,7 +266,13 @@ def plan_upgrade(root, keep=()):
                 "apps/core/urls.py",
             }:
                 result.compare(rel, old, new, keep)
-        for rel in NEW if legacy else ():
+        for directory in ("apps/widgets", "config/pages"):
+            folder = checked(root, directory)
+            if folder.exists() and not m.raw["options"].get("page_version"):
+                result.conflicts.append(directory)
+                result.reasons[directory] = "existing directory, review before installing widgets"
+                result.originals[directory] = result.candidates[directory] = b""
+        for rel in sorted(config.WIDGET_FILES | (set(NEW) if legacy else set())):
             key = "django_labb/" + rel
             result.compare(rel, None, env.get_template(key).render(context), keep)
             paths.add(rel)
@@ -277,10 +301,16 @@ def plan_upgrade(root, keep=()):
                 result.compare(rel, old.get(rel), new, keep)
                 paths.add(rel)
     data["files"]["scaffold"] = sorted(paths)
-    data["generator"]["version"] = data["template"]["version"] = __version__
+    data["generator"]["version"] = __version__
+    data["template"]["version"] = target
+    if m.dashboard:
+        data["options"].update(preset="standard", page_version=1)
+        if m.ai_docs:
+            data["files"]["documentation"] = sorted(set(m.documentation_files) | {WIDGET_GUIDE})
     updated = replace(
         m,
-        template_version=__version__,
+        template_version=target,
+        documentation_files=tuple(data["files"]["documentation"]),
         generator_version=__version__,
         scaffold_files=tuple(sorted(paths)),
     )
@@ -293,6 +323,11 @@ def plan_upgrade(root, keep=()):
     )
     for entry in plan_docs(root, updated, facts).entries:
         rel = entry.spec.path
+        if rel == WIDGET_GUIDE and m.ai_docs and rel not in m.documentation_files:
+            if entry.new_text is None or entry.old_text is not None:
+                raise GenerationError(f"Review existing {rel} before upgrading.")
+            result.compare(rel, None, entry.new_text, ())
+            continue
         if rel not in m.documentation_files:
             continue
         if entry.status == STATUS_CONFLICT or entry.old_text is None or entry.new_text is None:

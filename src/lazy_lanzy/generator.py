@@ -86,6 +86,7 @@ def _included_template_files(
     if template_root == TEMPLATE_ROOT and not dashboard:
         dashboard_files = (
             config.DASHBOARD_FILES
+            | config.WIDGET_FILES
             | config.AUTH_FILES
             | config.ROLE_FILES
             | {"tests/test_accounts.py", "tests/test_roles.py"}
@@ -130,6 +131,10 @@ def scaffold_environment() -> Environment:
 
 def scaffold_context(options: config.InitOptions, spec: TemplateSpec) -> dict[str, object]:
     """Variables available to every scaffold and documentation template."""
+    import json
+
+    from lazy_lanzy import widget_schema
+
     database_display = "SQLite" if options.database == "sqlite" else options.database
     return {
         "project_name": options.project.slug,
@@ -145,6 +150,12 @@ def scaffold_context(options: config.InitOptions, spec: TemplateSpec) -> dict[st
         "database": options.database,
         "database_display": database_display,
         "dashboard": options.dashboard,
+        "widget_contract": Path(widget_schema.__file__).read_text(encoding="utf8").rstrip(),
+        "page_schema": json.dumps(widget_schema.schema(), indent=2),
+        "page_defaults": {
+            k: json.dumps(widget_schema.preset(k, options.preset == "blank"), indent=2)
+            for k in ("overview", "analytics")
+        },
         "dashboard_theme": options.dashboard_theme,
         "ai_docs": options.ai_docs,
         "tests_enabled": options.tests_enabled,
@@ -235,6 +246,7 @@ def _write_documentation(
         database=options.database,
         dashboard=options.dashboard,
         dashboard_theme=options.dashboard_theme,
+        preset=options.preset,
         ai_docs=options.ai_docs,
         tests_enabled=options.tests_enabled,
         scaffold_files=scaffold_files,

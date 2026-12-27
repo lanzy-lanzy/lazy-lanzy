@@ -2,7 +2,7 @@
 
 The registry is the single source of truth for which presets exist, which are
 implemented, what inputs they require, and which optional post-generation
-steps they understand. Lazy-Lanzy ships one fully supported preset (``django-labb``)
+steps they understand. Lazy-Lanzy ships three Django presets
 and registers the roadmap presets as explicitly unavailable so the CLI can
 explain their status instead of pretending they work.
 """
@@ -20,6 +20,7 @@ from lazy_lanzy.config import (
     SUPPORTED_PYTHON_VERSIONS,
     TEMPLATE_DJANGO_PORTFOLIO,
     TEMPLATE_DJANGO_REST_API,
+    TEMPLATE_VERSIONS,
 )
 from lazy_lanzy.errors import PlannedTemplateError, UnknownTemplateError
 
@@ -111,7 +112,7 @@ def build_default_registry() -> TemplateRegistry:
         TemplateSpec(
             id=DEFAULT_TEMPLATE,
             title="Django + labb",
-            version=GENERATOR_VERSION,
+            version=TEMPLATE_VERSIONS["django-labb"],
             description=(
                 "Runnable server-rendered Django project with Django Templates, labb components "
                 "(django-cotton), Tailwind CSS 4, daisyUI 5, SQLite, tests, and AI documentation."
@@ -160,7 +161,7 @@ def build_default_registry() -> TemplateRegistry:
         TemplateSpec(
             id=TEMPLATE_DJANGO_PORTFOLIO,
             title="Django Portfolio",
-            version=GENERATOR_VERSION,
+            version=TEMPLATE_VERSIONS["django-portfolio"],
             description=(
                 "Editorial personal or studio portfolio with hero, filterable case-study "
                 "projects, Unpoly modals, skills bento grid, timeline, writing, working "
@@ -208,7 +209,7 @@ def build_default_registry() -> TemplateRegistry:
         TemplateSpec(
             id=TEMPLATE_DJANGO_REST_API,
             title="Django REST API",
-            version=GENERATOR_VERSION,
+            version=TEMPLATE_VERSIONS["django-rest-api"],
             description=(
                 "Production-ready REST API backend with Django REST Framework, OpenAPI 3 "
                 "(Swagger UI & ReDoc), JWT auth, versioned /api/v1/ routes, filtering, "

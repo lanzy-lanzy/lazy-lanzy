@@ -53,6 +53,10 @@ def test_django_portfolio_generation_check_and_docs(tmp_path: Path) -> None:
     assert (root / "apps/portfolio/models.py").is_file()
     assert (root / "apps/portfolio/management/commands/seed_portfolio.py").is_file()
     assert (root / "static/css/portfolio.css").is_file()
+    guide = (root / "AGENTS.md").read_text(encoding="utf8")
+    for expected in ("seed_portfolio", "ContactMessage", "/projects/", "/writing/"):
+        assert expected in guide
+    assert "SimpleJWT" not in guide and "labb build" in guide
     assert (root / "templates/portfolio/home.html").is_file()
     assert (root / "tests/test_portfolio.py").is_file()
     assert "seed_portfolio" in (root / "AGENTS.md").read_text(encoding="utf-8")
@@ -113,6 +117,11 @@ def test_django_rest_api_generation_check_and_docs(tmp_path: Path) -> None:
     assert (root / "apps/items/views.py").is_file()
     assert (root / "tests/test_api.py").is_file()
     assert "drf-spectacular" in (root / "AGENTS.md").read_text(encoding="utf-8")
+    guide = "\n".join(path.read_text(encoding="utf8") for path in root.rglob("*.md"))
+    for expected in ("SimpleJWT", "/api/v1/auth/me/", "/api/v1/items/", "CORS"):
+        assert expected in guide
+    for absent in ("labb build", "placeholder accounts", "no API endpoints", "seed_portfolio"):
+        assert absent not in guide
 
     check = runner.invoke(cli.app, ["check", "--strict", "--path", str(root)])
     assert check.exit_code == 0, check.output

@@ -16,7 +16,9 @@ The generated block describes the scaffold as Lazy-Lanzy produced it. When the p
 - **Data:** [[ database_display ]] at `db.sqlite3` through the Django ORM.
 - **Python:** [[ python_version ]] with uv (`pyproject.toml`, `.python-version`).
 
-## 2. Required reading order
+[% if dashboard and files_present["config/page.schema.json"] %]Read [Widget guide](docs/WIDGET_GUIDE.md) before changing dashboard pages. Discover types with `lazy-lanzy widgets --json`. Edit the page configuration and preserve the shared shell and server-side permissions.
+
+[% endif %]## 2. Required reading order
 
 1. This file (`AGENTS.md`).
 2. [ARCHITECTURE.md](ARCHITECTURE.md) for the module map, boundaries, request lifecycle, and design rationale.

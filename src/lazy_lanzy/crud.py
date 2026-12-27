@@ -14,7 +14,7 @@ from lazy_lanzy.generator import scaffold_environment
 from lazy_lanzy.inspection import load_manifest
 
 RESERVED = set(
-    "admin auth accounts common core contenttypes sessions messages staticfiles static media "
+    "pages widgets admin auth accounts common core contenttypes sessions messages staticfiles static media "
     "analytics settings components health dashboard users login register logout reset "
     "django_cotton labb django_browser_reload config tests apps".split()
 )

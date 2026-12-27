@@ -1,0 +1,37 @@
+# Upgrading generated applications
+
+## Upgrade from 0.5.0, 0.6.0 through 0.6.4, or 0.6.2.post1
+
+Commit local changes and back up the database. Run these commands from the application root with Lazy-Lanzy 0.6.5 installed.
+
+```bash
+lazy-lanzy upgrade --check
+lazy-lanzy upgrade --dry-run
+lazy-lanzy upgrade --diff
+lazy-lanzy upgrade --guide
+```
+
+Preview is the default. Keep diffs private. The optional guide writes a local `UPGRADE_GUIDE.md` for manual or AI-assisted review. No AI service is contacted. Compare customized files with the proposed changes. After merging a file manually, repeat `--keep apps/products/views.py` for each reviewed file on both preview and apply. Resolve new path collisions separately. Unresolved conflicts block all updates.
+
+```bash
+lazy-lanzy upgrade --apply
+uv run python manage.py check
+uv run python manage.py migrate --plan
+uv run python manage.py migrate
+uv run pytest
+lazy-lanzy check --strict
+```
+
+The command stages files locally and rolls back write errors. It never runs database migrations. Only upgrades from 0.5.0 need the new export permission migration. Restore both source and database backups to undo a deployed migration. For older versions, use a separate reference project and manually merge the required changes.
+
+### Migrating a 0.3.x dashboard
+
+Back up the database and generate a separate reference with `uv run lazy-lanzy init roles-reference --dashboard --yes`. Merge the account code and migration, core views, routes and navigation, Users and overview templates, dashboard CSS and tests. If you already have account migrations, adapt the migration dependency and name before applying. Resolve collisions with the three reserved group names and two permission codes first. The data migration deliberately fails on collisions and is irreversible. Restore from backup to roll back.
+
+Run `uv run python manage.py migrate` and `uv run pytest`. Existing accounts keep their groups and receive base access only unless granted additional permissions. Assign Analyst or Manager as needed. Analytics now returns 403 for signed-in users without access.
+
+### Migrating a 0.2.x dashboard
+
+Generate a separate reference project with `uv run lazy-lanzy init auth-reference --dashboard --yes`. Back up the existing project and database. Merge the account app, `config/urls.py`, settings, environment variables, core routes and view decorators, account templates, layout, user menu and static assets. Compare the generated tests and documentation with your project. Preserve your project-specific views, data and configuration. Run migrations and the test suite before enabling public landing mode. Existing Django users retain their passwords. The built-in user model is unchanged.
+
+`lazy-lanzy docs` only refreshes documentation. It does not install authentication. Avoid using `init --force` to upgrade customized code.

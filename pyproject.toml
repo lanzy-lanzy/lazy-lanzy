@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "lazy-lanzy"
 dynamic = ["version"]
-description = "AI-first project foundation generator: runnable Django + labb starter projects with documentation coding agents can trust."
+description = "Generate production-oriented Django starters with labb dashboard widgets, a portfolio or a REST API, and docs for coding agents."
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
@@ -16,6 +16,10 @@ keywords = [
     "coding-agents",
     "django",
     "django-cotton",
+    "django-rest-framework",
+    "dashboard",
+    "portfolio",
+    "widgets",
     "labb",
     "project-generator",
     "scaffold",

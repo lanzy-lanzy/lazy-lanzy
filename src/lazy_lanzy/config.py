@@ -15,7 +15,7 @@ GENERATOR_VERSION = __version__
 # CLI-only releases that share identical template structure with current templates
 # do not invalidate existing projects or force unnecessary application upgrades.
 COMPATIBLE_TEMPLATE_VERSIONS: frozenset[str] = frozenset(
-    {"0.6.1", "0.6.2", "0.6.2.post1", "0.6.3", GENERATOR_VERSION}
+    {"0.6.1", "0.6.2", "0.6.2.post1", "0.6.3", "0.6.4", GENERATOR_VERSION}
 )
 
 MANIFEST_FILENAME = ".lazy-lanzy.json"
@@ -25,6 +25,29 @@ TEMPLATE_DJANGO_LABB = "django-labb"
 TEMPLATE_DJANGO_PORTFOLIO = "django-portfolio"
 TEMPLATE_DJANGO_REST_API = "django-rest-api"
 DEFAULT_TEMPLATE = TEMPLATE_DJANGO_LABB
+TEMPLATE_VERSIONS = {
+    TEMPLATE_DJANGO_LABB: "0.6.5",
+    TEMPLATE_DJANGO_PORTFOLIO: "0.6.5",
+    TEMPLATE_DJANGO_REST_API: "0.6.5",
+}
+BASELINES = {
+    "0.5.0": "050",
+    "0.6.0": "060",
+    "0.6.1": "061",
+    **dict.fromkeys(("0.6.2", "0.6.2.post1", "0.6.3", "0.6.4"), "064"),
+}
+WIDGET_FILES = frozenset(
+    {
+        "apps/widgets/__init__.py",
+        "apps/widgets/contract.py",
+        "apps/widgets/renderer.py",
+        "config/pages/overview.json",
+        "config/pages/analytics.json",
+        "config/page.schema.json",
+        "templates/core/widget.html",
+        "templates/core/page.html",
+    }
+)
 DEFAULT_PYTHON_VERSION = "3.12"
 SUPPORTED_PYTHON_VERSIONS: tuple[str, ...] = ("3.11", "3.12", "3.13", "3.14")
 DEFAULT_DATABASE = "sqlite"
@@ -174,6 +197,7 @@ class InitOptions:
     install: bool = False
     dashboard: bool = DEFAULT_DASHBOARD
     dashboard_theme: str = DEFAULT_DASHBOARD_THEME
+    preset: str = "standard"
 
 
 def validate_dashboard_theme(value: str) -> str:

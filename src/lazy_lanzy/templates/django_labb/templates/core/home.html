@@ -1,6 +1,6 @@
 [% if dashboard %]{% extends "layouts/dashboard.html" %}
 {% block content %}
-<c-dashboard.page_header title="Workspace overview" description="[[ project_title ]] · Last 30 days" />
+<c-dashboard.page_header :title="page_title" description="[[ project_title ]]" />
 {% include "core/report.html" %}
 {% endblock %}
 [% else %]{% extends "base.html" %}

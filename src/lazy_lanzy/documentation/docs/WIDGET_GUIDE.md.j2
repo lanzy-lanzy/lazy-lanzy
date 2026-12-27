@@ -1,0 +1,39 @@
+# Compose a dashboard
+
+The standard and blank presets use the same renderer. The preset seeds files at creation. Edit `config/pages/overview.json` and `config/pages/analytics.json` without regenerating the project. The shared shell owns the page heading, navigation and themes.
+
+## Add content
+
+Run from the project root with Lazy-Lanzy installed. Substitute an existing module for projects or first run `lazy-lanzy add crud projects` and `uv run python manage.py migrate`.
+
+```sh
+lazy-lanzy widgets --json
+lazy-lanzy add page reports --blank
+lazy-lanzy add widget stat-card --page reports --module projects --title "Total projects" --span 4 --dry-run
+lazy-lanzy add widget stat-card --page reports --module projects --title "Total projects" --span 4
+lazy-lanzy add widget recent-records --page reports --module projects --title "Recently updated" --span 8
+lazy-lanzy check --strict
+```
+
+Visit `/pages/reports/` or `/dashboard/pages/reports/` with a signed-in user. Custom pages are visible to signed-in users. Keep private information out of their titles, headings and text. Analytics also requires its dedicated grant. An administrator can grant View for Projects through Django admin.
+
+## Page format 1
+
+Consult `config/page.schema.json` for editor support and `apps/widgets/contract.py` for cross-field constraints. Set title and a grid with 12 columns and gap from 0 to 48. The ordered widgets list accepts up to 64 objects. Give each a stable lowercase slug ID, title, type and span from 1 to 12. For example, set `"span": {"mobile": 12, "tablet": 6, "desktop": 4}`. An integer fills the mobile row. Reorder the array to change reading order.
+
+| Type | Options and behavior |
+| --- | --- |
+| heading | Section heading beneath the page heading |
+| text | Escaped plain text in the text property |
+| stat-card | Visible row count, optionally scoped by source.module |
+| stat-group | Summary of modules, records, active and new records |
+| bar-chart | source.operation accepts count-by-date or distribution. Dates describe surviving records. |
+| data-table | Module comparison by default. Set source.module for a searchable record table. |
+| recent-records | Latest accessible rows by update time, default five |
+| quick-actions | Permitted module lists and creation links |
+
+Use `"source": {"module":"projects","limit":5}` for recent records. Table and recent limits range from 1 to 50. Never put SQL, Python, raw HTML or model paths in a page. Change trusted provider code in `apps/widgets/renderer.py` and `apps/core/reports.py`. Keep `visible()` in `apps/core/tables.py` as the shared row boundary. Reuse `templates/core/widget.html` and Cotton components.
+
+## Verify
+
+Test empty and populated pages, switch roles and revoke View. A hidden widget must reveal no data. Check keyboard order, two tables with distinct filters, no JavaScript and all three themes. Ensure failed providers leave other widgets functional. Inspect server logs using page and widget IDs. Keep project-specific changes below the managed block.

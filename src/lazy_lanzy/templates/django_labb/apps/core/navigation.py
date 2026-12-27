@@ -1,11 +1,14 @@
 """Navigation metadata shared by the dashboard views."""
 
+import re
+
 from django.conf import settings
 from django.http import HttpResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
 
 from apps.accounts.roles import ANALYTICS, MANAGE
+from apps.widgets.contract import SLUG
 
 SIDEBAR_NAVIGATION = [
     {
@@ -67,17 +70,34 @@ def match_priority(item, match):
 def dashboard_page(request, template, **context):
     navigation = []
     match = request.resolver_match
+    pages = sorted((settings.BASE_DIR / "config/pages").glob("*.json"))
+    extras = [
+        {
+            "label": f.stem.replace("-", " ").title(),
+            "icon": "grid",
+            "url_name": "core:widget_page",
+            "slug": f.stem,
+        }
+        for f in pages
+        if f.stem not in ("overview", "analytics")
+        and not f.is_symlink()
+        and re.fullmatch(SLUG, f.stem)
+    ]
     section = "Components" if match.view_name == "core:components" else "Dashboard"
     active, best = None, 0
     for group in SIDEBAR_NAVIGATION:
         items = []
-        for item in group["items"]:
+        for item in [*group["items"], *(extras if group.get("label") == "Workspace" else [])]:
             if item.get("staff") and not request.user.is_staff:
                 continue
             if "permission" in item and not request.user.has_perm(item["permission"]):
                 continue
-            link = {**item, "url": reverse(item["url_name"]), "active": False}
-            priority = match_priority(item, match)
+            slug = item.get("slug")
+            url = reverse(item["url_name"], args=[slug] if slug else None)
+            link = {**item, "url": url, "active": False}
+            priority = (
+                match_priority(item, match) if not slug or slug == match.kwargs.get("name") else 0
+            )
             if priority > best:
                 active, best = link, priority
             items.append(link)
