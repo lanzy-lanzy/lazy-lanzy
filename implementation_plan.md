@@ -1,6 +1,6 @@
 # Lazy-Lanzy implementation plan and release roadmap
 
-**Current release** — [v0.6.8](CHANGELOG.md), personal dashboards and role defaults. **Next proposal** — v0.6.9, accessibility and performance. Configurable CRUD fields remain planned for v0.7.0.
+**Current release** — [v0.6.9](CHANGELOG.md), accessibility and performance. **Next proposal** — v0.7.0, configurable CRUD. Configurable CRUD fields remain planned for v0.7.0.
 
 ## Revised release roadmap
 

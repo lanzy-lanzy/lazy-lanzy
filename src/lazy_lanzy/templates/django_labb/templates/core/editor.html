@@ -29,12 +29,12 @@
 <button id="edit-add" class="dash-action"><c-components.icon name="plus" />Add widget</button></div>
 </section>
 <section class="edit-preview" aria-label="Live preview">
-<div class="edit-divider"><h2>Live preview</h2><span role="status" id="edit-status"></span></div>
+<div class="edit-divider"><h2>Live preview</h2><span role="status" id="edit-status" aria-atomic="true"></span></div>
 <div class="layout-tools">
 <label>Width for <select id="layout-size">
 <option value="desktop">Desktop</option><option value="tablet">Tablet</option><option value="mobile">Mobile</option>
 </select></label>
-<span id="layout-help">Drag the grip to move or the edge to resize. Use arrow keys on either handle.</span>
+<span id="layout-help">Drag the grip to move or the edge to resize. Use arrow keys on either handle. Home and End jump to the limits. Escape cancels dragging.</span>
 </div>
 <div id="layout-notice" class="layout-notice" role="status" aria-atomic="true"></div>
 <h2 id="preview-title"></h2>

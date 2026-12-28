@@ -212,6 +212,14 @@ def test_layout_revocation(client, django_user_model, settings, monkeypatch):
     assert client.post(path, payload, content_type="application/json").status_code == 400
 
 
+def test_layout_query_budget(client, django_assert_num_queries):
+    from apps.widgets.preferences import resolve
+
+    actor = client.get(reverse("core:home")).wsgi_request.user
+    with django_assert_num_queries(1):
+        resolve(actor, "overview")
+
+
 def test_component_gallery(client):
     assert reverse("core:components") == "/components/"
     html = client.get("/components/").content.decode()

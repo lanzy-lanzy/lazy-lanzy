@@ -130,6 +130,10 @@ def compose(request, name, page=None):
         return records(request, key, model, prefix, widget["source"].get("limit"))
 
     def metric(widget, key):
+        group = groups[key]
+        if not analytics and (group & {"stat-group", "bar-chart", "recent-records"}
+                              or (not key and "data-table" in group)):
+            return {"value": aggregate(widget, key)["total"]}
         return {"value": count(key) if key else sum(count(k) for k in allowed)}
 
     def static(widget, key):

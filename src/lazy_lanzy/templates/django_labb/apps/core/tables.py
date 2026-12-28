@@ -134,7 +134,8 @@ class Table:
         rows = []
         for obj in page:
             role, choices = member_access(self.request.user, obj) if self.users else ("", ())
-            token = self.token(obj) if self.eligible(obj) else ""
+            eligible = not self.users or (choices and role != "Manager")
+            token = self.token(obj) if eligible else ""
             rows.append((obj, role, choices, token))
         headings = [
             (self.name, "Member" if self.users else "Name"),

@@ -298,6 +298,9 @@
         for (const [i, widget] of page.widgets.entries()) {
             const item = document.createElement("details");
             item.open = widget === open;
+            item.addEventListener("toggle", () => {
+                if (item.open && document.activeElement === item.firstChild) announce("Editing " + widget.title);
+            });
             const summary = document.createElement("summary");
             summary.textContent = widget.title;
             item.append(summary);
@@ -313,6 +316,9 @@
                 widget.title = value;
                 summary.textContent = value || widget.type;
                 entry.firstChild.setAttribute("aria-label", "Move " + summary.textContent);
+                for (const control of fields.querySelectorAll("button")) {
+                    control.setAttribute("aria-label", control.textContent + " " + summary.textContent);
+                }
             }, null, {required:true, maxLength:120});
             const kind = widget.type;
             if (kind === "text") field(fields, "Text", widget.text || "", v => widget.text = v, null, {maxLength:4000});
@@ -347,12 +353,15 @@
                 const button = document.createElement("button");
                 button.className = "dash-action";
                 button.textContent = label;
+                button.setAttribute("aria-label", label + " " + widget.title);
                 button.disabled = !page.widgets[i + delta];
                 button.onclick = () => {
                     page.widgets.splice(i, 1);
                     if (delta) page.widgets.splice(i + delta, 0, widget);
                     draw(widget);
-                    (list.querySelector("details[open] summary") || byId("edit-add")).focus();
+                    const index = Math.min(i + delta, page.widgets.length - 1);
+                    (list.children[index]?.querySelector("summary") || byId("edit-add")).focus();
+                    announce(delta ? widget.title + ", position " + (index + 1) : "Removed " + widget.title);
                     preview();
                 };
                 buttons.append(button);

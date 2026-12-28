@@ -2,6 +2,12 @@
 
 All notable changes to Lazy-Lanzy are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses semantic versioning within the `0.x` line.
 
+## [0.6.9] - 2026-12-28
+
+- Improve keyboard focus and screen reader announcements when moving, editing and removing widgets.
+- Reuse report totals for matching counts and avoid repeated account eligibility checks.
+- Measure layout, report and pagination queries in generated tests. Add v0.6.8 upgrade support with personal layouts preserved.
+
 ## [0.6.8] - 2026-12-28
 
 - Save personal dashboard layouts per page and reset to the current default. Superusers can configure and reset Manager, Analyst and Viewer defaults.

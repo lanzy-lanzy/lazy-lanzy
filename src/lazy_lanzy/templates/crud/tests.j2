@@ -203,8 +203,10 @@ def test_widget_scope(client, member, monkeypatch, django_assert_num_queries):
     page["widgets"].clear()
     add("short", "recent-records", limit=1)
     add("long", "recent-records", limit=2)
+    add("shared", "stat-card")
     with django_assert_num_queries(2):
-        short, long = renderer.compose(req, "overview")["widgets"]
+        short, long, shared = renderer.compose(req, "overview")["widgets"]
+    assert ">2<" in shared[-1]
     assert "Brook" not in short[-1] and "Brook" in long[-1]
     page["widgets"].clear()
     add("left", "data-table")
@@ -230,3 +232,15 @@ def test_widget_scope(client, member, monkeypatch, django_assert_num_queries):
     html = client.get(home).content.decode()
     assert "temporarily unavailable" in html and "&lt;tag&gt;" in html
     assert "division by zero" not in html
+
+
+@pytest.mark.parametrize("size", [10, 100])
+def test_table_query_budget(client, member, django_assert_num_queries, size):
+    from apps.core.tables import Table
+
+    grant(member, "view")
+    Record.objects.bulk_create(Record(name=f"Row {n}") for n in range(100))
+    req = client.get(url("list"), {"size": size}).wsgi_request
+    req.user.get_all_permissions()
+    with django_assert_num_queries(2):
+        assert len(Table(req, Record).context()["rows"]) == size

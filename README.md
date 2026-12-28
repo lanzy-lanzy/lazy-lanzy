@@ -15,7 +15,11 @@ You can also use `pip install lazy-lanzy` or try `uvx lazy-lanzy@latest --help`.
 | `django-portfolio` | `lazy-lanzy init folio --template django-portfolio --yes` | Projects, writing, contact inbox, light and dark themes and optional sample data via `seed_portfolio`. |
 | `django-rest-api` | `lazy-lanzy init service --template django-rest-api --yes` | Django REST Framework, JWT, OpenAPI, CORS and owner-scoped item endpoints. |
 
-## Personal dashboards in 0.6.8
+## Accessibility and query budgets in 0.6.9
+
+Use Tab to reach a widget handle. Arrow keys adjust the layout, Home and End move to a limit, and Escape cancels dragging. Named action buttons and status announcements identify the affected widget. See [measured query budgets](https://github.com/lanzy-lanzy/lazy-lanzy/blob/v0.6.9/docs/performance.md) for regression tests and scope.
+
+## Personal dashboards
 
 Choose **Personalize** to save your own version of Overview, Analytics or a custom page. Use **Reset layout** in the editor to follow the current default again. Superusers manage **Role defaults**. A personal layout wins, followed by the first configured Manager, Analyst or Viewer default, then the shared page. Every widget still checks current permissions.
 
@@ -34,7 +38,7 @@ Drag a dotted grip in the list or preview onto another widget to move it to that
 
 Tab to a handle or use the expanded widget’s Move up, Move down and numeric width controls. All changes stay in the draft until you save.
 
-![Editing a dashboard with a live preview](https://raw.githubusercontent.com/lanzy-lanzy/lazy-lanzy/v0.6.8/docs/assets/editor.png)
+![Editing a dashboard with a live preview](https://raw.githubusercontent.com/lanzy-lanzy/lazy-lanzy/v0.6.9/docs/assets/editor.png)
 
 The browser and CLI share `config/pages/*.json`. Use a persistent writable volume for that directory or set `DJANGO_WIDGET_READ_ONLY=1` for preview only. See the generated `docs/WIDGET_GUIDE.md` for deployment and recovery.
 
@@ -60,15 +64,15 @@ Open [the local dashboard](http://127.0.0.1:8000/) and sign in. Add records thro
 
 ## Generated previews
 
-![Widget catalog from the CLI](https://raw.githubusercontent.com/lanzy-lanzy/lazy-lanzy/v0.6.8/docs/assets/cli.png)
+![Widget catalog from the CLI](https://raw.githubusercontent.com/lanzy-lanzy/lazy-lanzy/v0.6.9/docs/assets/cli.png)
 
-![Standard dashboard with example project records](https://raw.githubusercontent.com/lanzy-lanzy/lazy-lanzy/v0.6.8/docs/assets/dashboard.png)
+![Standard dashboard with example project records](https://raw.githubusercontent.com/lanzy-lanzy/lazy-lanzy/v0.6.9/docs/assets/dashboard.png)
 
-![Blank dashboard for an administrator](https://raw.githubusercontent.com/lanzy-lanzy/lazy-lanzy/v0.6.8/docs/assets/blank.png)
+![Blank dashboard for an administrator](https://raw.githubusercontent.com/lanzy-lanzy/lazy-lanzy/v0.6.9/docs/assets/blank.png)
 
-![Portfolio after running seed_portfolio](https://raw.githubusercontent.com/lanzy-lanzy/lazy-lanzy/v0.6.8/docs/assets/folio.png)
+![Portfolio after running seed_portfolio](https://raw.githubusercontent.com/lanzy-lanzy/lazy-lanzy/v0.6.9/docs/assets/folio.png)
 
-![REST API documentation](https://raw.githubusercontent.com/lanzy-lanzy/lazy-lanzy/v0.6.8/docs/assets/api.png)
+![REST API documentation](https://raw.githubusercontent.com/lanzy-lanzy/lazy-lanzy/v0.6.9/docs/assets/api.png)
 
 ## Commands
 
@@ -82,7 +86,7 @@ Open [the local dashboard](http://127.0.0.1:8000/) and sign in. Add records thro
 | `lazy-lanzy add crud` | Adds an editable Django app, permission checks, dashboard views and navigation (`django-labb` dashboards). |
 | `lazy-lanzy templates` | Lists all available templates (`django-labb`, `django-portfolio`, `django-rest-api`) separately from clearly marked roadmap presets. |
 
-### Available templates (v0.6.8)
+### Available templates (v0.6.9)
 
 ```powershell
 # Full-stack Django + labb (default)
@@ -95,7 +99,7 @@ lazy-lanzy init my-portfolio --template django-portfolio --yes
 lazy-lanzy init my-api --template django-rest-api --yes
 ```
 
-#### `django-labb` (v0.6.8):
+#### `django-labb` (v0.6.9):
 
 - **Django 5.2 LTS** with Django Templates, split settings (`base`, `development`, `production`), SQLite, and `uv`.
 - **labb 0.5** (`labbui`) component library and **django-cotton 2.10** components: real `<c-lb.*>` components and project components under `templates/cotton/components/`.
@@ -105,7 +109,7 @@ lazy-lanzy init my-api --template django-rest-api --yes
 - **Tests and lint (optional, enabled by default):** pytest + pytest-django suite and Ruff configuration in the generated `pyproject.toml`.
 - **AI-facing documentation (optional, enabled by default):** `AGENTS.md` is the main cross-agent instruction file; `GEMINI.md` and `CLAUDE.md` point to it; `ARCHITECTURE.md`, `DEVELOPMENT.md`, `CONTRIBUTING.md`, and eight core references plus dashboard and widget guides when enabled under `docs/` are generated from the actual scaffold and available metadata, based only on facts the generator and inspection can verify. Every generated Markdown file separates a **managed block** (refreshed by `lazy-lanzy docs`) from a **user-maintained block** (never overwritten).
 
-Planned presets (`django-basic`, `django-enterprise`, `django-htmx`, `fastapi`, `python-cli`, `python-library`) are registered only as clearly marked **roadmap** entries. They are not advertised as working and cannot be selected in 0.6.8; `lazy-lanzy templates` shows the distinction. Future commands such as `add authentication`, `add audit-logs`, and `docs sync` are roadmap ideas only — they do not exist in this release.
+Planned presets (`django-basic`, `django-enterprise`, `django-htmx`, `fastapi`, `python-cli`, `python-library`) are registered only as clearly marked **roadmap** entries. They are not advertised as working and cannot be selected in 0.6.9; `lazy-lanzy templates` shows the distinction. Future commands such as `add authentication`, `add audit-logs`, and `docs sync` are roadmap ideas only — they do not exist in this release.
 
 ## Optional dashboard
 
@@ -186,7 +190,7 @@ After adding modules run `lazy-lanzy docs`, `lazy-lanzy check --strict` and `uv 
 
 ## Upgrade an existing project
 
-Back up your project and database, then run `lazy-lanzy upgrade --check` and `lazy-lanzy upgrade --diff` in the project directory. Review conflicts before `lazy-lanzy upgrade --apply`. Upgrades preserve v0.6.5 and v0.6.6 page definitions and presets. Earlier dashboards receive standard pages. Keep your own page definitions under version control. See the [upgrade guide](https://github.com/lanzy-lanzy/lazy-lanzy/blob/v0.6.8/docs/upgrades.md) for migration and rollback steps.
+Back up your project and database, then run `lazy-lanzy upgrade --check` and `lazy-lanzy upgrade --diff` in the project directory. Review conflicts before `lazy-lanzy upgrade --apply`. Upgrades preserve v0.6.5 and v0.6.6 page definitions and presets. Earlier dashboards receive standard pages. Keep your own page definitions under version control. See the [upgrade guide](https://github.com/lanzy-lanzy/lazy-lanzy/blob/v0.6.9/docs/upgrades.md) for migration and rollback steps.
 
 ## Requirements
 
@@ -258,7 +262,7 @@ lazy-lanzy init [PROJECT_NAME] [OPTIONS]
 | `--template`, `-t` | Template preset ID | `django-labb` |
 | `--output-dir`, `-o` | Directory that will contain the new project folder | Current directory |
 | `--python-version` | Generated project's Python version: `3.11`, `3.12`, `3.13`, or `3.14` | `3.12` |
-| `--database` | Database backend; v0.6.8 supports only `sqlite` | `sqlite` |
+| `--database` | Database backend; v0.6.9 supports only `sqlite` | `sqlite` |
 | `--dashboard` / `--no-dashboard` | Add a protected dashboard, account flows and appearance controls | Disabled |
 | `--preset` | Enable the dashboard with `standard` or `blank` content, independent of the theme | `standard` |
 | `--dashboard-theme` | Enable the dashboard with `minimalist`, `glass` or experimental `neumorphic` | `minimalist` |
@@ -339,7 +343,7 @@ Shows available templates with version, supported Python versions/database, desc
 
 ### Global options
 
-`--help` shows command help for the root command and every subcommand. `--version` prints the installed version (for example `lazy-lanzy 0.6.8`). Shell completion is available via `--install-completion` and `--show-completion`.
+`--help` shows command help for the root command and every subcommand. `--version` prints the installed version (for example `lazy-lanzy 0.6.9`). Shell completion is available via `--install-completion` and `--show-completion`.
 
 Output controls supported globally and across commands:
 

@@ -40,6 +40,7 @@ def legacy(tmp_path, docs=True, version="0.5.0"):
         "0.6.5": "reference_065.json",
         "0.6.6": "reference_066.json",
         "0.6.7": "reference_067.json",
+        "0.6.8": "reference_068.json",
     }
     reference = json.loads(
         files("lazy_lanzy").joinpath(baselines[version]).read_text(encoding="utf8")
@@ -52,14 +53,15 @@ def legacy(tmp_path, docs=True, version="0.5.0"):
     context.update(template_version=version, generator_version=version)
     data = load_manifest(root).raw
     paths = data["files"]["scaffold"]
-    for rel in config.LAYOUT_FILES:
-        (root / rel).unlink()
-        paths.remove(rel)
-    if version not in {"0.6.6", "0.6.7"}:
+    if version != "0.6.8":
+        for rel in config.LAYOUT_FILES:
+            (root / rel).unlink()
+            paths.remove(rel)
+    if version not in {"0.6.6", "0.6.7", "0.6.8"}:
         for rel in config.EDITOR_FILES:
             (root / rel).unlink()
             paths.remove(rel)
-    if version not in {"0.6.5", "0.6.6", "0.6.7"}:
+    if version not in {"0.6.5", "0.6.6", "0.6.7", "0.6.8"}:
         for rel in config.WIDGET_FILES:
             (root / rel).unlink()
             paths.remove(rel)
@@ -232,7 +234,7 @@ def test_widget_upgrade(tmp_path, version):
     assert not check.exit_code, check.output
 
 
-@pytest.mark.parametrize("version", ["0.6.5", "0.6.6", "0.6.7"])
+@pytest.mark.parametrize("version", ["0.6.5", "0.6.6", "0.6.7", "0.6.8"])
 def test_editor_upgrade_preserves_custom_pages(tmp_path, version):
     root = legacy(tmp_path, version=version)
     manifest = load_manifest(root).raw
