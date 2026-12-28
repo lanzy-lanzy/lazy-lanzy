@@ -18,6 +18,13 @@ Preserve widget IDs when reordering. When converting a numeric span to an object
 [% endif %]
 The preview uses the signed-in administrator’s permissions. Widget content is noninteractive. Check the saved result with a restricted account. Never put confidential content in titles or text. Data widgets apply each reader’s module access. Editing requires JavaScript. The CLI remains available independently.
 
+[% if files_present.get("apps/accounts/models.py") %]
+### Personal layouts and role defaults
+
+Select **Personalize** to save a copy of the current page for your account. **Reset layout** removes that copy after confirmation. Superusers can choose **Role defaults** to edit or reset a group default. For a user in multiple dashboard groups the first configured default wins in Manager, Analyst, Viewer order. Otherwise the shared JSON page applies. Each user's saved page takes precedence until reset. Treat role and personal layouts as independent copies. Never put secrets in page content.
+
+Database layouts live in `accounts.DashboardLayout`. Apply `accounts.0002_layout` before using the dashboard. Personal edits use the signed-in owner and currently permitted sources. Every render rechecks grants, including Analytics. Browser changes to shared JSON can be disabled independently of database preferences.
+[% endif %]
 ### Deployment
 
 The CLI and browser use the same JSON files in `config/pages/`. Mount a persistent, writable directory there for live saves on read-only hosts. Seed the volume with the generated pages before first use. Share the same volume across workers and back it up before deployments. Grant write access only to this directory. Use a filesystem supporting atomic directory creation and file replacement. Set `DJANGO_WIDGET_READ_ONLY=1` for preview without browser writes, including Git-managed deployments.

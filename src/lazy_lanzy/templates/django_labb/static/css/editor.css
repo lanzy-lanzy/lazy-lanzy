@@ -1,6 +1,7 @@
 .edit-header,.edit-divider,.edit-buttons,.edit-row,.edit-add {display:flex;align-items:center;gap:10px}
 .edit-header,.edit-divider {justify-content:space-between;flex-wrap:wrap}
 .edit-header {margin-bottom:24px;padding-right:175px}
+.edit-buttons {flex-wrap:wrap}
 #edit-save {background:var(--ink);color:var(--panel)}
 .edit-controls :invalid {border-color:var(--bad)}
 @container (max-width:900px) {

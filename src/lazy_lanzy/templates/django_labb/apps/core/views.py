@@ -9,7 +9,7 @@ from __future__ import annotations
 [% endif %]from django.views.decorators.http import require_GET
 [% if dashboard %]
 from apps.accounts.roles import ANALYTICS
-from apps.widgets.renderer import compose
+from apps.widgets.preferences import compose
 
 from .navigation import dashboard_page
 [% endif %]

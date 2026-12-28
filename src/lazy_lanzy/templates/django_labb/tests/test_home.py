@@ -145,6 +145,73 @@ def test_edit_page(client, django_user_model, tmp_path, settings, monkeypatch, n
     assert post("save").status_code == 403
 
 
+def test_layout_precedence(client, django_user_model):
+    from apps.widgets.contract import preset
+
+    personal = reverse("core:preferences", args=["overview", "personal"])
+    role = reverse("core:preferences", args=["overview", "Analyst"])
+    home = reverse("core:home")
+    first = django_user_model.objects.get(username="tester")
+    owner = django_user_model.objects.create_superuser("owner")
+    other = django_user_model.objects.create_user("other")
+    other.groups.add(Group.objects.get(name="Dashboard Analyst"))
+
+    def post(url, action, revision, title):
+        page = dict(preset("overview", True), title=title)
+        return client.post(url, dict(action=action, page=page, revision=revision),
+                           content_type="application/json")
+
+    assert client.get(role).status_code == 403
+    client.force_login(owner)
+    assert post(role, "save", "new", "Analyst page").status_code == 200
+    rev = client.get(role).context["revision"]
+    client.force_login(first)
+    assert client.get(home).context["page_title"] == "Analyst page"
+    assert post(role, "reset", rev, "").status_code == 403
+    assert post(personal, "preview", "new", "Private").status_code == 200
+    assert client.get(home).context["page_title"] == "Analyst page"
+    assert post(personal, "save", "new", "Private").status_code == 200
+    mine = client.get(personal).context["revision"]
+    assert post(personal, "save", "new", "Stale").status_code == 409
+    assert client.get(home).context["page_title"] == "Private"
+    client.force_login(other)
+    assert client.get(home).context["page_title"] == "Analyst page"
+    assert post(personal, "reset", mine, "").status_code == 409
+    client.force_login(first)
+    assert post(personal, "reset", mine, "").status_code == 200
+    assert client.get(home).context["page_title"] == "Analyst page"
+    first.groups.clear()
+    assert client.get(home).context["layout_source"] == "Shared"
+    analytics = reverse("core:preferences", args=["analytics", "personal"])
+    assert client.get(analytics).status_code == 403
+    client.force_login(owner)
+    assert post(role, "reset", rev, "").status_code == 200
+
+
+def test_layout_revocation(client, django_user_model, settings, monkeypatch):
+    from apps.widgets import renderer
+    from apps.widgets.contract import preset
+
+    settings.CRUD_MODULES = {"auth": "User"}
+    monkeypatch.setattr(renderer, "definition", preset)
+    actor = django_user_model.objects.get(username="tester")
+    from django.contrib.auth.models import Permission
+
+    grant = Permission.objects.get(content_type__app_label="auth", codename="view_user")
+    actor.user_permissions.add(grant)
+    path = reverse("core:preferences", args=["overview", "personal"])
+    page = preset("overview", True)
+    page["widgets"].append(dict(id="count", type="stat-card", title="Private count",
+                                span=12, source={"module": "auth"}))
+    payload = dict(action="save", page=page, revision="new")
+    assert client.post(path, payload, content_type="application/json").status_code == 200
+    assert b"Private count" in client.get(reverse("core:home")).content
+    actor.user_permissions.remove(grant)
+    assert b"Private count" not in client.get(reverse("core:home")).content
+    assert b"Private count" not in client.get(path).content
+    assert client.post(path, payload, content_type="application/json").status_code == 400
+
+
 def test_component_gallery(client):
     assert reverse("core:components") == "/components/"
     html = client.get("/components/").content.decode()

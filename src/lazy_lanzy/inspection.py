@@ -580,6 +580,7 @@ def inspect_project(root: Path, manifest: Manifest) -> ProjectFacts:
         "uv.lock",
     )
     files_present = {rel: (root / rel).is_file() for rel in tracked_paths}
+    files_present["apps/accounts/models.py"] = "apps/accounts/models.py" in manifest.scaffold_files
     files_present["apps/widgets/editor.py"] = "apps/widgets/editor.py" in manifest.scaffold_files
     files_present["config/page.schema.json"] = "config/page.schema.json" in manifest.scaffold_files
     output_css = root / "static/css/output.css"

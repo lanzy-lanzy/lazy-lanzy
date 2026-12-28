@@ -12,8 +12,9 @@
 {{ catalog|json_script:"editor-types" }}
 {{ modules|json_script:"editor-modules" }}
 <header class="dash-heading edit-header">
-<div><h1>Edit dashboard</h1><p>Changes apply to everyone with access to this page.</p></div>
+<div><h1>{{ scope_title|default:"Edit dashboard" }}</h1><p>{% if personal %}Only you see this layout. Reset to follow the current default.{% elif scope_title %}Applies to role members without a personal layout.{% else %}Shared fallback for this page.{% endif %}</p></div>
 <div class="edit-buttons"><a class="dash-action" id="edit-cancel" href="{{ back }}">Cancel</a>
+{% if can_reset %}<button class="dash-action" id="edit-reset">Reset layout</button>{% endif %}
 <button class="dash-action primary" id="edit-save" disabled>Save changes</button></div>
 </header>
 <noscript>Enable JavaScript for live editing or use the Lazy-Lanzy CLI.</noscript>

@@ -116,7 +116,7 @@ Run `lazy-lanzy upgrade --diff` locally. Review means the file is missing,
 customized or could not be verified. Reconcile each change with the original project.
 Keep model fields, project access rules and user notes. Review shared table dependencies,
 the visibility rules in apps/core/tables.py, report queries and the CSV field list.
-From 0.5.0 apply the export permission migration. From 0.6.0 or 0.6.1 no new migration is needed.
+From 0.5.0 apply the export permission migration. Apply accounts.0002_layout on dashboards upgrading from before 0.6.8.
 Keep local routes and permission checks when merging navigation. Users and Settings
 move to the footer. Admin moves to the staff account menu. Health and the development
 gallery stay available by URL. Replace data-editor links with Unpoly modal links
@@ -206,6 +206,7 @@ def plan_upgrade(root, keep=()):
     if m.template_version not in config.BASELINES or not target:
         raise GenerationError("No verified baseline for this template version. Review manually.")
     if m.template_id != config.DEFAULT_TEMPLATE and m.template_version not in {
+        "0.6.7",
         "0.6.4",
         "0.6.5",
         "0.6.6",
@@ -276,10 +277,10 @@ def plan_upgrade(root, keep=()):
                 result.conflicts.append(directory)
                 result.reasons[directory] = "existing directory, review before installing widgets"
                 result.originals[directory] = result.candidates[directory] = b""
-        additions = set()
-        if m.template_version != "0.6.6":
+        additions = set(config.LAYOUT_FILES)
+        if m.template_version not in {"0.6.6", "0.6.7"}:
             additions.update(config.EDITOR_FILES)
-        if m.template_version not in {"0.6.5", "0.6.6"}:
+        if m.template_version not in {"0.6.5", "0.6.6", "0.6.7"}:
             additions.update(config.WIDGET_FILES)
         if legacy:
             additions.update(NEW)
@@ -332,6 +333,21 @@ def plan_upgrade(root, keep=()):
         scaffold_files=tuple(sorted(paths)),
     )
     facts = inspect_project(root, updated)
+    models_path = "apps/accounts/models.py"
+    if models_path in result.updates:
+        from .inspection import _model_classes_from_source
+
+        models = _model_classes_from_source(
+            result.updates[models_path].decode(), models_path, "accounts"
+        )
+        facts = replace(
+            facts,
+            models=tuple(models) + facts.models,
+            apps=tuple(
+                replace(app, has_models=True) if app.label == "accounts" else app
+                for app in facts.apps
+            ),
+        )
     added = [rel for rel in result.updates if "/migrations/" in rel]
     facts = replace(
         facts,

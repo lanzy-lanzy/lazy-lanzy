@@ -29,9 +29,12 @@ def inspect_pages(root):
     required = config.WIDGET_FILES
     if load_manifest(root).template_version in {
         "0.6.6",
+        "0.6.7",
         config.TEMPLATE_VERSIONS[config.DEFAULT_TEMPLATE],
     }:
         required |= config.EDITOR_FILES
+    if load_manifest(root).template_version == config.TEMPLATE_VERSIONS[config.DEFAULT_TEMPLATE]:
+        required |= config.LAYOUT_FILES
     for rel in sorted(required):
         if read(root, rel) is None:
             raise ValueError(f"Missing {rel}")

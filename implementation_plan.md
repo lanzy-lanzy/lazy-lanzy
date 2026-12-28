@@ -1,6 +1,6 @@
 # Lazy-Lanzy implementation plan and release roadmap
 
-**Current release** — [v0.6.7](CHANGELOG.md), accessible drag-and-drop ordering and resizing. **Next proposal** — v0.6.8, personal layouts and role defaults. Configurable CRUD fields remain planned for v0.7.0.
+**Current release** — [v0.6.8](CHANGELOG.md), personal dashboards and role defaults. **Next proposal** — v0.6.9, accessibility and performance. Configurable CRUD fields remain planned for v0.7.0.
 
 ## Revised release roadmap
 

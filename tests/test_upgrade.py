@@ -39,6 +39,7 @@ def legacy(tmp_path, docs=True, version="0.5.0"):
         "0.6.4": "reference_064.json",
         "0.6.5": "reference_065.json",
         "0.6.6": "reference_066.json",
+        "0.6.7": "reference_067.json",
     }
     reference = json.loads(
         files("lazy_lanzy").joinpath(baselines[version]).read_text(encoding="utf8")
@@ -51,11 +52,14 @@ def legacy(tmp_path, docs=True, version="0.5.0"):
     context.update(template_version=version, generator_version=version)
     data = load_manifest(root).raw
     paths = data["files"]["scaffold"]
-    if version != "0.6.6":
+    for rel in config.LAYOUT_FILES:
+        (root / rel).unlink()
+        paths.remove(rel)
+    if version not in {"0.6.6", "0.6.7"}:
         for rel in config.EDITOR_FILES:
             (root / rel).unlink()
             paths.remove(rel)
-    if version not in {"0.6.5", "0.6.6"}:
+    if version not in {"0.6.5", "0.6.6", "0.6.7"}:
         for rel in config.WIDGET_FILES:
             (root / rel).unlink()
             paths.remove(rel)
@@ -173,7 +177,9 @@ def test_modal_upgrade(tmp_path, docs):
     nav.write_bytes(original)
     plan = plan_upgrade(root)
     assert not plan.conflicts
-    assert not any("/migrations/" in x for x in plan.updates)
+    assert [x for x in plan.updates if "/migrations/" in x] == [
+        "apps/accounts/migrations/0002_layout.py"
+    ]
     plan.apply()
     assert b"modal_or_redirect" in (root / "apps/projects/views.py").read_bytes()
     assert b"dash-rail-toggle" in (root / "templates/layouts/dashboard.html").read_bytes()
@@ -196,7 +202,9 @@ def test_actions_upgrade(tmp_path, docs):
     table.write_bytes(original)
     plan = plan_upgrade(root)
     assert not plan.conflicts
-    assert not any("/migrations/" in x for x in plan.updates)
+    assert [x for x in plan.updates if "/migrations/" in x] == [
+        "apps/accounts/migrations/0002_layout.py"
+    ]
     plan.apply()
     assert b".table-actions" in (root / "static/css/dashboard.css").read_bytes()
     assert b'class="table-actions"' in table.read_bytes()
@@ -224,7 +232,7 @@ def test_widget_upgrade(tmp_path, version):
     assert not check.exit_code, check.output
 
 
-@pytest.mark.parametrize("version", ["0.6.5", "0.6.6"])
+@pytest.mark.parametrize("version", ["0.6.5", "0.6.6", "0.6.7"])
 def test_editor_upgrade_preserves_custom_pages(tmp_path, version):
     root = legacy(tmp_path, version=version)
     manifest = load_manifest(root).raw

@@ -2,6 +2,12 @@
 
 All notable changes to Lazy-Lanzy are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses semantic versioning within the `0.x` line.
 
+## [0.6.8] - 2026-12-28
+
+- Save personal dashboard layouts per page and reset to the current default. Superusers can configure and reset Manager, Analyst and Viewer defaults.
+- Check module and Analytics grants on every request. Reject stale saves and keep shared JSON independent of database preferences.
+- Upgrade dashboards with `lazy-lanzy upgrade --apply` and apply the new accounts migration with `uv run python manage.py migrate` before serving traffic.
+
 ## [0.6.7] - 2026-12-28
 
 - Drag the grip in the widget list or preview to reorder a shared dashboard. Resize by dragging the double arrow in the preview.

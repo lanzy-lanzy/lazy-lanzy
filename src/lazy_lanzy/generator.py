@@ -88,6 +88,7 @@ def _included_template_files(
             config.DASHBOARD_FILES
             | config.WIDGET_FILES
             | config.EDITOR_FILES
+            | config.LAYOUT_FILES
             | config.AUTH_FILES
             | config.ROLE_FILES
             | {"tests/test_accounts.py", "tests/test_roles.py"}

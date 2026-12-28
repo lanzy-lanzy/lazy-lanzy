@@ -238,7 +238,7 @@
             const result = await response.json();
             if (seq !== revision) return;
             if (!response.ok) throw new Error(result.error || "Request failed.");
-            if (action === "save") {
+            if (action !== "preview") {
                 leaving = true;
                 location.replace(result.url);
                 return;
@@ -251,7 +251,7 @@
             if (seq !== revision || error.name === "AbortError") return;
             message(error.name === "Error" ? error.message : "Connection failed. Check your session and retry.", true);
         } finally {
-            if (action === "save" && !leaving) {
+            if (action !== "preview" && !leaving) {
                 saving = false;
                 editor.querySelector(".edit-controls").inert = false;
                 byId("edit-cancel").inert = false;
@@ -377,15 +377,19 @@
     gap.value = page.layout.gap;
     title.oninput = () => { page.title = title.value; preview(); };
     gap.oninput = () => { page.layout.gap = gap.valueAsNumber; preview(); };
-    save.onclick = () => {
+    save.onclick = () => persist("save");
+    if (byId("edit-reset")) byId("edit-reset").onclick = () => {
+        if (confirm("Remove this saved layout and return to the default?")) persist("reset");
+    };
+    function persist(action) {
         clearTimeout(timer);
-        if (drag) return;
+        if (drag || saving) return;
         saving = true;
         save.disabled = true;
         editor.querySelector(".edit-controls").inert = true;
         byId("edit-cancel").inert = true;
         message("Saving…");
-        send("save", ++revision);
+        send(action, ++revision);
     };
     byId("edit-cancel").onclick = event => {
         event.preventDefault();

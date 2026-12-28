@@ -487,3 +487,10 @@ up-modal .record-actions { margin-top:18px }
 .widget-empty svg { width:32px; height:32px; color:var(--accent) }
 @container (max-width:960px) { .widget-slot { grid-column:span var(--tablet) } }
 @container (max-width:760px) { .widget-slot { grid-column:span var(--mobile) } }
+
+.layout-picker {display:flex;gap:8px;align-items:center;justify-content:flex-end;margin-bottom:16px;flex-wrap:wrap}
+.layout-picker > span {margin-right:auto;color:var(--muted);font-size:13px}
+.layout-picker details {position:relative}
+.layout-picker details div {position:absolute;right:0;top:100%;min-width:130px;z-index:2;padding:6px}
+.layout-picker details a {display:block;padding:8px}
+.layout-picker details a:hover {background:var(--soft)}
