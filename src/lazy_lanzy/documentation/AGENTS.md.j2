@@ -16,7 +16,7 @@ The generated block describes the scaffold as Lazy-Lanzy produced it. When the p
 - **Data:** [[ database_display ]] at `db.sqlite3` through the Django ORM.
 - **Python:** [[ python_version ]] with uv (`pyproject.toml`, `.python-version`).
 
-[% if dashboard and files_present["config/page.schema.json"] %]Read [Widget guide](docs/WIDGET_GUIDE.md) before changing dashboard pages. [% if files_present.get("apps/widgets/editor.py") %]Preserve shared editor layouts and the superuser-only save check. Test preview, cancellation and stale writes. [% endif %]Discover types with `lazy-lanzy widgets --json`. Edit the page configuration and preserve the shared shell and server-side permissions.
+[% if dashboard and files_present["config/page.schema.json"] %]Read [Widget guide](docs/WIDGET_GUIDE.md) before changing dashboard pages. [% if files_present.get("apps/widgets/editor.py") %]Preserve shared editor layouts and the superuser-only save check. Test preview, cancellation and stale writes. [% if template_version != "0.6.6" %]Preserve widget IDs and test pointer and keyboard changes after reload at all three widths.[% endif %] [% endif %]Discover types with `lazy-lanzy widgets --json`. Edit the page configuration and preserve the shared shell and server-side permissions.
 
 [% endif %]## 2. Required reading order
 

@@ -15,13 +15,216 @@
     const original = JSON.stringify(page);
     let revision = 0, timer, pending, saving = false, leaving = false;
 
+    // Layout gestures only change the local draft. Keep the data preview inert.
+    const canvas = byId("preview-content");
+    const device = byId("layout-size");
+    const announce = text => { byId("layout-notice").textContent = text; };
+    const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+    const widgetFor = node => page.widgets.find(w => w.id === node.dataset.widget);
+    const widthOf = widget => typeof widget.span === "number" ?
+        {mobile:12, tablet:widget.span, desktop:widget.span} : widget.span;
+    let drag = null, queued = null;
+    device.value = innerWidth <= 760 ? "mobile" : innerWidth <= 960 ? "tablet" : "desktop";
+
+    function handle(widget, action) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "layout-" + action;
+        button.dataset.action = action;
+        button.setAttribute("aria-describedby", "layout-help");
+        const move = action === "move";
+        button.title = move ? "Move · Arrow keys or Home / End" : "Resize · Left / Right or Home / End";
+        button.setAttribute("aria-label", (move ? "Move " : "Resize ") + widget.title);
+        if (!move) {
+            button.setAttribute("role", "slider");
+            button.setAttribute("aria-valuemin", 1);
+            button.setAttribute("aria-valuemax", 12);
+        }
+        button.onkeydown = event => {
+            if (saving || drag || event.altKey || event.ctrlKey || event.metaKey) return;
+            const current = move ? page.widgets.indexOf(widget) : widthOf(widget)[device.value];
+            const values = move ?
+                {ArrowUp:current-1, ArrowLeft:current-1, ArrowDown:current+1,
+                    ArrowRight:current+1, Home:0, End:page.widgets.length-1} :
+                {ArrowUp:current+1, ArrowRight:current+1, ArrowDown:current-1,
+                    ArrowLeft:current-1, Home:1, End:12};
+            if (!Object.hasOwn(values, event.key)) return;
+            event.preventDefault();
+            if (move) reorder(widget, clamp(values[event.key], 0, page.widgets.length-1), button);
+            else resize(widget, clamp(values[event.key], 1, 12));
+        };
+        button.onpointerdown = event => startDrag(event, widget, button);
+        return button;
+    }
+
+    function paint(slot, width) {
+        slot.style.gridColumn = "span " + width;
+        const slider = slot.querySelector(".layout-resize");
+        slider.setAttribute("aria-valuenow", width);
+        slider.setAttribute("aria-valuetext", device.value + ", " + width + " of 12 columns");
+        slot.querySelector(".layout-width").textContent = width + "/12";
+    }
+
+    function syncLayout() {
+        canvas.dataset.size = device.value;
+        const grid = canvas.querySelector(".widget-grid");
+        if (!grid) return;
+        const slots = new Map([...grid.children].map(slot => [slot.dataset.widget, slot]));
+        for (const widget of page.widgets) {
+            const slot = slots.get(widget.id);
+            if (!slot) continue;
+            grid.append(slot);
+            paint(slot, widthOf(widget)[device.value]);
+        }
+    }
+
+    function renderPreview(html) {
+        if (drag) { queued = html; return; }
+        const focus = document.activeElement;
+        const id = focus.closest("[data-widget]")?.dataset.widget;
+        const action = canvas.contains(focus) && focus.dataset.action;
+        canvas.innerHTML = html;
+        for (const slot of canvas.querySelectorAll(".widget-slot")) {
+            const widget = widgetFor(slot);
+            if (!widget) { slot.remove(); continue; }
+            const body = document.createElement("div");
+            body.className = "layout-body";
+            body.inert = true;
+            body.append(...slot.childNodes);
+            const bar = document.createElement("div");
+            bar.className = "layout-bar";
+            const title = document.createElement("span");
+            title.textContent = widget.title;
+            const count = document.createElement("span");
+            count.className = "layout-width";
+            bar.append(handle(widget, "move"), title, count, handle(widget, "resize"));
+            slot.append(bar, body);
+        }
+        syncLayout();
+        if (action) canvas.querySelector('[data-widget="' + id + '"] [data-action="' + action + '"]')?.focus({preventScroll:true});
+    }
+    device.onchange = () => {
+        if (drag) finish(false);
+        syncLayout();
+        announce("Editing " + device.value + " widths");
+    };
+
+    function changed() {
+        updateSave();
+        if (!status.hasAttribute("data-error")) message(dirty() ? "Unsaved changes" : "Up to date");
+    }
+    function reorder(widget, target, button) {
+        const index = page.widgets.indexOf(widget);
+        if (index < 0 || target === index) return;
+        const fromList = list.contains(button);
+        const open = widgetFor(list.querySelector("details[open]")?.parentElement || list);
+        page.widgets.splice(index, 1);
+        page.widgets.splice(target, 0, widget);
+        draw(open);
+        syncLayout();
+        changed();
+        const next = fromList ? list.children[target].querySelector(".layout-move") : button;
+        next.focus({preventScroll:true});
+        next.scrollIntoView({block:"nearest"});
+        announce(widget.title + ", position " + (target+1) + " of " + page.widgets.length);
+    }
+    function resize(widget, width) {
+        if (width === widthOf(widget)[device.value]) return;
+        widget.span = {...widthOf(widget), [device.value]:width};
+        const row = list.children[page.widgets.indexOf(widget)];
+        row.querySelector('[data-width="' + device.value + '"]').value = width;
+        paint(canvas.querySelector('[data-widget="' + widget.id + '"]'), width);
+        changed();
+        announce(widget.title + ", " + device.value + ", " + width + " of 12 columns");
+    }
+
+    function startDrag(event, widget, button) {
+        if (drag || saving || !event.isPrimary || event.button !== 0) return;
+        const slot = button.closest("[data-widget]");
+        const parent = slot.parentElement;
+        const sizing = button.dataset.action === "resize";
+        const gap = Math.min(page.layout.gap, parent.clientWidth * 0.03);
+        const width = widthOf(widget)[device.value];
+        button.setPointerCapture(event.pointerId);
+        drag = {widget, button, slot, parent, sizing, id:event.pointerId, start:event.clientX,
+            width, next:width, step:(parent.clientWidth + gap)/12, target:null};
+        slot.classList.add("layout-active");
+        save.disabled = true;
+        button.onpointermove = moveDrag;
+        button.onpointerup = e => {
+            if (drag?.id !== e.pointerId) return;
+            moveDrag(e);
+            finish(true);
+        };
+        button.onpointercancel = button.onlostpointercapture = e => {
+            if (drag?.id === e.pointerId) finish(false);
+        };
+    }
+
+    function moveDrag(event) {
+        if (!drag || drag.id !== event.pointerId) return;
+        const {clientX:x, clientY:y} = event;
+        if (drag.sizing) {
+            drag.next = clamp(drag.width + Math.round((x-drag.start)/drag.step), 1, 12);
+            paint(drag.slot, drag.next);
+            return;
+        }
+        drag.target?.classList.remove("layout-target");
+        const hit = document.elementFromPoint(x, y)?.closest("[data-widget]");
+        drag.target = hit && hit !== drag.slot && hit.parentElement === drag.parent ? hit : null;
+        drag.target?.classList.add("layout-target");
+        drag.y = y;
+        drag.x = x;
+        if (!drag.frame) drag.frame = requestAnimationFrame(autoScroll);
+    }
+
+    function autoScroll() {
+        if (!drag || drag.sizing) return;
+        drag.frame = null;
+        const pane = canvas.closest(".edit-preview");
+        const scroller = canvas.contains(drag.slot) && pane.scrollHeight > pane.clientHeight ? pane : document.scrollingElement;
+        const bounds = scroller === pane ? pane.getBoundingClientRect() : {top:0,bottom:innerHeight};
+        const delta = drag.y < bounds.top + 32 ? -10 : drag.y > bounds.bottom - 32 ? 10 : 0;
+        const before = scroller.scrollTop;
+        scroller.scrollTop += delta;
+        if (before !== scroller.scrollTop) moveDrag({pointerId:drag.id,clientX:drag.x,clientY:drag.y});
+    }
+
+    function finish(commit) {
+        if (!drag) return;
+        const {button, id, slot, target, sizing, widget, next, width, frame} = drag;
+        drag = null;
+        cancelAnimationFrame(frame);
+        button.onpointermove = button.onpointerup = button.onlostpointercapture = button.onpointercancel = null;
+        if (button.hasPointerCapture(id)) button.releasePointerCapture(id);
+        slot.classList.remove("layout-active");
+        target?.classList.remove("layout-target");
+        if (sizing) {
+            paint(slot, width);
+            if (commit) resize(widget, next);
+        } else if (commit && target) {
+            reorder(widget, page.widgets.indexOf(widgetFor(target)), button);
+        }
+        if (!commit) announce("Drag cancelled");
+        updateSave();
+        if (queued !== null) {
+            const html = queued;
+            queued = null;
+            renderPreview(html);
+        }
+    }
+    window.addEventListener("keydown", event => {
+        if (event.key === "Escape" && drag) { event.preventDefault(); finish(false); }
+    });
+    window.addEventListener("blur", () => finish(false));
+
     function message(text, error = false) {
         status.textContent = text;
         status.toggleAttribute("data-error", error);
     }
     function dirty() { return JSON.stringify(page) !== original; }
     function updateSave() {
-        save.disabled = !!byId("read-only") || saving || !dirty() || !!editor.querySelector(".edit-controls :invalid");
+        save.disabled = !!drag || !!byId("read-only") || saving || !dirty() || !!editor.querySelector(".edit-controls :invalid");
     }
     async function send(action, seq) {
         pending?.abort();
@@ -41,7 +244,7 @@
                 return;
             }
             // The server returns escaped, permission-checked widget markup.
-            byId("preview-content").innerHTML = result.html;
+            renderPreview(result.html);
             byId("preview-title").textContent = page.title;
             message(dirty() ? "Unsaved changes" : "Up to date");
         } catch (error) {
@@ -101,10 +304,15 @@
             const fields = document.createElement("div");
             fields.className = "edit-fields";
             item.append(fields);
-            list.append(item);
+            const entry = document.createElement("div");
+            entry.className = "layout-entry";
+            entry.dataset.widget = widget.id;
+            entry.append(handle(widget, "move"), item);
+            list.append(entry);
             field(fields, "Widget title", widget.title, value => {
                 widget.title = value;
                 summary.textContent = value || widget.type;
+                entry.firstChild.setAttribute("aria-label", "Move " + summary.textContent);
             }, null, {required:true, maxLength:120});
             const kind = widget.type;
             if (kind === "text") field(fields, "Text", widget.text || "", v => widget.text = v, null, {maxLength:4000});
@@ -128,14 +336,11 @@
                     source.limit = value;
                 }, null, {type:"number", min:1, max:50, required:true});
             }
-            const sizes = typeof widget.span === "number" ?
-                {mobile:12, tablet:widget.span, desktop:widget.span} : widget.span;
             const widths = row(fields);
             for (const key of ["mobile","tablet","desktop"]) {
-                field(widths, key[0].toUpperCase() + key.slice(1), sizes[key], value => {
-                    sizes[key] = value;
-                    widget.span = sizes;
-                }, null, {type:"number", min:1, max:12, required:true});
+                field(widths, key[0].toUpperCase() + key.slice(1), widthOf(widget)[key], value => {
+                    widget.span = {...widthOf(widget), [key]:value};
+                }, null, {type:"number", min:1, max:12, required:true}).dataset.width = key;
             }
             const buttons = row(fields);
             for (const [label, delta] of [["Move up",-1],["Move down",1],["Remove",0]]) {
@@ -174,6 +379,7 @@
     gap.oninput = () => { page.layout.gap = gap.valueAsNumber; preview(); };
     save.onclick = () => {
         clearTimeout(timer);
+        if (drag) return;
         saving = true;
         save.disabled = true;
         editor.querySelector(".edit-controls").inert = true;

@@ -38,6 +38,7 @@ def legacy(tmp_path, docs=True, version="0.5.0"):
         "0.6.3": "reference_064.json",
         "0.6.4": "reference_064.json",
         "0.6.5": "reference_065.json",
+        "0.6.6": "reference_066.json",
     }
     reference = json.loads(
         files("lazy_lanzy").joinpath(baselines[version]).read_text(encoding="utf8")
@@ -50,10 +51,11 @@ def legacy(tmp_path, docs=True, version="0.5.0"):
     context.update(template_version=version, generator_version=version)
     data = load_manifest(root).raw
     paths = data["files"]["scaffold"]
-    for rel in config.EDITOR_FILES:
-        (root / rel).unlink()
-        paths.remove(rel)
-    if version != "0.6.5":
+    if version != "0.6.6":
+        for rel in config.EDITOR_FILES:
+            (root / rel).unlink()
+            paths.remove(rel)
+    if version not in {"0.6.5", "0.6.6"}:
         for rel in config.WIDGET_FILES:
             (root / rel).unlink()
             paths.remove(rel)
@@ -222,8 +224,9 @@ def test_widget_upgrade(tmp_path, version):
     assert not check.exit_code, check.output
 
 
-def test_editor_upgrade_preserves_custom_pages(tmp_path):
-    root = legacy(tmp_path, version="0.6.5")
+@pytest.mark.parametrize("version", ["0.6.5", "0.6.6"])
+def test_editor_upgrade_preserves_custom_pages(tmp_path, version):
+    root = legacy(tmp_path, version=version)
     manifest = load_manifest(root).raw
     manifest["options"]["preset"] = "blank"
     (root / MANIFEST).write_text(json.dumps(manifest), encoding="utf8")
@@ -233,14 +236,19 @@ def test_editor_upgrade_preserves_custom_pages(tmp_path):
     for name in ("overview", "department"):
         (folder / f"{name}.json").write_text(json.dumps(custom), encoding="utf8")
     pages = snapshot(folder)
-    collision = root / "apps/widgets/editor.py"
+    collision = root / "static/js/editor.js"
+    prior = collision.read_bytes() if collision.exists() else None
     collision.write_text("# local", encoding="utf8")
     before = snapshot(root)
     with pytest.raises(GenerationError):
         plan_upgrade(root).apply()
     assert snapshot(root) == before
-    collision.unlink()
+    if prior is None:
+        collision.unlink()
+    else:
+        collision.write_bytes(prior)
     plan_upgrade(root).apply()
+    assert "startDrag" in collision.read_text(encoding="utf8")
     assert pages == snapshot(folder)
     assert load_manifest(root).raw["options"]["preset"] == "blank"
     assert not plan_upgrade(root).updates

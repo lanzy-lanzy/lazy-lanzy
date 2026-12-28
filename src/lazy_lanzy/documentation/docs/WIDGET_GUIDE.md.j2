@@ -7,7 +7,16 @@ The standard and blank presets use the same renderer. The preset seeds files at 
 
 Sign in as a superuser and choose **Add widget** on an empty page or **Edit dashboard** on a configured page. The editor is available on Overview, Analytics and custom pages. Choose a type, add it, then expand its row to edit the title, module, limits, text or chart operation. Widths use 1–12 columns per breakpoint. Use Move up, Move down and Remove to adjust the draft. Save changes publishes the layout to all users who can access the page. Cancel discards your draft.
 
-The inert preview uses the signed-in administrator’s permissions. Check the saved result with a restricted account. Never put confidential content in titles or text. Data widgets apply each reader’s module access. Editing requires JavaScript. The CLI remains available independently.
+[% if template_version != "0.6.6" %]
+### Arrange and resize
+
+Drag a dotted grip over another widget in the same list or preview to take its position. Use the list for widgets without visible content. Select Desktop, Tablet or Mobile, then drag the double arrow in the preview to resize in whole columns. The selected breakpoint controls the width being edited. All breakpoints share one reading order.
+
+Tab to a grip. Up or Left moves earlier, Down or Right moves later. On a resize handle, Left or Down narrows and Right or Up widens. Home and End jump to the first and last positions or the minimum and maximum widths. Escape cancels a pointer drag. The expanded controls offer the same operations without dragging. Save and reload to verify the result.
+
+Preserve widget IDs when reordering. When converting a numeric span to an object, start with mobile width 12 and the original span for tablet and desktop. Check each width independently, including after cancellation and reload.
+[% endif %]
+The preview uses the signed-in administrator’s permissions. Widget content is noninteractive. Check the saved result with a restricted account. Never put confidential content in titles or text. Data widgets apply each reader’s module access. Editing requires JavaScript. The CLI remains available independently.
 
 ### Deployment
 

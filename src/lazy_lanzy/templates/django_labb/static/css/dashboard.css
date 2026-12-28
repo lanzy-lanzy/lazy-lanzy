@@ -477,8 +477,8 @@ up-modal .record-actions { margin-top:18px }
  .trend-bars div:nth-child(even) span { display:none }
 }
 
-.widget-grid { display:grid; grid-template-columns:repeat(12,minmax(0,1fr)); gap:var(--widget-gap) }
-.widget-slot { min-width:0; grid-column:span var(--desktop); overflow-wrap:anywhere }
+.widget-grid { display:grid; grid-template-columns:repeat(12,minmax(0,1fr)); gap:var(--widget-gap) min(var(--widget-gap),3%) }
+.widget-slot { min-width:0; grid-column:span var(--desktop); overflow-wrap:anywhere; overflow:auto }
 .widget-slot > .dash-card { height:100%; margin:0 }
 .widget-heading { font-size:1.25rem; font-weight:600; letter-spacing:-.025em }
 .widget-links { display:flex; flex-wrap:wrap; gap:10px; margin-top:16px }

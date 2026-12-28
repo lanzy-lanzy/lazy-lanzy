@@ -29,8 +29,15 @@
 </section>
 <section class="edit-preview" aria-label="Live preview">
 <div class="edit-divider"><h2>Live preview</h2><span role="status" id="edit-status"></span></div>
+<div class="layout-tools">
+<label>Width for <select id="layout-size">
+<option value="desktop">Desktop</option><option value="tablet">Tablet</option><option value="mobile">Mobile</option>
+</select></label>
+<span id="layout-help">Drag the grip to move or the edge to resize. Use arrow keys on either handle.</span>
+</div>
+<div id="layout-notice" class="layout-notice" role="status" aria-atomic="true"></div>
 <h2 id="preview-title"></h2>
-<div id="preview-content" inert></div>
+<div id="preview-content"></div>
 </section>
 </div>
 </div>

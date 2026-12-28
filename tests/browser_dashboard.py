@@ -7,6 +7,86 @@ import sys
 from playwright.sync_api import expect, sync_playwright
 
 
+def check_layout(owner, url):
+    owner.get_by_role("link", name="Edit dashboard").click()
+    grid = owner.locator("#preview-content .widget-grid")
+    first = grid.locator('[data-widget="summary"]')
+    second = grid.locator('[data-widget="creation"]')
+    expect(first.locator(".layout-body")).to_have_attribute("inert", "")
+    device = owner.locator("#layout-size")
+    device.select_option("desktop")
+    slider = first.locator(".layout-resize")
+    expect(slider).to_have_attribute("aria-valuenow", "12")
+    first.locator(".layout-move").drag_to(second.locator(".layout-move"))
+    expect(grid.locator(".widget-slot").nth(1)).to_have_attribute("data-widget", "summary")
+
+    def drag_width(columns, cancel=False):
+        slider.scroll_into_view_if_needed()
+        box = slider.bounding_box()
+        step = (grid.bounding_box()["width"] + 16) / 12
+        x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+        owner.mouse.move(x, y)
+        owner.mouse.down()
+        owner.mouse.move(x + columns * step, y, steps=5)
+        if cancel:
+            owner.keyboard.press("Escape")
+        owner.mouse.up()
+
+    drag_width(-3, cancel=True)
+    expect(slider).to_have_attribute("aria-valuenow", "12")
+    drag_width(-2)
+    expect(slider).to_have_attribute("aria-valuenow", "10")
+    slider.press("ArrowLeft")
+    expect(slider).to_have_attribute("aria-valuenow", "9")
+    expect(slider).to_be_focused()
+    device.select_option("tablet")
+    expect(slider).to_have_attribute("aria-valuenow", "12")
+    slider.press("Home")
+    expect(slider).to_have_attribute("aria-valuenow", "1")
+    slider.press("End")
+    owner.set_viewport_size({"width": 320, "height": 740})
+    device.select_option("mobile")
+    # Exercise native touch input, including interrupted gestures, on the narrow layout.
+    touch = owner.context.new_cdp_session(owner)
+    touch.send("Emulation.setTouchEmulationEnabled", {"enabled": True})
+    slider.evaluate("el => el.scrollIntoView({block:'center'})")
+    bounds = slider.bounding_box()
+    x, y = bounds["x"] + bounds["width"] / 2, bounds["y"] + bounds["height"] / 2
+    for ending in ("touchCancel", "touchEnd"):
+        for phase, offset in (("touchStart", 0), ("touchMove", -50), (ending, None)):
+            points = [] if offset is None else [{"x": x + offset, "y": y}]
+            touch.send("Input.dispatchTouchEvent", {"type": phase, "touchPoints": points})
+        if ending == "touchCancel":
+            expect(slider).to_have_attribute("aria-valuenow", "12")
+        else:
+            expect(slider).to_have_attribute("aria-valuenow", "10")
+    touch.send("Emulation.setTouchEmulationEnabled", {"enabled": False})
+    touch.detach()
+    slider.press("End")
+    grip = owner.locator('#edit-list [data-widget="summary"] .layout-move')
+    grip.press("ArrowDown")
+    expect(grip).to_be_focused()
+    expect(grid.locator(".widget-slot").nth(2)).to_have_attribute("data-widget", "summary")
+    slider.press("ArrowLeft")
+    expect(slider).to_have_attribute("aria-valuenow", "11")
+    owner.wait_for_function("document.documentElement.scrollWidth <= innerWidth")
+    owner.locator("#edit-save").click()
+    owner.wait_for_url(url + "/")
+    owner.reload()
+    saved = owner.locator(".widget-grid .widget-slot").nth(2)
+    expect(saved).to_have_attribute("data-widget", "summary")
+    for key, value in (("desktop", "9"), ("tablet", "12"), ("mobile", "11")):
+        assert saved.evaluate("(el,k) => el.style.getPropertyValue('--'+k)", key) == value
+    owner.set_viewport_size({"width": 1240, "height": 800})
+    owner.get_by_role("link", name="Edit dashboard").click()
+    first.locator(".layout-move").press("Home")
+    slider.press("End")
+    device.select_option("mobile")
+    slider.press("End")
+    owner.locator("#edit-save").click()
+    owner.wait_for_url(url + "/")
+
+
 def verify(browser, url, initial):
     errors = []
     page = browser.new_page(color_scheme="light", reduced_motion="reduce")
@@ -51,6 +131,7 @@ def verify(browser, url, initial):
     owner.fill("#id_username", "test-owner")
     owner.fill("#id_password", os.environ["DJANGO_SUPERUSER_PASSWORD"])
     owner.get_by_role("button", name="Sign in").click()
+    check_layout(owner, url)
     owner.get_by_role("link", name="Edit dashboard").click()
     owner.locator("#edit-type").select_option("text")
     owner.locator("#edit-add").click()

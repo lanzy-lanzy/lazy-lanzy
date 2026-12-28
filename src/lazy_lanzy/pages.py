@@ -27,7 +27,10 @@ def locations(root):
 def inspect_pages(root):
     modules = read_registry(root)
     required = config.WIDGET_FILES
-    if load_manifest(root).template_version == config.TEMPLATE_VERSIONS[config.DEFAULT_TEMPLATE]:
+    if load_manifest(root).template_version in {
+        "0.6.6",
+        config.TEMPLATE_VERSIONS[config.DEFAULT_TEMPLATE],
+    }:
         required |= config.EDITOR_FILES
     for rel in sorted(required):
         if read(root, rel) is None:

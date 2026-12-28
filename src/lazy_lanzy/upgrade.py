@@ -205,7 +205,11 @@ def plan_upgrade(root, keep=()):
         return result
     if m.template_version not in config.BASELINES or not target:
         raise GenerationError("No verified baseline for this template version. Review manually.")
-    if m.template_id != config.DEFAULT_TEMPLATE and m.template_version not in {"0.6.4", "0.6.5"}:
+    if m.template_id != config.DEFAULT_TEMPLATE and m.template_version not in {
+        "0.6.4",
+        "0.6.5",
+        "0.6.6",
+    }:
         raise GenerationError("No verified baseline for this template version.")
     options = config.InitOptions(
         project=config.validate_project_name(m.project_name),
@@ -272,8 +276,10 @@ def plan_upgrade(root, keep=()):
                 result.conflicts.append(directory)
                 result.reasons[directory] = "existing directory, review before installing widgets"
                 result.originals[directory] = result.candidates[directory] = b""
-        additions = set(config.EDITOR_FILES)
-        if m.template_version != "0.6.5":
+        additions = set()
+        if m.template_version != "0.6.6":
+            additions.update(config.EDITOR_FILES)
+        if m.template_version not in {"0.6.5", "0.6.6"}:
             additions.update(config.WIDGET_FILES)
         if legacy:
             additions.update(NEW)

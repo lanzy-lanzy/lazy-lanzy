@@ -15,7 +15,7 @@ GENERATOR_VERSION = __version__
 # CLI-only releases that share identical template structure with current templates
 # do not invalidate existing projects or force unnecessary application upgrades.
 COMPATIBLE_TEMPLATE_VERSIONS: frozenset[str] = frozenset(
-    {"0.6.1", "0.6.2", "0.6.2.post1", "0.6.3", "0.6.4", "0.6.5", GENERATOR_VERSION}
+    {"0.6.1", "0.6.2", "0.6.2.post1", "0.6.3", "0.6.4", "0.6.5", "0.6.6", GENERATOR_VERSION}
 )
 
 MANIFEST_FILENAME = ".lazy-lanzy.json"
@@ -26,13 +26,14 @@ TEMPLATE_DJANGO_PORTFOLIO = "django-portfolio"
 TEMPLATE_DJANGO_REST_API = "django-rest-api"
 DEFAULT_TEMPLATE = TEMPLATE_DJANGO_LABB
 TEMPLATE_VERSIONS = {
-    TEMPLATE_DJANGO_LABB: "0.6.6",
-    TEMPLATE_DJANGO_PORTFOLIO: "0.6.6",
-    TEMPLATE_DJANGO_REST_API: "0.6.6",
+    TEMPLATE_DJANGO_LABB: "0.6.7",
+    TEMPLATE_DJANGO_PORTFOLIO: "0.6.7",
+    TEMPLATE_DJANGO_REST_API: "0.6.7",
 }
 BASELINES = {
     "0.5.0": "050",
     "0.6.5": "065",
+    "0.6.6": "066",
     "0.6.0": "060",
     "0.6.1": "061",
     **dict.fromkeys(("0.6.2", "0.6.2.post1", "0.6.3", "0.6.4"), "064"),

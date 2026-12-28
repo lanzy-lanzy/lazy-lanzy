@@ -2,6 +2,13 @@
 
 All notable changes to Lazy-Lanzy are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses semantic versioning within the `0.x` line.
 
+## [0.6.7] - 2026-12-28
+
+- Drag the grip in the widget list or preview to reorder a shared dashboard. Resize by dragging the double arrow in the preview.
+- Choose a mobile, tablet or desktop width independently. The editor snaps to a 12-column grid and keeps existing page files compatible.
+- Tab to a handle and use the arrows, Home or End. Escape or an interrupted gesture cancels a drag. Move buttons and numeric fields remain available.
+- Save changes to publish the layout, or cancel to discard the draft. Upgrading from v0.6.6 preserves custom pages and presets.
+
 ## [0.6.6] - 2026-12-28
 
 - Edit Overview, Analytics and custom dashboards as a superuser. Add, configure, reorder and remove widgets with a live, noninteractive preview.
