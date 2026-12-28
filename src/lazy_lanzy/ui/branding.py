@@ -67,6 +67,7 @@ def print_welcome(ui: UIContext) -> None:
         ui.stdout.print("  lazy-lanzy templates         Explore available templates")
         ui.stdout.print("")
         ui.stdout.print("Manage your application:")
+        ui.stdout.print("  lazy-lanzy add               Choose a module, page or widget")
         ui.stdout.print("  lazy-lanzy add crud          Generate a CRUD module")
         ui.stdout.print("  lazy-lanzy check             Validate a project")
         ui.stdout.print("  lazy-lanzy docs              Refresh documentation")
@@ -90,6 +91,7 @@ def print_welcome(ui: UIContext) -> None:
         ui,
         "Manage your application",
         [
+            ("lazy-lanzy add", "Choose a module, page or widget"),
             ("lazy-lanzy add crud", "Generate a CRUD module"),
             ("lazy-lanzy check", "Validate a project"),
             ("lazy-lanzy docs", "Refresh documentation"),

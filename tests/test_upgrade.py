@@ -283,3 +283,42 @@ def test_review_custom_migrations(tmp_path):
     with pytest.raises(GenerationError):
         plan.apply()
     assert snapshot(root) == before
+
+
+def test_builder_upgrade_keeps_schema_modules(tmp_path):
+    from lazy_lanzy.schema import load_schema
+
+    root = tmp_path / "studio"
+    args = ["init", "studio", "--dashboard", "--yes", "-o", str(tmp_path)]
+    assert runner.invoke(cli.app, args).exit_code == 0
+    baseline = json.loads(
+        files("lazy_lanzy").joinpath("reference_070.json").read_text(encoding="utf8")
+    )
+    env = scaffold_environment().overlay(loader=DictLoader(baseline))
+    opts = config.InitOptions(project=config.validate_project_name("studio"), dashboard=True)
+    context = scaffold_context(opts, registry.get("django-labb"))
+    for key in baseline:
+        (root / key.split("/", 1)[1]).write_text(
+            env.get_template(key).render(context), encoding="utf8"
+        )
+    manifest = load_manifest(root).raw
+    manifest["template"]["version"] = manifest["generator"]["version"] = "0.7.0"
+    (root / MANIFEST).write_text(json.dumps(manifest), encoding="utf8")
+    sample = files("lazy_lanzy").joinpath("examples/tickets.json")
+    add_crud(root, "tickets", None, False, schema=load_schema(sample, None))
+    module = root / "apps/tickets"
+    with (module / "models.py").open("a", encoding="utf8") as stream:
+        stream.write("# project extension")
+    before = snapshot(module)
+    pages = snapshot(root / "config/pages")
+    plan = plan_upgrade(root)
+    assert not plan.conflicts
+    assert "config/settings/base.py" in plan.updates
+    assert all("migrations/" not in path for path in plan.updates)
+    plan.apply()
+    assert snapshot(module) == before
+    assert snapshot(root / "config/pages") == pages
+    assert not plan_upgrade(root).updates
+    assert 'DASHBOARD_LAYOUTS = "personal"' in (root / "config/settings/base.py").read_text()
+    result = runner.invoke(cli.app, ["check", "--strict", str(root)])
+    assert not result.exit_code, result.output

@@ -32,12 +32,14 @@ def inspect_pages(root):
         "0.6.7",
         "0.6.8",
         "0.6.9",
+        "0.7.0",
         config.TEMPLATE_VERSIONS[config.DEFAULT_TEMPLATE],
     }:
         required |= config.EDITOR_FILES
     if load_manifest(root).template_version in {
         "0.6.8",
         "0.6.9",
+        "0.7.0",
         config.TEMPLATE_VERSIONS[config.DEFAULT_TEMPLATE],
     }:
         required |= config.LAYOUT_FILES

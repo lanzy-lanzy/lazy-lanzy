@@ -90,7 +90,7 @@ def test_dashboard_prompt(tmp_path, monkeypatch):
         "--no-install",
         "--docs",
         "--tests",
-        answers="y\nwrong\nglass\n",
+        answers="y\nwrong\nglass\nstandard\ndone\ny\n",
     )
     assert load_manifest(root).dashboard_theme == "glass"
 

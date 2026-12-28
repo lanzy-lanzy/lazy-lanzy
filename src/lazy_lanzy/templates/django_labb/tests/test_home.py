@@ -80,7 +80,21 @@ def test_protected_widget_page(client, tmp_path, settings):
     assert client.post(path).status_code == 405
 
 
-def test_editor_access(client, django_user_model):
+def test_configured_layout_access(client, django_user_model, settings):
+    client.force_login(django_user_model.objects.create_superuser("layout-owner"))
+    mode = settings.DASHBOARD_LAYOUTS
+    scopes = (("personal", mode == "personal"), ("Viewer", mode in ("personal", "roles")))
+    for scope, enabled in scopes:
+        url = reverse("core:preferences", args=["overview", scope])
+        assert client.get(url).status_code == (200 if enabled else 403)
+        if not enabled:
+            assert client.post(url).status_code == 403
+    edit = reverse("core:edit_page", args=["overview"])
+    assert client.get(edit).status_code == (403 if mode == "fixed" else 200)
+
+
+def test_editor_access(client, django_user_model, settings):
+    settings.DASHBOARD_LAYOUTS = "personal"
     from django.test import Client
 
     url = reverse("core:edit_page", args=["overview"])
@@ -97,6 +111,7 @@ def test_editor_access(client, django_user_model):
 
 @pytest.mark.parametrize("name", ["overview", "analytics", "reports"])
 def test_edit_page(client, django_user_model, tmp_path, settings, monkeypatch, name):
+    settings.DASHBOARD_LAYOUTS = "personal"
     import json
     from unittest.mock import patch
 
@@ -145,7 +160,8 @@ def test_edit_page(client, django_user_model, tmp_path, settings, monkeypatch, n
     assert post("save").status_code == 403
 
 
-def test_layout_precedence(client, django_user_model):
+def test_layout_precedence(client, django_user_model, settings):
+    settings.DASHBOARD_LAYOUTS = "personal"
     from apps.widgets.contract import preset
 
     personal = reverse("core:preferences", args=["overview", "personal"])
@@ -189,6 +205,7 @@ def test_layout_precedence(client, django_user_model):
 
 
 def test_layout_revocation(client, django_user_model, settings, monkeypatch):
+    settings.DASHBOARD_LAYOUTS = "personal"
     from apps.widgets import renderer
     from apps.widgets.contract import preset
 
@@ -212,7 +229,8 @@ def test_layout_revocation(client, django_user_model, settings, monkeypatch):
     assert client.post(path, payload, content_type="application/json").status_code == 400
 
 
-def test_layout_query_budget(client, django_assert_num_queries):
+def test_layout_query_budget(client, django_assert_num_queries, settings):
+    settings.DASHBOARD_LAYOUTS = "personal"
     from apps.widgets.preferences import resolve
 
     actor = client.get(reverse("core:home")).wsgi_request.user

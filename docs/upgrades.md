@@ -1,8 +1,10 @@
 # Upgrading generated applications
 
-## Upgrade from 0.5.0, 0.6.0 through 0.6.9, or 0.6.2.post1
+## Upgrade from 0.5.0, 0.6.0 through 0.7.0, or 0.6.2.post1
 
-Commit local changes and back up the database. Run these commands from the application root with Lazy-Lanzy 0.7.0 installed.
+Commit local changes and back up the database. Run these commands from the application root with Lazy-Lanzy 0.7.1 installed.
+
+From v0.7.0 the builder upgrade changes dashboard settings, layout access and generated tests. It leaves existing CRUD modules, migration histories and page JSON in place. The default layout policy is personal. Review any local settings changes before applying the upgrade.
 
 Upgrades from v0.6.5 and v0.6.6 preserve page JSON, including custom pages and blank presets. Review custom changes in `static/js/editor.js`, `static/css/editor.css`, `static/css/dashboard.css` and `templates/core/editor.html`. Refresh deployed static files with your normal collectstatic process and check keyboard and touch controls after deployment. Review any local renderer or URL changes in the diff. Run `uv run python manage.py migrate` before serving dashboard traffic. The accounts.0002_layout migration stores personal layouts and role defaults. Back up shared page storage and use `DJANGO_WIDGET_READ_ONLY=1` if layouts are deployed through source control.
 

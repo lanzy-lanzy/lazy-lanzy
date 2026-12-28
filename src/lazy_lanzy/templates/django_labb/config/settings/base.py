@@ -118,5 +118,6 @@ LABB_SETTINGS = {
 LOGIN_URL = "accounts:login"
 LOGIN_REDIRECT_URL = "core:home"
 LOGOUT_REDIRECT_URL = "accounts:login"
-PUBLIC_LANDING = os.environ.get("DJANGO_PUBLIC_LANDING", "").lower() in {"1", "true", "yes"}
+DASHBOARD_LAYOUTS = "[[ layouts ]]"
+PUBLIC_LANDING = os.environ.get("DJANGO_PUBLIC_LANDING", "[% if public_landing %]1[% endif %]").lower() in {"1", "true", "yes"}
 [% endif %]

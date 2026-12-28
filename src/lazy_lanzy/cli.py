@@ -69,7 +69,7 @@ app = typer.Typer(
     rich_markup_mode="rich",
 )
 
-add = typer.Typer(help="Extend a generated dashboard.", no_args_is_help=True)
+add = typer.Typer(help="Extend a generated dashboard.", invoke_without_command=True)
 app.add_typer(add, name="add")
 
 
@@ -202,6 +202,28 @@ def widgets(ctx: typer.Context, json_output: Annotated[bool, typer.Option("--jso
         ui.stdout.print(f"  {key:18} {label}", markup=False)
 
 
+@add.callback()
+def guided_add(ctx: typer.Context, path: Path | None = None, dry_run: bool = False):
+    """Choose a module, page or widget interactively, or use a subcommand."""
+    if ctx.invoked_subcommand:
+        if path is not None or dry_run:
+            raise typer.BadParameter("Place --path and --dry-run after the add subcommand.")
+        return
+    if not _stdin_is_tty():
+        typer.echo(ctx.get_help())
+        return
+    from .wizard import extend_dashboard
+
+    ui = _get_ui(ctx)
+    try:
+        extend_dashboard(ui, _require_project_root(path), dry_run=dry_run)
+    except (typer.Abort, KeyboardInterrupt, EOFError):
+        print_abort(ui)
+    except (LazyLanzyError, OSError, ValueError, RecursionError) as exc:
+        print_error(ui, exc)
+        raise typer.Exit(code=getattr(exc, "exit_code", 1)) from None
+
+
 @add.command("page")
 def add_page(
     ctx: typer.Context,
@@ -299,7 +321,9 @@ def add_widget(
 @add.command("crud")
 def crud(
     ctx: typer.Context,
-    module: Annotated[str, typer.Argument(help="Module name, such as products.")],
+    module: Annotated[
+        str | None, typer.Argument(help="Module name, such as products. Omit for guided setup.")
+    ] = None,
     path: Annotated[Path | None, typer.Option("--path", help="Generated project root.")] = None,
     schema: Annotated[
         Path | None, typer.Option("--schema", help="Version 1 JSON module definition.")
@@ -323,6 +347,13 @@ def crud(
         root = _require_project_root(path)
         from lazy_lanzy.schema import STANDARD, context_for, load_schema
 
+        if module is None:
+            if not _stdin_is_tty() or schema or model:
+                raise UsageError("Specify a module name, for example lazy-lanzy add crud projects.")
+            from .wizard import extend_dashboard
+
+            extend_dashboard(ui, root, dry_run=dry_run, action="module")
+            return
         definition = load_schema(schema, model) if schema else None
         resolved_model = model_name(module, (definition or {}).get("model", model))
         print_header(ui, "CRUD generator", compact=True)
@@ -428,7 +459,15 @@ def _print_generation_plan(ui: UIContext, options: config.InitOptions, spec: Tem
         rows.append(("Dashboard", options.dashboard_theme.title()))
         rows.append(("Content", options.preset.title()))
         rows.append(("Authentication", "Included"))
-        rows.append(("Roles", "Included"))
+        rows.append(("Roles", "Viewer, Analyst, Manager"))
+        rows.append(("Homepage", "Public landing" if options.setup.public_landing else "Dashboard"))
+        rows.append(("Layouts", options.setup.layouts.title()))
+        for name, model, schema in options.setup.modules:
+            rows.append(
+                (name, f"{model} · " + (", ".join(schema["fields"]) if schema else "Standard CRUD"))
+            )
+        for name, page in options.setup.pages.items():
+            rows.append((name, ", ".join(w["title"] for w in page["widgets"]) or "Blank page"))
     else:
         rows.append(("Layout", "Clean starter"))
     rows.append(("AI documentation", "Enabled" if options.ai_docs else "Disabled"))
@@ -436,7 +475,14 @@ def _print_generation_plan(ui: UIContext, options: config.InitOptions, spec: Tem
     if options.lock:
         rows.append(("uv.lock", "Run `uv lock` (requires network)"))
     if options.install:
-        rows.append(("Install setup", "uv sync + npm install + uv run labb build"))
+        rows.append(
+            (
+                "Install setup",
+                "uv sync"
+                if options.template_id == config.TEMPLATE_DJANGO_REST_API
+                else "uv sync + npm install + uv run labb build",
+            )
+        )
     if options.force:
         rows.append(("Force overwrite", "Enabled (differing generated files only; docs preserved)"))
 
@@ -603,11 +649,17 @@ def _print_completion_screen(
                 ("Admin", "http://127.0.0.1:8000/admin/"),
             ]
         else:
-            app_label = "Dashboard" if options.dashboard else "App"
+            app_label = (
+                "Landing"
+                if options.setup.public_landing
+                else ("Dashboard" if options.dashboard else "App")
+            )
             endpoints = [
                 (app_label, "http://127.0.0.1:8000/"),
                 ("Admin", "http://127.0.0.1:8000/admin/"),
             ]
+        if options.setup.public_landing:
+            endpoints.insert(1, ("Dashboard", "http://127.0.0.1:8000/dashboard/"))
         for ep_label, ep_url in endpoints:
             if ui.plain:
                 ui.stdout.print(f"  {ep_label:<12} {ep_url}")
@@ -616,7 +668,9 @@ def _print_completion_screen(
 
         continue_cmds: list[str] = []
         if options.dashboard:
-            continue_cmds.append("lazy-lanzy add crud projects")
+            continue_cmds.append(
+                "lazy-lanzy widgets" if options.setup.modules else "lazy-lanzy add crud projects"
+            )
         if options.ai_docs:
             continue_cmds.append("lazy-lanzy docs")
         continue_cmds.append("lazy-lanzy check --strict")
@@ -657,6 +711,9 @@ def _run_init(
     database: str | None,
     dashboard: bool | None,
     preset: str | None,
+    modules: list[str] | None,
+    public_landing: bool,
+    layouts: str | None,
     dashboard_theme: str | None,
     ai_docs: bool | None,
     tests_enabled: bool | None,
@@ -698,10 +755,15 @@ def _run_init(
     if template is None:
         if interactive:
             avail = registry.available()
+            descriptions = {
+                config.TEMPLATE_DJANGO_LABB: "Clean site or dashboard with CRUD and widgets",
+                config.TEMPLATE_DJANGO_PORTFOLIO: "Projects, writing and contact inbox",
+                config.TEMPLATE_DJANGO_REST_API: "API with JWT, Swagger and ReDoc",
+            }
             spec = select_option(
                 ui,
                 "Template",
-                [SelectChoice(s.id, s.title, s.description) for s in avail],
+                [SelectChoice(s.id, s.title, descriptions.get(s.id, s.description)) for s in avail],
                 default=config.DEFAULT_TEMPLATE,
                 fallback_validator=lambda value: registry.get(value),
             )
@@ -742,7 +804,10 @@ def _run_init(
         resolved_python = _validate_python_for_template(python_version, spec)
 
     if database is None:
-        if interactive:
+        if interactive and _can_read_raw_key(ui) and len(spec.databases) == 1:
+            resolved_database = spec.databases[0]
+            print_step_answer(ui, "Database", resolved_database)
+        elif interactive:
             db_choices = [
                 SelectChoice(d, "SQLite" if d == "sqlite" else d)
                 for d in (spec.databases or config.SUPPORTED_DATABASES)
@@ -761,6 +826,12 @@ def _run_init(
     else:
         resolved_database = _validate_database_for_template(database, spec)
 
+    if modules or public_landing or layouts is not None:
+        if not spec.supports_dashboard or dashboard is False:
+            raise UsageError(
+                "--module, --public-landing and --layouts require a django-labb dashboard."
+            )
+        dashboard = True
     if preset is not None:
         if preset not in ("blank", "standard") or dashboard is False or not spec.supports_dashboard:
             raise UsageError("--preset requires a django-labb dashboard and standard or blank.")
@@ -784,7 +855,8 @@ def _run_init(
     if interactive and not ui.quiet and raw_tty:
         print_section(ui, "Features")
 
-    if spec.supports_dashboard and dashboard is None:
+    choose_dashboard = spec.supports_dashboard and dashboard is None
+    if choose_dashboard:
         if interactive:
             answer = confirm_action(
                 ui,
@@ -798,7 +870,7 @@ def _run_init(
         else:
             dashboard = config.DEFAULT_DASHBOARD
 
-    if spec.supports_dashboard and dashboard and interactive and dashboard_theme is None:
+    while spec.supports_dashboard and dashboard and interactive and dashboard_theme is None:
         style_choices = [
             SelectChoice(
                 "minimalist",
@@ -822,18 +894,15 @@ def _run_init(
             "Choose a dashboard style",
             style_choices,
             default=config.DEFAULT_DASHBOARD_THEME,
-            allow_back=raw_tty,
+            allow_back=raw_tty and choose_dashboard,
             fallback_validator=config.validate_dashboard_theme,
         )
         if chosen_style is GO_BACK:
-            dashboard = False
-            dashboard_theme = config.DEFAULT_DASHBOARD_THEME
+            dashboard = bool(confirm_action(ui, "Include a sidebar dashboard?", default=True))
         else:
             dashboard_theme = str(chosen_style)
-            if raw_tty:
-                print_step_answer(ui, "Dashboard style", dashboard_theme.title())
 
-    if dashboard and interactive and raw_tty and preset is None:
+    if dashboard and interactive and preset is None:
         preset = str(
             select_option(
                 ui,
@@ -844,6 +913,18 @@ def _run_init(
                 ],
                 default="standard",
             )
+        )
+    setup = config.DashboardSetup()
+    if dashboard:
+        from .wizard import dashboard_setup
+
+        setup = dashboard_setup(
+            ui,
+            preset or "standard",
+            modules or [],
+            public_landing,
+            layouts or "personal",
+            interactive,
         )
     if ai_docs is None:
         resolved_ai_docs = (
@@ -874,7 +955,9 @@ def _run_init(
             bool(
                 confirm_action(
                     ui,
-                    "Install dependencies now (uv sync, npm install, labb build)?",
+                    "Install dependencies now (uv sync)?"
+                    if spec.id == config.TEMPLATE_DJANGO_REST_API
+                    else "Install dependencies now (uv sync, npm install, labb build)?",
                     default=True,
                 )
             )
@@ -884,6 +967,15 @@ def _run_init(
     else:
         resolved_install = install
 
+    if raw_tty and not resolved_install and not lock:
+        lock = bool(
+            confirm_action(
+                ui,
+                "Create uv.lock without installing?",
+                default=False,
+                help_text="Requires uv and network access.",
+            )
+        )
     options = config.InitOptions(
         project=project,
         template_id=spec.id,
@@ -891,6 +983,7 @@ def _run_init(
         database=resolved_database,
         dashboard=dashboard,
         preset=preset or "standard",
+        setup=setup,
         dashboard_theme=dashboard_theme or config.DEFAULT_DASHBOARD_THEME,
         ai_docs=bool(resolved_ai_docs),
         tests_enabled=bool(resolved_tests),
@@ -902,7 +995,7 @@ def _run_init(
 
     _print_generation_plan(ui, options, spec)
 
-    if raw_tty and not force:
+    if interactive and (raw_tty or dashboard) and not force:
         proceed = confirm_action(ui, "Create this project?", default=True)
         if not proceed:
             print_abort(ui, "Cancelled. No files were written.")
@@ -978,6 +1071,22 @@ def init(
     ] = None,
     preset: Annotated[
         str | None, typer.Option("--preset", help="Dashboard content: standard or blank.")
+    ] = None,
+    modules: Annotated[
+        list[str] | None,
+        typer.Option(
+            "--module", help="Add a dashboard CRUD module. Repeat NAME or NAME=SCHEMA.json."
+        ),
+    ] = None,
+    public_landing: Annotated[
+        bool,
+        typer.Option(
+            "--public-landing", help="Public homepage with protected dashboard under /dashboard/."
+        ),
+    ] = False,
+    layouts: Annotated[
+        str | None,
+        typer.Option("--layouts", help="Dashboard editing mode: personal, roles, shared or fixed."),
     ] = None,
     dashboard_theme: Annotated[
         str | None,
@@ -1058,6 +1167,9 @@ def init(
             dashboard=dashboard,
             dashboard_theme=dashboard_theme,
             preset=preset,
+            modules=modules,
+            public_landing=public_landing,
+            layouts=layouts,
             ai_docs=ai_docs,
             tests_enabled=tests_enabled,
             yes=yes,

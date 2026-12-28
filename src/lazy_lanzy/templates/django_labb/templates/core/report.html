@@ -1,11 +1,11 @@
 {% if not preview %}
 <div class="layout-picker">
 <span>{{ layout_source }} layout</span>
-<a class="dash-action" href="{% url 'core:preferences' page_name 'personal' %}">Personalize</a>
-{% if user.is_superuser %}
-<details><summary class="dash-action">Role defaults</summary><div class="dash-card">
+{% if personal_enabled %}<a class="dash-action" href="{% url 'core:preferences' page_name 'personal' %}">Personalize</a>{% endif %}
+{% if user.is_superuser and shared_editor %}
+{% if role_names %}<details><summary class="dash-action">Role defaults</summary><div class="dash-card">
 {% for role in role_names %}<a href="{% url 'core:preferences' page_name role %}">{{ role }}</a>{% endfor %}
-</div></details>
+</div></details>{% endif %}
 <a class="dash-action" href="{% url 'core:edit_page' page_name %}"><c-components.icon name="sliders" />{% if blank %}Add widget{% else %}Edit dashboard{% endif %}</a>
 {% endif %}
 </div>
@@ -17,7 +17,7 @@
 <section class="dash-card dash-panel widget-empty">
 <c-components.icon name="grid" />
 <h2>Welcome to your workspace</h2>
-{% if blank and user.is_superuser and not preview %}<p>Choose Add widget or run this command in the project directory.</p>
+{% if blank and user.is_superuser and shared_editor and not preview %}<p>Choose Add widget or run this command in the project directory.</p>
 <code>lazy-lanzy add widget --page {{ page_name }}</code>
 {% else %}<p>Your workspace is ready.</p>{% endif %}
 </section>

@@ -1,6 +1,10 @@
 # Lazy-Lanzy implementation plan and release roadmap
 
-**Current release** — [v0.7.0](CHANGELOG.md) adds [schema-driven CRUD](docs/schema.md).
+**Current release** — [v0.7.1 Interactive Application Builder](CHANGELOG.md) adds [guided configuration](README.md#interactive-project-setup) for new and existing projects.
+
+### Proposed template combinations
+
+Use one Django project with optional features. Start by adding a public portfolio at `/` alongside a protected workspace at `/dashboard/`. Next, offer an API under `/api/v1/` with explicit endpoint and field permissions. Preserve the three standalone starters. Before enabling a combination, test URL ownership, shared authentication, migration order, dependency compatibility and upgrades. Preview conflicts before writing files.
 
 ## Revised release roadmap
 
@@ -12,6 +16,7 @@
 | **v0.6.8** | Add personal layouts, role defaults and reset controls. | Preferences never grant data access. Test permission revocation and isolation between users. |
 | **v0.6.9** | Stabilize accessibility, performance and upgrade behavior. | Publish measured query budgets and test upgrades using real earlier releases. |
 | **v0.7.0** | Generate configurable CRUD modules with custom fields and matching widget data sources. | Default and custom modules coexist without changes to shared views or templates. |
+| **v0.7.1** | Interactive application builder and guided additions. | Verify keyboard navigation, undo, previews and layout access. |
 | **v0.7.x** | Resolve compatibility and usability issues from real projects. | Add regression tests before extending the module format. |
 | **v0.8.0** | Add relationships and record-level access. | Test visibility across related choices, widgets, counts, links, bulk actions and exports. |
 | **v0.9.0** | Add optional activity history for records, roles and exports. | Define redaction, retention and visibility. Record successful operations only, starting when tracking is enabled. |

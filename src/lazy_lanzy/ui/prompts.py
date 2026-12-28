@@ -36,7 +36,7 @@ class SelectChoice:
 
 def _can_read_raw_key(ui: UIContext) -> bool:
     """Return True only when stdin/stdout are real interactive terminals."""
-    if ui.plain or not ui.interactive_stdout:
+    if ui.plain or not ui.interactive_stdout or os.environ.get("TERM") == "dumb":
         return False
     try:
         return bool(sys.stdin is not None and sys.stdin.isatty() and sys.stdin.fileno() >= 0)
@@ -74,7 +74,9 @@ def _read_key() -> str:
     old = termios.tcgetattr(fd)
     try:
         tty.setraw(fd)
-        ch = sys.stdin.read(1)
+        ch = os.read(fd, 1).decode("ascii", errors="ignore")
+        if not ch:
+            return ""
         if ch == "\x03":
             return "ctrl_c"
         if ch in ("\r", "\n"):
@@ -85,7 +87,9 @@ def _read_key() -> str:
 
             ready, _, _ = select.select([sys.stdin], [], [], 0.05)
             if ready:
-                seq = sys.stdin.read(2)
+                seq = os.read(fd, 2).decode("ascii", errors="ignore")
+                if seq == "[" and select.select([fd], [], [], 0.05)[0]:
+                    seq += os.read(fd, 1).decode("ascii", errors="ignore")
                 if seq == "[A":
                     return "up"
                 if seq == "[B":
@@ -157,55 +161,55 @@ def prompt_text(
                     ui.stderr.print(f"     [muted]{escape(exc.hint)}[/muted]")
 
 
-def _render_select_block(
-    ui: UIContext,
-    choices: Sequence[SelectChoice],
-    selected: int,
-    *,
-    default_index: int,
-    allow_back: bool,
-    show_descriptions: bool,
-) -> int:
-    """Render selectable choices and return the number of lines printed."""
-    g = ui.glyphs
-    lines = 0
-    for idx, choice in enumerate(choices):
-        is_sel = idx == selected
-        marker = f"[accent.bold]{g.sel}[/accent.bold]" if is_sel else " "
-        badge = f" [muted]({escape(choice.badge)})[/muted]" if choice.badge else ""
-        default_tag = (
-            " [muted](default)[/muted]" if idx == default_index and not choice.badge else ""
-        )
-        if is_sel:
-            ui.stdout.print(
-                f"     {marker} [accent.bold]{escape(choice.label)}[/accent.bold]{badge}{default_tag}"
-            )
-        else:
-            ui.stdout.print(f"     {marker} {escape(choice.label)}{badge}{default_tag}")
-        lines += 1
-        if show_descriptions and choice.description:
-            ui.stdout.print(f"       [muted]{escape(choice.description)}[/muted]")
-            lines += 1
-            if idx < len(choices) - 1:
-                ui.stdout.print()
-                lines += 1
-    ui.stdout.print()
-    lines += 1
-    hint = "↑ ↓ Navigate    Enter Select    Ctrl+C Cancel"
-    if allow_back:
-        hint = "↑ ↓ Navigate    Enter Select    Esc Back    Ctrl+C Cancel"
-    if not ui.unicode:
-        hint = hint.replace("↑ ↓", "Up/Down")
-    ui.stdout.print(f"  [muted]{hint}[/muted]")
-    lines += 1
-    return lines
+def _show_choices(ui, choices, default_index):
+    """Print the list once. Navigation updates only the single answer line."""
+    from rich.text import Text
+
+    for index, choice in enumerate(choices):
+        line = Text(f"  {index + 1}. ", style="accent.bold")
+        line.append(choice.label, style="heading")
+        if choice.badge:
+            line.append(f" ({choice.badge})", style="muted")
+        if index == default_index:
+            line.append(" (default)", style="muted")
+        if choice.description:
+            line.append("  " + choice.description, style="muted")
+        ui.stdout.print(line, soft_wrap=False)
 
 
-def _erase_lines(count: int) -> None:
-    if count <= 0:
-        return
-    sys.stdout.write(f"\x1b[{count}A\x1b[J")
-    sys.stdout.flush()
+def _choose_with_keys(ui, choices, selected, read_key, allow_back):
+    from rich.text import Text
+
+    # A carriage return works on legacy Windows consoles too. Keep the last
+    # cell free to avoid a terminal auto-wrap when the selection is long.
+    stream = ui.stdout.file
+    width = 0
+    try:
+        while True:
+            if ui.interactive_stdout:
+                line = Text(f"  > {selected + 1}. {choices[selected].label}")
+                limit = max(1, ui.stdout.width - 1)
+                line.truncate(limit, overflow="ellipsis" if ui.unicode else "crop")
+                width = min(limit, max(width, line.cell_len))
+                stream.write("\r" + line.plain + " " * (width - line.cell_len))
+                stream.flush()
+            key = read_key()
+            if key == "ctrl_c":
+                raise KeyboardInterrupt
+            if key == "enter":
+                return choices[selected].value
+            if allow_back and key in ("esc", "left"):
+                return GO_BACK
+            if key in ("up", "k"):
+                selected = (selected - 1) % len(choices)
+            elif key in ("down", "j"):
+                selected = (selected + 1) % len(choices)
+            elif len(key) == 1 and key in "123456789" and int(key) <= len(choices):
+                selected = int(key) - 1
+    finally:
+        if width:
+            stream.write("\r" + " " * width + "\r")
+            stream.flush()
 
 
 def select_option(
@@ -231,89 +235,35 @@ def select_option(
                 break
 
     use_raw = key_reader is not None or _can_read_raw_key(ui)
-    if not use_raw:
-        # Clean text fallback for piped stdin, CliRunner, or plain mode.
-        default_val = choices[default_index].value
-        if fallback_validator is not None:
-            return prompt_text(
-                ui,
-                question,
-                default=default_val,
-                validator=fallback_validator,
-                help_text=help_text,
-            )
-        valid_map = {item.value.lower(): item.value for item in choices}
-
-        def _validate_choice(raw: str) -> str:
-            key = raw.strip().lower()
-            if key in valid_map:
-                return valid_map[key]
-            # Also accept 1-based index
-            if key.isdigit() and 1 <= int(key) <= len(choices):
-                return choices[int(key) - 1].value
-            allowed = ", ".join(item.value for item in choices)
-            from lazy_lanzy.errors import UsageError
-
-            raise UsageError(
-                f"Unsupported choice: {raw!r}.",
-                hint=f"Choose one of: {allowed}.",
-            )
-
-        return prompt_text(
-            ui,
-            question,
-            default=default_val,
-            validator=_validate_choice,
-            help_text=help_text,
-        )
-
-    g = ui.glyphs
     ui.stdout.print()
-    ui.stdout.print(f"  [brand]{g.brand}[/brand]  [heading]{escape(question)}[/heading]")
+    ui.stdout.print(question, style="heading", markup=False)
     if help_text:
-        ui.stdout.print(f"     [muted]{escape(help_text)}[/muted]")
-    ui.stdout.print()
+        ui.stdout.print(help_text, style="muted", markup=False, soft_wrap=False)
+    _show_choices(ui, choices, default_index)
+    if use_raw:
+        hint = "  Up/Down or number   Enter select   Ctrl+C cancel"
+        if allow_back:
+            hint += "   Esc back"
+        ui.stdout.print(hint, style="muted", soft_wrap=False)
+        answer = _choose_with_keys(ui, choices, default_index, key_reader or _read_key, allow_back)
+        if answer is not GO_BACK:
+            print_step_answer(ui, question, next(c.label for c in choices if c.value == answer))
+        return answer
 
-    selected = default_index
-    show_descriptions = any(item.description for item in choices)
-    read_fn = key_reader if key_reader is not None else _read_key
-    rendered = _render_select_block(
-        ui,
-        choices,
-        selected,
-        default_index=default_index,
-        allow_back=allow_back,
-        show_descriptions=show_descriptions,
-    )
+    def validate(raw):
+        from lazy_lanzy.errors import UsageError
 
-    while True:
-        key = read_fn()
-        if key == "ctrl_c":
-            raise KeyboardInterrupt
-        if key == "enter":
-            if key_reader is None:
-                _erase_lines(rendered)
-            return choices[selected].value
-        if allow_back and key in ("esc", "left"):
-            if key_reader is None:
-                _erase_lines(rendered)
-            return GO_BACK
-        if key in ("up", "k"):
-            selected = (selected - 1) % len(choices)
-        elif key in ("down", "j"):
-            selected = (selected + 1) % len(choices)
-        else:
-            continue
-        if key_reader is None:
-            _erase_lines(rendered)
-        rendered = _render_select_block(
-            ui,
-            choices,
-            selected,
-            default_index=default_index,
-            allow_back=allow_back,
-            show_descriptions=show_descriptions,
-        )
+        key = raw.strip().lower()
+        if key.isascii() and key.isdecimal() and len(key) <= 5 and 1 <= int(key) <= len(choices):
+            key = choices[int(key) - 1].value
+        for item in choices:
+            if key in (item.label.lower(), item.value.lower()):
+                return fallback_validator(item.value) if fallback_validator else item.value
+        if fallback_validator:
+            return fallback_validator(raw)
+        raise UsageError("Enter a listed number or name.")
+
+    return prompt_text(ui, "Choice", default=choices[default_index].value, validator=validate)
 
 
 def confirm_action(

@@ -26,6 +26,7 @@ COMPATIBLE_TEMPLATE_VERSIONS: frozenset[str] = frozenset(
         "0.6.7",
         "0.6.8",
         "0.6.9",
+        "0.7.0",
         GENERATOR_VERSION,
     }
 )
@@ -38,11 +39,12 @@ TEMPLATE_DJANGO_PORTFOLIO = "django-portfolio"
 TEMPLATE_DJANGO_REST_API = "django-rest-api"
 DEFAULT_TEMPLATE = TEMPLATE_DJANGO_LABB
 TEMPLATE_VERSIONS = {
-    TEMPLATE_DJANGO_LABB: "0.7.0",
-    TEMPLATE_DJANGO_PORTFOLIO: "0.7.0",
-    TEMPLATE_DJANGO_REST_API: "0.7.0",
+    TEMPLATE_DJANGO_LABB: "0.7.1",
+    TEMPLATE_DJANGO_PORTFOLIO: "0.7.1",
+    TEMPLATE_DJANGO_REST_API: "0.7.1",
 }
 BASELINES = {
+    "0.7.0": "070",
     "0.6.9": "069",
     "0.6.8": "068",
     "0.6.7": "067",
@@ -214,6 +216,14 @@ class ProjectName:
 
 
 @dataclass(frozen=True)
+class DashboardSetup:
+    modules: tuple[tuple[str, str, dict | None], ...] = ()
+    pages: dict[str, dict] = field(default_factory=dict)
+    public_landing: bool = False
+    layouts: str = "personal"
+
+
+@dataclass(frozen=True)
 class InitOptions:
     """Fully resolved options for one ``init`` run."""
 
@@ -230,6 +240,7 @@ class InitOptions:
     dashboard: bool = DEFAULT_DASHBOARD
     dashboard_theme: str = DEFAULT_DASHBOARD_THEME
     preset: str = "standard"
+    setup: DashboardSetup = field(default_factory=DashboardSetup)
 
 
 def validate_dashboard_theme(value: str) -> str:

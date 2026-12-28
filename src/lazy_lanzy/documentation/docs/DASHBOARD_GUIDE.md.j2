@@ -132,3 +132,9 @@ Example request — Add an optional follow-up date to Tickets, make it filterabl
 - For an existing module, edit `models.py`, `forms.py` and FILTERS in `table_config.py`. Increment VERSION when changing columns. Keep EXPORT_FIELDS unchanged. Run `uv run python manage.py makemigrations tickets`. Never replace an applied migration.
 - Check `uv run python manage.py check`, `uv run python manage.py migrate --plan`, migrate and run `uv run pytest` when tests are enabled. Verify a forged export field returns 403 even with export access. Refresh with `lazy-lanzy docs` and run `lazy-lanzy check --strict`.
 [% endif %]
+
+[% if crud %]
+## Layout editing policy
+
+Inspect `DASHBOARD_LAYOUTS` in config/settings/base.py. The personal mode supports individual overrides, role defaults and shared pages. Roles mode skips individual layouts. Shared mode uses the same page for all users. Fixed mode disables web editing. Existing stored overrides remain available if you restore their mode. All modes enforce current record permissions.
+[% endif %]

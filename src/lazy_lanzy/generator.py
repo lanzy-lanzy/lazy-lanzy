@@ -152,6 +152,8 @@ def scaffold_context(options: config.InitOptions, spec: TemplateSpec) -> dict[st
         "database": options.database,
         "database_display": database_display,
         "dashboard": options.dashboard,
+        "public_landing": options.setup.public_landing,
+        "layouts": options.setup.layouts,
         "widget_contract": Path(widget_schema.__file__).read_text(encoding="utf8").rstrip(),
         "page_schema": json.dumps(widget_schema.schema(), indent=2),
         "page_defaults": {
@@ -263,6 +265,16 @@ def _write_documentation(
             f"Could not write {config.MANIFEST_FILENAME} to the staging area: {exc}",
             hint="Check available disk space and directory permissions, then retry.",
         ) from exc
+    if options.setup.modules:
+        from .crud import add_crud
+
+        for key, model, schema in options.setup.modules:
+            files = add_crud(staging, key, model, False, schema=schema)
+            scaffold_files.extend(
+                path
+                for path in files
+                if path not in scaffold_files and path != config.MANIFEST_FILENAME
+            )
     staged_manifest = load_manifest(staging)
     facts = inspect_project(staging, staged_manifest)
     for doc_path in doc_files:
@@ -710,6 +722,10 @@ def generate_project(
         )
 
     dest_exists, dest_entries = _check_destination(parent, dest)
+    if dest_entries and (options.setup.modules or options.setup.pages):
+        raise CollisionError(
+            "Use a new project directory for initial modules and pages. For an existing app use lazy-lanzy add."
+        )
     if dest_exists and dest_entries and not options.force:
         preview = ", ".join(dest_entries[:5])
         more = f" (+{len(dest_entries) - 5} more)" if len(dest_entries) > 5 else ""
@@ -733,6 +749,24 @@ def generate_project(
                 hint="Check write permission and free disk space for the output directory, then retry.",
             ) from exc
         scaffold_files = _render_scaffold(staging, options, spec)
+        if options.setup.pages:
+            import json
+            import re
+
+            from .widget_schema import SLUG, validate
+
+            for name, page in options.setup.pages.items():
+                if not re.fullmatch(SLUG, name):
+                    raise GenerationError("Invalid page name.")
+                validate(page, {key for key, _, _ in options.setup.modules})
+                rel = f"config/pages/{name}.json"
+                (staging / rel).write_text(
+                    json.dumps(page, indent=2, ensure_ascii=False) + "\n",
+                    encoding="utf8",
+                    newline="\n",
+                )
+                if rel not in scaffold_files:
+                    scaffold_files.append(rel)
 
         # Lock before writing docs so the generated Markdown reflects the real
         # presence (or absence) of uv.lock.

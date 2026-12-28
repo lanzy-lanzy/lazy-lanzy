@@ -207,6 +207,7 @@ def plan_upgrade(root, keep=()):
     if m.template_version not in config.BASELINES or not target:
         raise GenerationError("No verified baseline for this template version. Review manually.")
     if m.template_id != config.DEFAULT_TEMPLATE and m.template_version not in {
+        "0.7.0",
         "0.6.9",
         "0.6.8",
         "0.6.7",
@@ -280,10 +281,12 @@ def plan_upgrade(root, keep=()):
                 result.conflicts.append(directory)
                 result.reasons[directory] = "existing directory, review before installing widgets"
                 result.originals[directory] = result.candidates[directory] = b""
-        additions = set() if m.template_version in {"0.6.8", "0.6.9"} else set(config.LAYOUT_FILES)
-        if m.template_version not in {"0.6.6", "0.6.7", "0.6.8", "0.6.9"}:
+        additions = (
+            set() if m.template_version in {"0.6.8", "0.6.9", "0.7.0"} else set(config.LAYOUT_FILES)
+        )
+        if m.template_version not in {"0.6.6", "0.6.7", "0.6.8", "0.6.9", "0.7.0"}:
             additions.update(config.EDITOR_FILES)
-        if m.template_version not in {"0.6.5", "0.6.6", "0.6.7", "0.6.8", "0.6.9"}:
+        if m.template_version not in {"0.6.5", "0.6.6", "0.6.7", "0.6.8", "0.6.9", "0.7.0"}:
             additions.update(config.WIDGET_FILES)
         if legacy:
             additions.update(NEW)
@@ -296,7 +299,11 @@ def plan_upgrade(root, keep=()):
             )
             result.compare(rel, None, body, keep)
             paths.add(rel)
+        # v0.7.1 changes dashboard infrastructure only. Keep v0.7.0 modules,
+        # including user-defined schemas and migration history, entirely local.
         for key, model in modules.items():
+            if m.template_version == "0.7.0":
+                continue
             old = render_module(key, model, m.tests_enabled, oldenv, legacy=legacy)
             folder = checked(root, f"apps/{key}/migrations")
             initial = f"apps/{key}/migrations/0001_initial.py"

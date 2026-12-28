@@ -32,13 +32,16 @@ def permitted(user):
 
 def resolve(user, name):
     shared = renderer.definition(name)
+    if settings.DASHBOARD_LAYOUTS not in ("personal", "roles"):
+        return shared, "Shared", None
     roles = user.groups.filter(name__in=["Dashboard " + r for r in ORDER])
     rows = DashboardLayout.objects.filter(page=name).filter(
         Q(owner=user, scope=f"user-{user.pk}") | Q(owner=None, scope__in=roles.values("name"))
     )
     layouts = {row.scope: row for row in rows}
     personal = f"user-{user.pk}"
-    for key in [personal, *("Dashboard " + r for r in ORDER)]:
+    scopes = [personal] if settings.DASHBOARD_LAYOUTS == "personal" else []
+    for key in [*scopes, *("Dashboard " + r for r in ORDER)]:
         if key in layouts:
             row = layouts[key]
             return row.layout, "Personal" if key == personal else key, row
@@ -52,7 +55,13 @@ def visible_page(page, modules):
 
 def compose(request, name):
     page, source, _ = resolve(request.user, name)
-    return dict(renderer.compose(request, name, page), layout_source=source, role_names=ORDER)
+    return dict(
+        renderer.compose(request, name, page),
+        layout_source=source,
+        role_names=ORDER if settings.DASHBOARD_LAYOUTS in ("personal", "roles") else (),
+        personal_enabled=settings.DASHBOARD_LAYOUTS == "personal",
+        shared_editor=settings.DASHBOARD_LAYOUTS != "fixed",
+    )
 
 
 @never_cache
@@ -63,7 +72,11 @@ def preferences(request, name, scope):
     user = request.user
     if name == "analytics" and not user.has_perm(ANALYTICS):
         raise PermissionDenied
+    if settings.DASHBOARD_LAYOUTS not in ("personal", "roles"):
+        raise PermissionDenied
     if scope == "personal":
+        if settings.DASHBOARD_LAYOUTS != "personal":
+            raise PermissionDenied
         page, source, row = resolve(user, name)
         if source != "Personal":
             row = None

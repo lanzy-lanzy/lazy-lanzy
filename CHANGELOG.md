@@ -2,6 +2,16 @@
 
 All notable changes to Lazy-Lanzy are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses semantic versioning within the `0.x` line.
 
+## [0.7.1] - 2026-12-28
+
+### Interactive Application Builder
+
+- Fix duplicated template menus in narrow terminals. Navigate with arrows or numbers, or use numbered text prompts in plain mode.
+- Build a dashboard with CRUD modules, custom fields, pages and widgets during setup. Review choices and undo changes before creating the project.
+- Select personal, role-based, shared or fixed layouts and an optional public homepage. Enforce editing restrictions on the server.
+- Extend existing dashboards with the guided `lazy-lanzy add` menu. Preview changes with `--dry-run`.
+- Upgrade v0.7.0 dashboards without rewriting custom modules, migrations or page definitions.
+
 ## [0.7.0] - 2026-12-28
 
 - Generate Django CRUD modules from versioned JSON via `add crud --schema`. Preview fields, permissions and migration operations before writing.

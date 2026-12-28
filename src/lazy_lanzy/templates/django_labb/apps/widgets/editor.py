@@ -63,6 +63,8 @@ def save(name, version, draft):
 @csrf_protect
 def edit_page(request, name):
     user = request.user
+    if settings.DASHBOARD_LAYOUTS == "fixed":
+        raise PermissionDenied
     if not user.is_superuser or (name == "analytics" and not user.has_perm(ANALYTICS)):
         raise PermissionDenied
     path = page_path(name)
