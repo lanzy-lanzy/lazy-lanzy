@@ -180,6 +180,43 @@ def _validate_database_for_template(value: str, spec: TemplateSpec) -> str:
 
 
 @app.command()
+def components(ctx: typer.Context, json_output: Annotated[bool, typer.Option("--json")] = False):
+    """List supported component IDs, their dependencies and owning starter."""
+    from .components import CATALOG, HOSTS, layout_for, resolve
+
+    rows = []
+    for key, item in CATALOG.items():
+        plan = resolve([key], layout=layout_for([key], None))
+        rows.append(
+            dict(
+                id=key,
+                label=item.label,
+                requires=item.requires,
+                host=HOSTS.get(key),
+                template=plan.template,
+                automatic=plan.automatic,
+            )
+        )
+    if json_output:
+        typer.echo(json.dumps(rows, indent=2))
+        return
+    ui = _get_ui(ctx)
+    print_header(ui, "Application components", compact=True)
+    for row in rows:
+        deps = ", ".join(row["automatic"])
+        ui.stdout.print(
+            f"  {row['id']:18} {row['label']}" + (f"  (+ {deps})" if deps else ""),
+            markup=False,
+            soft_wrap=False,
+        )
+    ui.stdout.print(
+        "  Preview with lazy-lanzy init demo --component public-landing,crud --module projects --dry-run --yes",
+        markup=False,
+        soft_wrap=False,
+    )
+
+
+@app.command()
 def widgets(ctx: typer.Context, json_output: Annotated[bool, typer.Option("--json")] = False):
     """List available widget types and default operations."""
     from .widget_schema import CATALOG, VERSION
@@ -706,7 +743,10 @@ def _run_init(
     *,
     project_name: str | None,
     output_dir: Path | None,
-    template: str | None,
+    template: list[str] | None,
+    components: list[str] | None,
+    dry_run: bool,
+    json_output: bool,
     python_version: str | None,
     database: str | None,
     dashboard: bool | None,
@@ -725,7 +765,8 @@ def _run_init(
     from lazy_lanzy import generator
     from lazy_lanzy.registry import registry
 
-    interactive = not yes
+    dry_run = dry_run or json_output
+    interactive = not yes and not dry_run
     if interactive and not _stdin_is_tty():
         raise UsageError(
             "Interactive prompts need a terminal, but stdin is not interactive.",
@@ -735,9 +776,10 @@ def _run_init(
             ),
         )
 
-    print_header(
-        ui, "Let's create your application." if interactive else None, compact=not interactive
-    )
+    if not json_output:
+        print_header(
+            ui, "Let's create your application." if interactive else None, compact=not interactive
+        )
 
     if project_name is None:
         if not interactive:
@@ -752,27 +794,48 @@ def _run_init(
         project = config.validate_project_name(project_name)
     assert isinstance(project, config.ProjectName)
 
-    if template is None:
-        if interactive:
-            avail = registry.available()
-            descriptions = {
-                config.TEMPLATE_DJANGO_LABB: "Clean site or dashboard with CRUD and widgets",
-                config.TEMPLATE_DJANGO_PORTFOLIO: "Projects, writing and contact inbox",
-                config.TEMPLATE_DJANGO_REST_API: "API with JWT, Swagger and ReDoc",
-            }
-            spec = select_option(
-                ui,
-                "Template",
-                [SelectChoice(s.id, s.title, descriptions.get(s.id, s.description)) for s in avail],
-                default=config.DEFAULT_TEMPLATE,
-                fallback_validator=lambda value: registry.get(value),
-            )
-            if isinstance(spec, str):
-                spec = registry.get(spec)
-        else:
-            spec = registry.get(config.DEFAULT_TEMPLATE)
+    from .components import layout_for, parse, pick, resolve
+
+    requested = parse(components or [])
+    for base in template or []:
+        requested.extend(parse([registry.get(base).id]))
+    if modules:
+        requested.append("crud")
+    if public_landing:
+        requested.append("public-landing")
+    if dashboard or preset is not None or dashboard_theme is not None or layouts is not None:
+        requested.append("dashboard")
+    flags = {"dashboard": dashboard, "docs": ai_docs, "tests": tests_enabled, "install": install}
+    disabled = [key for key, value in flags.items() if value is False]
+    requested.extend(k for k, v in flags.items() if v is True)
+    if lock:
+        requested.append("lock")
+
+    def select(keys):
+        choices = parse([*requested, *keys])
+        return resolve(choices, disabled=disabled, layout=layout_for(choices, layouts))
+
+    if interactive and not template and not components:
+        plan = pick(ui, select)
     else:
-        spec = registry.get(template)
+        plan = select([])
+    spec = registry.get(plan.template)
+    requested = list(plan.requested)
+    layouts = layout_for(requested, layouts)
+    if "dashboard" in plan.resolved:
+        dashboard = True
+    public_landing = "public-landing" in requested
+    if "docs" in requested:
+        ai_docs = True
+    if "tests" in requested:
+        tests_enabled = True
+    if "install" in requested:
+        install = True
+    lock = "lock" in requested
+    if interactive and plan.automatic and not ui.quiet:
+        ui.stdout.print(
+            "  Included automatically  " + ", ".join(plan.automatic), markup=False, soft_wrap=False
+        )
 
     if output_dir is None:
         if interactive:
@@ -925,6 +988,7 @@ def _run_init(
             public_landing,
             layouts or "personal",
             interactive,
+            require_module="crud" in requested,
         )
     if ai_docs is None:
         resolved_ai_docs = (
@@ -976,6 +1040,24 @@ def _run_init(
                 help_text="Requires uv and network access.",
             )
         )
+    selected = [key for key in requested if key != "public-landing" or setup.public_landing]
+    if interactive and layouts and setup.layouts != layouts:
+        selected = [
+            k for k in selected if k not in ("personal-layouts", "widget-editor", "role-defaults")
+        ]
+        selected.append("dashboard")
+    for key, enabled in (
+        ("dashboard", dashboard),
+        ("public-landing", setup.public_landing),
+        ("crud", setup.modules),
+        ("docs", resolved_ai_docs),
+        ("tests", resolved_tests),
+        ("install", resolved_install),
+        ("lock", lock),
+    ):
+        if enabled and key not in plan.resolved:
+            selected.append(key)
+    plan = resolve(selected, disabled=disabled, layout=setup.layouts if dashboard else None)
     options = config.InitOptions(
         project=project,
         template_id=spec.id,
@@ -993,7 +1075,41 @@ def _run_init(
         install=bool(resolved_install),
     )
 
+    if dry_run:
+        generator.check_destination(options)
+    if json_output:
+        typer.echo(
+            json.dumps(
+                {
+                    **plan.as_dict(),
+                    "project": project.slug,
+                    "dry_run": True,
+                    "dashboard": bool(dashboard),
+                    "python": resolved_python,
+                    "database": resolved_database,
+                    "dashboard_theme": options.dashboard_theme if dashboard else None,
+                    "public_landing": setup.public_landing,
+                    "layouts": setup.layouts if dashboard else None,
+                    "modules": [key for key, _, _ in setup.modules],
+                    "preset": options.preset if dashboard else None,
+                },
+                indent=2,
+            )
+        )
+        return
+    if not interactive and not ui.quiet:
+        print_configuration(
+            ui,
+            "Component plan",
+            [
+                ("Selected", ", ".join(plan.requested) or "Default starter"),
+                ("Included automatically", ", ".join(plan.automatic) or "None"),
+            ],
+        )
     _print_generation_plan(ui, options, spec)
+    if dry_run:
+        ui.stdout.print("Preview only. No files were written.")
+        return
 
     if interactive and (raw_tty or dashboard) and not force:
         proceed = confirm_action(ui, "Create this project?", default=True)
@@ -1040,8 +1156,21 @@ def init(
             help="Directory that will contain the new project folder (default: current directory).",
         ),
     ] = None,
+    components: Annotated[
+        list[str] | None,
+        typer.Option(
+            "--component", "--components", help="Component ID. Repeat or separate IDs with commas."
+        ),
+    ] = None,
+    dry_run: Annotated[
+        bool,
+        typer.Option("--dry-run", help="Resolve the project plan without writing or installing."),
+    ] = False,
+    json_output: Annotated[
+        bool, typer.Option("--json", help="Print a non-interactive JSON preview without writing.")
+    ] = False,
     template: Annotated[
-        str | None,
+        list[str] | None,
         typer.Option(
             "--template",
             "-t",
@@ -1162,6 +1291,9 @@ def init(
             project_name=project_name,
             output_dir=output_dir,
             template=template,
+            components=components,
+            dry_run=dry_run,
+            json_output=json_output,
             python_version=python_version,
             database=database,
             dashboard=dashboard,

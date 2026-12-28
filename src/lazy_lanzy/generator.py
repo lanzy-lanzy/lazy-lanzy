@@ -256,6 +256,9 @@ def _write_documentation(
         scaffold_files=scaffold_files,
         documentation_files=doc_files,
     )
+    from .components import initial_components
+
+    manifest.raw["components"] = initial_components(options)
     try:
         (staging / config.MANIFEST_FILENAME).write_text(
             dump_manifest(manifest), encoding="utf-8", newline="\n"
@@ -681,6 +684,33 @@ def _commit_force(
         raise
 
 
+def check_destination(options):
+    """Check project-level collisions without making the destination."""
+    parent = Path(options.output_dir).expanduser().resolve()
+    if parent.exists() and not parent.is_dir():
+        raise GenerationError(f"Output directory is not a directory: {parent}")
+    dest = parent / options.project.slug
+    dest_exists, dest_entries = _check_destination(parent, dest)
+    if dest_entries and (options.setup.modules or options.setup.pages):
+        raise CollisionError(
+            "Use a new project directory for initial modules and pages. For an existing app use lazy-lanzy add."
+        )
+    if dest_exists and dest_entries and not options.force:
+        preview = ", ".join(dest_entries[:5])
+        more = f" (+{len(dest_entries) - 5} more)" if len(dest_entries) > 5 else ""
+        raise CollisionError(
+            f"Destination already exists and is not empty: {dest}",
+            hint=(
+                "Nothing was changed. Choose a different project name or --output-dir. "
+                "To overwrite only the generated files that differ (extra files, existing "
+                "Markdown documentation, and .env are preserved, nothing is deleted), "
+                f"re-run with --force. Existing entries: {preview}{more}."
+            ),
+        )
+
+    return dest_exists, dest_entries
+
+
 def generate_project(
     options: config.InitOptions,
     *,
@@ -721,23 +751,7 @@ def generate_project(
             hint="Use letters, digits, '-' or '_' in the project name.",
         )
 
-    dest_exists, dest_entries = _check_destination(parent, dest)
-    if dest_entries and (options.setup.modules or options.setup.pages):
-        raise CollisionError(
-            "Use a new project directory for initial modules and pages. For an existing app use lazy-lanzy add."
-        )
-    if dest_exists and dest_entries and not options.force:
-        preview = ", ".join(dest_entries[:5])
-        more = f" (+{len(dest_entries) - 5} more)" if len(dest_entries) > 5 else ""
-        raise CollisionError(
-            f"Destination already exists and is not empty: {dest}",
-            hint=(
-                "Nothing was changed. Choose a different project name or --output-dir. "
-                "To overwrite only the generated files that differ (extra files, existing "
-                "Markdown documentation, and .env are preserved, nothing is deleted), "
-                f"re-run with --force. Existing entries: {preview}{more}."
-            ),
-        )
+    dest_exists, dest_entries = check_destination(options)
 
     staging: Path | None = None
     try:

@@ -301,3 +301,90 @@ def confirm_action(
     if isinstance(result, _GoBackType):
         return result
     return result == "yes"
+
+
+def select_many(ui, question, choices, *, validate, key_reader=None):
+    """Choose multiple compatible entries without repainting a wrapped menu."""
+    from rich.text import Text
+
+    from lazy_lanzy.errors import UsageError
+
+    ui.stdout.print(question, style="heading", markup=False)
+    _show_choices(ui, choices, -1)
+    if key_reader is None and not _can_read_raw_key(ui):
+
+        def checked(value):
+            keys = []
+            for part in value.split(","):
+                part = part.strip().lower()
+                if (
+                    part.isascii()
+                    and part.isdigit()
+                    and len(part) <= 4
+                    and 1 <= int(part) <= len(choices)
+                ):
+                    part = choices[int(part) - 1].value
+                keys.append(part)
+            return validate(keys)
+
+        return prompt_text(
+            ui, "Numbers or names, separated by commas", default="1", validator=checked
+        )
+    ui.stdout.print(
+        "  Up/Down move   Space or number toggle   Enter confirm   Esc cancel",
+        style="muted",
+        soft_wrap=False,
+    )
+    read_key = key_reader or _read_key
+    cursor = 0
+    picked = set()
+    stream = ui.stdout.file
+    width = 0
+
+    def clear():
+        if width:
+            stream.write("\r" + " " * width + "\r")
+            stream.flush()
+
+    try:
+        while True:
+            if ui.interactive_stdout:
+                numbers = ",".join(str(i + 1) for i in sorted(picked)) or "-"
+                mark = "x" if cursor in picked else " "
+                line = Text(
+                    f"  [{mark}] {cursor + 1}. {choices[cursor].label}   Selected {numbers}"
+                    if ui.stdout.width >= 56
+                    else f"[{mark}] {cursor + 1}  Picked {numbers}  {choices[cursor].label}"
+                )
+                limit = max(1, ui.stdout.width - 1)
+                line.truncate(limit, overflow="ellipsis" if ui.unicode else "crop")
+                width = min(limit, max(width, line.cell_len))
+                stream.write("\r" + line.plain + " " * (width - line.cell_len))
+                stream.flush()
+            key = read_key()
+            if key in ("esc", "ctrl_c"):
+                raise KeyboardInterrupt
+            if key in ("up", "k"):
+                cursor = (cursor - 1) % len(choices)
+            elif key in ("down", "j"):
+                cursor = (cursor + 1) % len(choices)
+            elif key == " ":
+                picked.symmetric_difference_update({cursor})
+            elif len(key) == 1 and key in "123456789" and int(key) <= len(choices):
+                cursor = int(key) - 1
+                picked.symmetric_difference_update({cursor})
+            elif key == "enter":
+                try:
+                    result = validate([choices[i].value for i in sorted(picked or {cursor})])
+                except UsageError as exc:
+                    clear()
+                    ui.stderr.print(exc.message, markup=False, style="error", soft_wrap=False)
+                    continue
+                clear()
+                width = 0
+                print_step_answer(
+                    ui, question, ", ".join(choices[i].label for i in sorted(picked or {cursor}))
+                )
+                return result
+    finally:
+        clear()

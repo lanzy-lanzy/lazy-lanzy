@@ -1,6 +1,6 @@
 # Lazy-Lanzy implementation plan and release roadmap
 
-**Current release** — [v0.7.1 Interactive Application Builder](CHANGELOG.md) adds [guided configuration](README.md#interactive-project-setup) for new and existing projects.
+**Current release** — [v0.7.2](CHANGELOG.md) adds [multi-select setup and component dependency resolution](README.md#select-components).
 
 ### Proposed template combinations
 
@@ -17,7 +17,10 @@ Use one Django project with optional features. Start by adding a public portfoli
 | **v0.6.9** | Stabilize accessibility, performance and upgrade behavior. | Publish measured query budgets and test upgrades using real earlier releases. |
 | **v0.7.0** | Generate configurable CRUD modules with custom fields and matching widget data sources. | Default and custom modules coexist without changes to shared views or templates. |
 | **v0.7.1** | Interactive application builder and guided additions. | Verify keyboard navigation, undo, previews and layout access. |
-| **v0.7.x** | Resolve compatibility and usability issues from real projects. | Add regression tests before extending the module format. |
+| **v0.7.2** | Select multiple components and resolve dependencies within one starter. | Test keyboard and plain input, conflict recovery, previews, automation, upgrades and installed packages. |
+| **v0.7.3 proposal** | Public portfolio with a protected dashboard. | Verify one URL owner per route and separate publishing from editing permissions. |
+| **v0.7.4 proposal** | Dashboard with optional REST API. | Verify API access and field allowlists against dashboard permissions. |
+| **v0.7.5 proposal** | All three features in one project. | Verify migrations, route names, dependencies and upgrades across combinations. |
 | **v0.8.0** | Add relationships and record-level access. | Test visibility across related choices, widgets, counts, links, bulk actions and exports. |
 | **v0.9.0** | Add optional activity history for records, roles and exports. | Define redaction, retention and visibility. Record successful operations only, starting when tracking is enabled. |
 | **v1.0.0 candidate** | Stabilize the CLI, extension points and file formats. | Require a compatibility policy, tested upgrade paths, installed-package examples and a supported-version matrix. |

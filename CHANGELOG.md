@@ -2,6 +2,15 @@
 
 All notable changes to Lazy-Lanzy are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses semantic versioning within the `0.x` line.
 
+## [0.7.2] - 2026-12-28
+
+### Multi-select CLI and component dependency resolution
+
+- Choose several compatible features with Space, numeric shortcuts or a comma-separated text prompt. Keep your choices while correcting a conflict.
+- List components with `lazy-lanzy components`. Automate setup with repeatable `--component` flags, and inspect the plan with `init --dry-run` or `init --json`.
+- Resolve required permissions, accounts, layout editors and starter dependencies automatically. Reject incompatible starters and conflicting flags before writing files.
+- Record the initial components in the project manifest and generated guidance. Upgrade v0.7.1 without changing application files or database migrations.
+
 ## [0.7.1] - 2026-12-28
 
 ### Interactive Application Builder

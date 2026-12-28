@@ -64,7 +64,7 @@ class Manifest:
     def to_dict(self) -> dict[str, Any]:
         """Return the JSON-serializable manifest representation."""
         return {
-            **({"modules": self.raw["modules"]} if "modules" in self.raw else {}),
+            **{k: self.raw[k] for k in ("modules", "components") if k in self.raw},
             "schema_version": self.schema_version,
             "generator": {"name": self.generator_name, "version": self.generator_version},
             "template": {"id": self.template_id, "version": self.template_version},
@@ -381,6 +381,7 @@ class ProjectFacts:
     labb_packages: tuple[str, ...]
     node_modules_present: bool
     uv_lock_present: bool
+    initial_components: tuple[str, ...] = ()
     planned_sources: dict[str, bytes] = field(default_factory=dict, repr=False)
 
     def file_present(self, relative_path: str) -> bool:
@@ -595,7 +596,13 @@ def inspect_project(root: Path, manifest: Manifest) -> ProjectFacts:
     except Exception:  # pragma: no cover - defensive; registry lookup is expected to succeed
         template_title = manifest.template_id
 
+    from .components import CATALOG
+
+    record = manifest.raw.get("components")
+    recorded = record.get("resolved") if isinstance(record, dict) else None
+    components = tuple(k for k in CATALOG if k in recorded) if isinstance(recorded, list) else ()
     return ProjectFacts(
+        initial_components=components,
         root=root,
         project_name=manifest.project_name,
         project_title=manifest.project_title,

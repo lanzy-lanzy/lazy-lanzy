@@ -237,13 +237,17 @@ def _widget(ui, pages, modules, page=None):
     return page, widget
 
 
-def dashboard_setup(ui, content, initial, landing, layout, interactive):
+def dashboard_setup(ui, content, initial, landing, layout, interactive, *, require_module=False):
     modules = []
     for value in initial:
         key, sep, path = value.partition("=")
         key = _name(key, modules)
         schema = load_schema(_path(path), None) if sep else None
         modules.append((key, model_name(key, (schema or {}).get("model")), schema))
+    if require_module and not modules:
+        if not interactive:
+            raise UsageError("The crud component needs --module NAME or --module NAME=SCHEMA.json.")
+        _module(ui, modules)
     if layout not in LAYOUTS:
         raise UsageError("Choose --layouts personal, roles, shared or fixed.")
     pages = {k: preset(k, content == "blank") for k in ("overview", "analytics")}

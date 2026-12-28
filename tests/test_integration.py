@@ -379,7 +379,12 @@ def test_installed_starters(tmp_path, kind, distributions):
     cli = str(bin_dir / ("lazy-lanzy.exe" if os.name == "nt" else "lazy-lanzy"))
     args = [] if kind == "clean" else ["--template", kind]
     if kind in ("standard", "blank"):
-        args = ["--dashboard", "--preset", kind]
+        args = [
+            "--component",
+            "public-landing,role-defaults" if kind == "standard" else "dashboard,personal-layouts",
+            "--preset",
+            kind,
+        ]
     _ok(_run([cli, "init", "studio", "--yes", *args], cwd=tmp_path), kind)
     root = tmp_path / "studio"
 

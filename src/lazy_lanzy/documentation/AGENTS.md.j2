@@ -5,7 +5,9 @@ This is the primary instruction file for every coding agent working on **[[ proj
 The generated block describes the scaffold as Lazy-Lanzy produced it. When the project evolves, record new behavior in the user-maintained block of this file and in the relevant documents instead of treating the scaffold description as exhaustive.
 
 ## 1. Project overview
-
+[% if initial_components %]
+- **Initial components** — [[ initial_components|join(", ") ]]. Check the current settings and module registry for later changes.
+[% endif %]
 - **What it is:** [% if is_rest_api %]a production-oriented Django REST API generated from the Lazy-Lanzy `[[ template_id ]]` template (v[[ template_version ]]).[% elif is_portfolio %]an editorial server-rendered Django portfolio generated from the Lazy-Lanzy `[[ template_id ]]` template (v[[ template_version ]]).[% else %]a server-rendered Django web application generated from the Lazy-Lanzy `[[ template_id ]]` template (v[[ template_version ]]).[% endif %]
 [% if is_rest_api %]- **Request handling:** Django REST Framework ViewSets and APIViews with OpenAPI 3 documentation via `drf-spectacular`, JWT authentication (`djangorestframework-simplejwt`), filtering (`django-filter`), and CORS (`django-cors-headers`).
 - **Implemented surface:** `/` (API index), `/health/` (liveness + DB check), `/api/docs/` (Swagger UI), `/api/redoc/` (ReDoc), `/api/schema/` (OpenAPI 3), `/api/v1/auth/*` (register, JWT token, refresh, me), `/api/v1/items/` (owner-scoped reference CRUD), and `/admin/`.[% elif is_portfolio %]- **Request handling:** Django views render Django Templates enhanced with Alpine.js (local state & theme toggle) and Unpoly (partial filters, case-study modals, inline contact form).

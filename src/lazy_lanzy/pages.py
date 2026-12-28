@@ -33,6 +33,7 @@ def inspect_pages(root):
         "0.6.8",
         "0.6.9",
         "0.7.0",
+        "0.7.1",
         config.TEMPLATE_VERSIONS[config.DEFAULT_TEMPLATE],
     }:
         required |= config.EDITOR_FILES
@@ -40,6 +41,7 @@ def inspect_pages(root):
         "0.6.8",
         "0.6.9",
         "0.7.0",
+        "0.7.1",
         config.TEMPLATE_VERSIONS[config.DEFAULT_TEMPLATE],
     }:
         required |= config.LAYOUT_FILES

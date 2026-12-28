@@ -27,6 +27,7 @@ COMPATIBLE_TEMPLATE_VERSIONS: frozenset[str] = frozenset(
         "0.6.8",
         "0.6.9",
         "0.7.0",
+        "0.7.1",
         GENERATOR_VERSION,
     }
 )
@@ -39,11 +40,12 @@ TEMPLATE_DJANGO_PORTFOLIO = "django-portfolio"
 TEMPLATE_DJANGO_REST_API = "django-rest-api"
 DEFAULT_TEMPLATE = TEMPLATE_DJANGO_LABB
 TEMPLATE_VERSIONS = {
-    TEMPLATE_DJANGO_LABB: "0.7.1",
-    TEMPLATE_DJANGO_PORTFOLIO: "0.7.1",
-    TEMPLATE_DJANGO_REST_API: "0.7.1",
+    TEMPLATE_DJANGO_LABB: "0.7.2",
+    TEMPLATE_DJANGO_PORTFOLIO: "0.7.2",
+    TEMPLATE_DJANGO_REST_API: "0.7.2",
 }
 BASELINES = {
+    "0.7.1": "071",
     "0.7.0": "070",
     "0.6.9": "069",
     "0.6.8": "068",
