@@ -2,7 +2,9 @@
 
 ## Upgrade from 0.5.0, 0.6.0 through 0.7.1, or 0.6.2.post1
 
-Commit local changes and back up the database. Run these commands from the application root with Lazy-Lanzy 0.7.2 installed.
+Commit local changes and back up the database. Run these commands from the application root with Lazy-Lanzy 0.7.3 installed.
+
+Upgrading a v0.7.2 project refreshes release metadata and managed documentation. Existing authentication, layouts, records, migrations and modules are preserved. The new sign-in-only choice applies to new labb projects. Scripts that relied on `--component authentication` creating a workspace should specify `--feature-preset advanced` or `--dashboard`. Keep dashboard content flags separate. Replace scripts that replay old wizard numbers with stable component IDs and `--yes`. Preview with `--json` first.
 
 The v0.7.1 to v0.7.2 upgrade refreshes release metadata and managed documentation. No application file changes or new database migrations are required. Existing apps retain their original layout mode and modules. Only new projects record an initial component selection.
 

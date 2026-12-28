@@ -11,10 +11,28 @@ from .registry import registry
 class Component:
     label: str
     requires: tuple[str, ...] = ()
+    group: str = "Core"
+    recommended: tuple[str, ...] = ()
+    optional: tuple[str, ...] = ()
+    packages: tuple[str, ...] = ()
+    files: tuple[str, ...] = ()
+    permissions: tuple[str, ...] = ()
+    guidance: str = ""
+    host: str | None = None
+    starters: tuple[str, ...] = ()
+    conflicts: tuple[str, ...] = ()
+    validators: tuple[str, ...] = ("check --strict",)
+    upgrade: str = "Preview upgrade --check before changing an existing project."
 
 
 CATALOG = {
-    "django-labb": Component("Django + labb"),
+    "django-labb": Component(
+        "Django + labb",
+        recommended=("docs", "tests"),
+        optional=("authentication", "dashboard"),
+        packages=("django", "labbui", "django-cotton"),
+        files=("labb.yaml",),
+    ),
     "portfolio": Component("Django Portfolio", ("contact-inbox",)),
     "rest-api": Component("Django REST API", ("jwt", "openapi")),
     "dashboard": Component("Dashboard", ("django-labb", "analytics", "users", "widgets")),
@@ -27,7 +45,13 @@ CATALOG = {
     "users": Component("User management", ("roles",)),
     "roles": Component("Roles", ("permissions",)),
     "permissions": Component("Permissions", ("authentication",)),
-    "authentication": Component("Django authentication"),
+    "authentication": Component(
+        "Django authentication",
+        ("django-labb",),
+        packages=("django",),
+        files=("config/urls.py", "templates/registration/login.html"),
+        guidance="Use session authentication and POST logout. Dashboard uses its own account views.",
+    ),
     "widgets": Component("Dashboard widgets", ("permissions",)),
     "contact-inbox": Component("Portfolio contact inbox"),
     "jwt": Component("JWT authentication"),
@@ -50,11 +74,102 @@ MODES = {
     "personal": ("personal-layouts",),
 }
 # Capabilities bundled with a starter need that host when requested directly.
-HOSTS = {
-    k: "dashboard"
-    for k in ("analytics", "users", "roles", "permissions", "authentication", "widgets")
-}
+HOSTS = {k: "dashboard" for k in ("analytics", "users", "roles", "permissions", "widgets")}
 HOSTS.update({"contact-inbox": "portfolio", "jwt": "rest-api", "openapi": "rest-api"})
+
+
+PRESETS = {
+    "minimal": (),
+    "standard": ("authentication",),
+    "advanced": ("dashboard",),
+    "custom": (),
+}
+
+
+def preset_keys(name, starter):
+    if name not in PRESETS:
+        raise UsageError("Choose --feature-preset minimal, standard, advanced or custom.")
+    if starter != "django-labb":
+        if name == "advanced":
+            raise UsageError("Advanced workspace requires django-labb. Choose minimal or custom.")
+        return []
+    return list(PRESETS[name])
+
+
+def _catalog():
+    from dataclasses import replace
+
+    from . import config
+
+    groups = {
+        "Data": ("crud", "contact-inbox", "jwt", "openapi"),
+        "Dashboard": (
+            "dashboard",
+            "analytics",
+            "widgets",
+            "widget-editor",
+            "role-defaults",
+            "personal-layouts",
+            "public-landing",
+        ),
+        "Developer tools": ("docs", "tests", "lock", "install"),
+    }
+    paths = {
+        "portfolio": ("apps/portfolio/",),
+        "rest-api": ("apps/api/urls.py",),
+        "dashboard": ("templates/layouts/dashboard.html",),
+        "public-landing": ("templates/core/landing.html",),
+        "users": ("apps/accounts/views.py",),
+        "roles": tuple(sorted(config.ROLE_FILES)),
+        "permissions": ("apps/accounts/roles.py",),
+        "analytics": ("config/pages/analytics.json",),
+        "widgets": tuple(sorted(config.WIDGET_FILES)),
+        "widget-editor": tuple(sorted(config.EDITOR_FILES)),
+        "role-defaults": tuple(sorted(config.LAYOUT_FILES)),
+        "personal-layouts": ("apps/widgets/preferences.py",),
+        "crud": ("config/crud.json", "apps/<module>/"),
+        "docs": ("AGENTS.md",),
+        "tests": ("tests/",),
+        "lock": ("uv.lock",),
+        "install": (".venv/",),
+        "contact-inbox": ("apps/",),
+        "openapi": ("apps/api/urls.py",),
+        "jwt": ("apps/api/urls.py",),
+    }
+    packages = {
+        "jwt": ("djangorestframework-simplejwt",),
+        "openapi": ("drf-spectacular",),
+        "rest-api": ("django", "djangorestframework"),
+        "tests": ("pytest", "pytest-django", "ruff"),
+    }
+    grants = {
+        "crud": ("view", "add", "change", "delete", "export"),
+        "users": ("manage users",),
+        "analytics": ("view analytics",),
+        "widget-editor": ("edit shared layout",),
+        "role-defaults": ("manage role layouts",),
+    }
+    for key, item in CATALOG.items():
+        group = next((g for g, keys in groups.items() if key in keys), item.group)
+        base = key if key in BASES else HOSTS.get(key)
+        if base not in BASES and group != "Developer tools":
+            base = "django-labb"
+        starters = (base,) if base else tuple(BASES)
+        CATALOG[key] = replace(
+            item,
+            group=group,
+            host=HOSTS.get(key),
+            starters=starters,
+            conflicts=tuple(k for k in BASES if k not in starters),
+            packages=packages.get(key, item.packages),
+            files=paths.get(key, item.files),
+            permissions=grants.get(key, ()),
+            guidance=item.guidance
+            or f"Reuse {item.label} from the generated project. Check AGENTS.md before extending it.",
+        )
+
+
+_catalog()
 
 
 @dataclass(frozen=True)
@@ -67,12 +182,29 @@ class Plan:
     def automatic(self):
         return tuple(k for k in self.resolved if k not in self.requested)
 
+    @property
+    def reasons(self):
+        reasons = {}
+        for key in self.automatic:
+            parents = [
+                name
+                for name in self.resolved
+                if key in CATALOG[name].requires or CATALOG[name].host == key
+            ]
+            reasons[key] = (
+                ("Required by " + ", ".join(parents))
+                if parents
+                else ("Default starter" if key in BASES else "Dashboard layout policy")
+            )
+        return reasons
+
     def as_dict(self):
         return dict(
             template=self.template,
             requested=list(self.requested),
             resolved=list(self.resolved),
             automatic=list(self.automatic),
+            reasons=self.reasons,
         )
 
 
@@ -108,6 +240,8 @@ def resolve(values, *, template=None, disabled=(), layout=None):
             return
         if key in visiting:
             raise UsageError(f"Circular component dependency at {key}.")
+        if key not in CATALOG:
+            raise UsageError(f"Missing component prerequisite {key}. Check the capability catalog.")
         visiting.add(key)
         for dep in CATALOG[key].requires:
             include(dep)
@@ -115,7 +249,7 @@ def resolve(values, *, template=None, disabled=(), layout=None):
         resolved.append(key)
 
     for key in requested:
-        include(HOSTS.get(key, key))
+        include(CATALOG[key].host or key)
         include(key)
     if layout is not None:
         include("dashboard")
@@ -160,32 +294,11 @@ def layout_for(selected, explicit):
     return None
 
 
-def pick(ui, validate):
-    from .ui.prompts import SelectChoice, select_many
-
-    labels = [
-        ("django-labb", "Clean site or dashboard"),
-        ("portfolio", "Standalone site and contact inbox"),
-        ("rest-api", "Standalone API with JWT and OpenAPI"),
-        ("dashboard", "Accounts, permissions, analytics and widgets"),
-        ("public-landing", "Public site with /dashboard/"),
-        ("crud", "Design a module in the builder"),
-        ("widget-editor", "One shared layout"),
-        ("role-defaults", "Role and shared layouts"),
-        ("personal-layouts", "Personal, role and shared layouts"),
-    ]
-    return select_many(
-        ui,
-        "Template and components",
-        [SelectChoice(k, CATALOG[k].label, help_text) for k, help_text in labels],
-        validate=validate,
-    )
-
-
 def initial_components(options):
     """Canonical generation record shared by Python and CLI callers."""
     keys = [options.template_id]
     for key, enabled in (
+        ("authentication", options.standalone_auth),
         ("dashboard", options.dashboard),
         ("public-landing", options.setup.public_landing),
         ("crud", options.setup.modules),

@@ -114,7 +114,10 @@ LABB_SETTINGS = {
         "QUERY_ENCODING": "flat",
     },
 }
-[% if dashboard %]
+[% if standalone_auth %]
+LOGIN_URL = "login"
+LOGIN_REDIRECT_URL = "core:home"
+[% elif dashboard %]
 LOGIN_URL = "accounts:login"
 LOGIN_REDIRECT_URL = "core:home"
 LOGOUT_REDIRECT_URL = "accounts:login"

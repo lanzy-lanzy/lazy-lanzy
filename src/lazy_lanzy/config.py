@@ -28,6 +28,7 @@ COMPATIBLE_TEMPLATE_VERSIONS: frozenset[str] = frozenset(
         "0.6.9",
         "0.7.0",
         "0.7.1",
+        "0.7.2",
         GENERATOR_VERSION,
     }
 )
@@ -40,11 +41,12 @@ TEMPLATE_DJANGO_PORTFOLIO = "django-portfolio"
 TEMPLATE_DJANGO_REST_API = "django-rest-api"
 DEFAULT_TEMPLATE = TEMPLATE_DJANGO_LABB
 TEMPLATE_VERSIONS = {
-    TEMPLATE_DJANGO_LABB: "0.7.2",
-    TEMPLATE_DJANGO_PORTFOLIO: "0.7.2",
-    TEMPLATE_DJANGO_REST_API: "0.7.2",
+    TEMPLATE_DJANGO_LABB: "0.7.3",
+    TEMPLATE_DJANGO_PORTFOLIO: "0.7.3",
+    TEMPLATE_DJANGO_REST_API: "0.7.3",
 }
 BASELINES = {
+    "0.7.2": "071",  # Same empty template delta as 0.7.1
     "0.7.1": "071",
     "0.7.0": "070",
     "0.6.9": "069",
@@ -242,6 +244,7 @@ class InitOptions:
     dashboard: bool = DEFAULT_DASHBOARD
     dashboard_theme: str = DEFAULT_DASHBOARD_THEME
     preset: str = "standard"
+    standalone_auth: bool = False
     setup: DashboardSetup = field(default_factory=DashboardSetup)
 
 

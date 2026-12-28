@@ -1,4 +1,7 @@
 # AGENTS.md
+[% if "authentication" in initial_components and not dashboard %]
+After migrations, run `uv run python manage.py createsuperuser`. Sign in at /login/ and use the CSRF-protected sign-out form at /logout/. The homepage is public. Protect private views explicitly with Django authentication and permissions.
+[% endif %]
 
 This is the primary instruction file for every coding agent working on **[[ project_title ]]**. `GEMINI.md` and `CLAUDE.md` point here and add no conflicting rules; project-specific notes belong in the user-maintained section at the end of this file.
 
@@ -14,7 +17,7 @@ The generated block describes the scaffold as Lazy-Lanzy produced it. When the p
 - **Styling:** Tailwind CSS [[ tailwind_series ]], daisyUI [[ daisyui_series ]], and handcrafted editorial tokens in `static/css/portfolio.css`. A compiled stylesheet ships at `[[ css_output ]]`.
 - **Implemented surface:** `/` (editorial showcase), `/projects/` & `/projects/<slug>/` (filterable case studies + Unpoly modal), `/writing/` & `/writing/<slug>/` (articles), `/contact/` (working contact inbox), `/health/`, `/robots.txt`, `/sitemap.xml`, and `/admin/`. Run `uv run python manage.py seed_portfolio` to populate starter content.[% else %]- **Request handling:** Django views render Django Templates. Project components are django-cotton components; `labb` supplies the `<c-lb.*>` component library and theme attributes.
 - **Styling:** Tailwind CSS [[ tailwind_series ]] and daisyUI [[ daisyui_series ]], compiled into `[[ css_output ]]` by the `labb` CLI. A compiled stylesheet ships with the project.
-- **Implemented surface:** `/` (home),[% if dashboard %] `/analytics/`, `/settings/`,[% endif %] `/health/` (JSON liveness), and `/admin/` (Django admin). [% if authentication %]`apps.accounts` owns sign-in, registration and password recovery[% else %]`apps.accounts` is a registered placeholder[% endif %]; the starter uses Django's built-in auth and default user model.[% endif %]
+- **Implemented surface:** `/` (home),[% if standalone_auth %] /login/, POST /logout/,[% endif %][% if dashboard %] `/analytics/`, `/settings/`,[% endif %] `/health/` (JSON liveness), and `/admin/` (Django admin). [% if authentication %]`apps.accounts` owns sign-in, registration and password recovery[% else %]`apps.accounts` is a registered placeholder[% endif %]; the starter uses Django's built-in auth and default user model.[% endif %]
 - **Data:** [[ database_display ]] at `db.sqlite3` through the Django ORM.
 - **Python:** [[ python_version ]] with uv (`pyproject.toml`, `.python-version`).
 
@@ -69,7 +72,7 @@ The generated block describes the scaffold as Lazy-Lanzy produced it. When the p
 - **Models:** [% for model in concrete_models %]`[[ model.app ]].[[ model.name ]]` [% else %]No concrete project models detected. [% endfor %]Detected project migrations: [[ migration_files|length ]]. Keep applied migrations intact.
 [% if files_present.get("apps/core/reports.py") %]- **Dashboard changes** — Start with the [module guide](docs/DASHBOARD_GUIDE.md#module-guide). Read `config/crud.json`, `apps/core/tables.py`, `apps/core/reports.py` and the relevant module. Keep the shared dashboard generic. Check View, action permissions, visibility and stale selection rejection. Require both View and Export for the same module on every CSV download. Never infer EXPORT_FIELDS from model fields. Extend generated tests for both allowed and denied requests. Preserve model changes and user notes during upgrades. Use `lazy-lanzy upgrade --diff` locally and resolve conflicts before applying.
 [% endif %]
-[% if authentication %]- **Auth** — Keep dashboard views behind `@login_required` and `@never_cache`. Use `accounts:login`, `accounts:register` and `accounts:password_reset`. Submit sign-out via POST with CSRF. Keep `core:health` public.[% else %]- **Auth:** Django's built-in auth and admin only. There are no signup, login, logout, or password-reset pages outside the admin, and no custom user model.[% endif %]
+[% if authentication %]- **Auth** — Keep dashboard views behind `@login_required` and `@never_cache`. Use `accounts:login`, `accounts:register` and `accounts:password_reset`. Submit sign-out via POST with CSRF. Keep `core:health` public.[% elif standalone_auth %]- **Auth** — Django LoginView and LogoutView in config/urls.py use the default User and session middleware. Use login_required on private views. Registration and password recovery are not enabled.[% else %]- **Auth:** Django's built-in auth and admin only. There are no signup, login, logout, or password-reset pages outside the admin, and no custom user model.[% endif %]
 - **Not included:** REST/GraphQL APIs, DRF, HTMX, background task queues, caching layers, [% if authentication %]Docker[% else %]email configuration, Docker[% endif %], CI pipelines, or a production web server dependency.
 
 ## 5. Coding rules

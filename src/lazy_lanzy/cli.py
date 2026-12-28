@@ -24,7 +24,7 @@ from typing import TYPE_CHECKING, Annotated
 import typer
 from rich.markup import escape
 
-from lazy_lanzy import __version__, config
+from lazy_lanzy import __version__, config, diagnostics
 from lazy_lanzy.errors import LazyLanzyError, UsageError
 from lazy_lanzy.ui import (
     GO_BACK,
@@ -71,6 +71,9 @@ app = typer.Typer(
 
 add = typer.Typer(help="Extend a generated dashboard.", invoke_without_command=True)
 app.add_typer(add, name="add")
+app.command()(diagnostics.doctor)
+app.command()(diagnostics.inspect)
+app.command()(diagnostics.features)
 
 
 # ---------------------------------------------------------------------------
@@ -182,7 +185,9 @@ def _validate_database_for_template(value: str, spec: TemplateSpec) -> str:
 @app.command()
 def components(ctx: typer.Context, json_output: Annotated[bool, typer.Option("--json")] = False):
     """List supported component IDs, their dependencies and owning starter."""
-    from .components import CATALOG, HOSTS, layout_for, resolve
+    from dataclasses import asdict
+
+    from .components import CATALOG, layout_for, resolve
 
     rows = []
     for key, item in CATALOG.items():
@@ -190,9 +195,7 @@ def components(ctx: typer.Context, json_output: Annotated[bool, typer.Option("--
         rows.append(
             dict(
                 id=key,
-                label=item.label,
-                requires=item.requires,
-                host=HOSTS.get(key),
+                **asdict(item),
                 template=plan.template,
                 automatic=plan.automatic,
             )
@@ -203,7 +206,7 @@ def components(ctx: typer.Context, json_output: Annotated[bool, typer.Option("--
     ui = _get_ui(ctx)
     print_header(ui, "Application components", compact=True)
     for row in rows:
-        deps = ", ".join(row["automatic"])
+        deps = ", ".join(dict.fromkeys([*([row["host"]] if row["host"] else []), *row["requires"]]))
         ui.stdout.print(
             f"  {row['id']:18} {row['label']}" + (f"  (+ {deps})" if deps else ""),
             markup=False,
@@ -507,6 +510,8 @@ def _print_generation_plan(ui: UIContext, options: config.InitOptions, spec: Tem
             rows.append((name, ", ".join(w["title"] for w in page["widgets"]) or "Blank page"))
     else:
         rows.append(("Layout", "Clean starter"))
+        if options.standalone_auth:
+            rows.append(("Authentication", "Sign in at /login/"))
     rows.append(("AI documentation", "Enabled" if options.ai_docs else "Disabled"))
     rows.append(("Tests", "Enabled" if options.tests_enabled else "Disabled"))
     if options.lock:
@@ -634,7 +639,11 @@ def _print_completion_screen(
     elif options.dashboard:
         subtitle = f"Django + Labb · {options.dashboard_theme.title()} dashboard"
     else:
-        subtitle = "Django + Labb · Clean starter"
+        subtitle = (
+            "Django + Labb · Sign-in"
+            if options.standalone_auth
+            else "Django + Labb · Clean starter"
+        )
     print_success(
         ui,
         f"Success: generated {options.project.title} at {displayed}",
@@ -695,6 +704,8 @@ def _print_completion_screen(
                 (app_label, "http://127.0.0.1:8000/"),
                 ("Admin", "http://127.0.0.1:8000/admin/"),
             ]
+        if options.standalone_auth:
+            endpoints.insert(1, ("Sign in", "http://127.0.0.1:8000/login/"))
         if options.setup.public_landing:
             endpoints.insert(1, ("Dashboard", "http://127.0.0.1:8000/dashboard/"))
         for ep_label, ep_url in endpoints:
@@ -745,6 +756,7 @@ def _run_init(
     output_dir: Path | None,
     template: list[str] | None,
     components: list[str] | None,
+    feature_preset: str | None,
     dry_run: bool,
     json_output: bool,
     python_version: str | None,
@@ -794,29 +806,30 @@ def _run_init(
         project = config.validate_project_name(project_name)
     assert isinstance(project, config.ProjectName)
 
-    from .components import layout_for, parse, pick, resolve
+    from .components import layout_for, resolve
+    from .planning import feature_choices
+    from .ui.builder import pick
 
-    requested = parse(components or [])
-    for base in template or []:
-        requested.extend(parse([registry.get(base).id]))
-    if modules:
-        requested.append("crud")
-    if public_landing:
-        requested.append("public-landing")
-    if dashboard or preset is not None or dashboard_theme is not None or layouts is not None:
-        requested.append("dashboard")
     flags = {"dashboard": dashboard, "docs": ai_docs, "tests": tests_enabled, "install": install}
-    disabled = [key for key, value in flags.items() if value is False]
-    requested.extend(k for k, v in flags.items() if v is True)
-    if lock:
-        requested.append("lock")
-
-    def select(keys):
-        choices = parse([*requested, *keys])
-        return resolve(choices, disabled=disabled, layout=layout_for(choices, layouts))
-
-    if interactive and not template and not components:
-        plan = pick(ui, select)
+    disabled = [k for k, v in flags.items() if v is False]
+    select = feature_choices(
+        template,
+        components,
+        feature_preset,
+        modules,
+        public_landing,
+        preset,
+        dashboard_theme,
+        layouts,
+        flags,
+        lock,
+    )
+    guided = interactive and not template and not components and not feature_preset
+    if guided:
+        plan = pick(ui, select, disabled, flags)
+        ai_docs = "docs" in plan.resolved
+        tests_enabled = "tests" in plan.resolved
+        install = "install" in plan.resolved
     else:
         plan = select([])
     spec = registry.get(plan.template)
@@ -824,6 +837,8 @@ def _run_init(
     layouts = layout_for(requested, layouts)
     if "dashboard" in plan.resolved:
         dashboard = True
+    elif guided or feature_preset or "authentication" in requested:
+        dashboard = False
     public_landing = "public-landing" in requested
     if "docs" in requested:
         ai_docs = True
@@ -832,10 +847,6 @@ def _run_init(
     if "install" in requested:
         install = True
     lock = "lock" in requested
-    if interactive and plan.automatic and not ui.quiet:
-        ui.stdout.print(
-            "  Included automatically  " + ", ".join(plan.automatic), markup=False, soft_wrap=False
-        )
 
     if output_dir is None:
         if interactive:
@@ -1031,7 +1042,7 @@ def _run_init(
     else:
         resolved_install = install
 
-    if raw_tty and not resolved_install and not lock:
+    if raw_tty and not guided and not resolved_install and not lock:
         lock = bool(
             confirm_action(
                 ui,
@@ -1066,6 +1077,7 @@ def _run_init(
         dashboard=dashboard,
         preset=preset or "standard",
         setup=setup,
+        standalone_auth="authentication" in plan.resolved and not dashboard,
         dashboard_theme=dashboard_theme or config.DEFAULT_DASHBOARD_THEME,
         ai_docs=bool(resolved_ai_docs),
         tests_enabled=bool(resolved_tests),
@@ -1075,29 +1087,35 @@ def _run_init(
         install=bool(resolved_install),
     )
 
-    if dry_run:
+    if dry_run or (interactive and not force):
         generator.check_destination(options)
-    if json_output:
-        typer.echo(
-            json.dumps(
-                {
-                    **plan.as_dict(),
-                    "project": project.slug,
-                    "dry_run": True,
-                    "dashboard": bool(dashboard),
-                    "python": resolved_python,
-                    "database": resolved_database,
-                    "dashboard_theme": options.dashboard_theme if dashboard else None,
-                    "public_landing": setup.public_landing,
-                    "layouts": setup.layouts if dashboard else None,
-                    "modules": [key for key, _, _ in setup.modules],
-                    "preset": options.preset if dashboard else None,
-                },
-                indent=2,
+    from .planning import preview
+
+    if dry_run or interactive:
+        summary = preview(options, plan)
+        if json_output:
+            typer.echo(json.dumps(summary, indent=2))
+            return
+        if not ui.quiet:
+            print_configuration(
+                ui,
+                "Build review",
+                [
+                    ("Starter", plan.template),
+                    ("Features", ", ".join(plan.resolved)),
+                    (
+                        "Why",
+                        " · ".join(f"{k}: {reason}" for k, reason in plan.reasons.items())
+                        or "Explicit choices",
+                    ),
+                    ("Modules", ", ".join(summary["modules"]) or "None"),
+                    ("Files", str(len(summary["files"])) + " planned"),
+                    ("Install", ", ".join(summary["install_steps"]) or "Skipped"),
+                ],
             )
-        )
-        return
-    if not interactive and not ui.quiet:
+            if dry_run or ui.verbose:
+                print_path_list(ui, summary["files"])
+    if not interactive and not dry_run and not ui.quiet:
         print_configuration(
             ui,
             "Component plan",
@@ -1111,7 +1129,7 @@ def _run_init(
         ui.stdout.print("Preview only. No files were written.")
         return
 
-    if interactive and (raw_tty or dashboard) and not force:
+    if interactive and (guided or raw_tty or dashboard) and not force:
         proceed = confirm_action(ui, "Create this project?", default=True)
         if not proceed:
             print_abort(ui, "Cancelled. No files were written.")
@@ -1154,6 +1172,13 @@ def init(
             "--output-dir",
             "-o",
             help="Directory that will contain the new project folder (default: current directory).",
+        ),
+    ] = None,
+    feature_preset: Annotated[
+        str | None,
+        typer.Option(
+            "--feature-preset",
+            help="minimal, standard (sign-in), advanced (full dashboard), custom",
         ),
     ] = None,
     components: Annotated[
@@ -1292,6 +1317,7 @@ def init(
             output_dir=output_dir,
             template=template,
             components=components,
+            feature_preset=feature_preset,
             dry_run=dry_run,
             json_output=json_output,
             python_version=python_version,
@@ -1312,7 +1338,19 @@ def init(
     except (typer.Abort, KeyboardInterrupt, EOFError):
         print_abort(ui)
     except LazyLanzyError as exc:
-        print_error(ui, exc)
+        if json_output:
+            typer.echo(
+                json.dumps(
+                    {
+                        "error": type(exc).__name__,
+                        "message": exc.message,
+                        "hint": exc.hint,
+                        "exit_code": exc.exit_code,
+                    }
+                )
+            )
+        else:
+            print_error(ui, exc)
         raise typer.Exit(code=exc.exit_code) from None
 
 

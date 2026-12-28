@@ -79,7 +79,7 @@ def test_selection_recovery_and_cancel():
         ["--component", "openapi", "--template", "django-labb"],
         ["--component", "unknown"],
         ["--component", "crud"],
-        ["--component", "authentication", "--no-dashboard"],
+        ["--component", "widgets", "--no-dashboard"],
         ["--component", "tests", "--no-tests"],
         ["--component", "install", "--no-install"],
         ["--template", "django-portfolio", "--template", "django-rest-api"],
@@ -144,7 +144,11 @@ def test_plain_multi(tmp_path, monkeypatch):
         "--no-docs",
         "--tests",
     ]
-    result = runner.invoke(cli.app, args, input="2,3\n5,6,8\n1\n2\ntickets\n1\n\ndone\ny\n")
+    result = runner.invoke(
+        cli.app,
+        args,
+        input="2,3\n1\nminimal\npublic-landing,crud,role-defaults\ndone\n1\n2\ntickets\n1\n\ndone\ny\n",
+    )
     assert result.exit_code == 0, result.output
     assert result.output.count("Django Portfolio") == 1
     root = tmp_path / "studio"

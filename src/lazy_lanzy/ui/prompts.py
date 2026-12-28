@@ -254,6 +254,8 @@ def select_option(
         from lazy_lanzy.errors import UsageError
 
         key = raw.strip().lower()
+        if allow_back and key == "back":
+            return GO_BACK
         if key.isascii() and key.isdecimal() and len(key) <= 5 and 1 <= int(key) <= len(choices):
             key = choices[int(key) - 1].value
         for item in choices:

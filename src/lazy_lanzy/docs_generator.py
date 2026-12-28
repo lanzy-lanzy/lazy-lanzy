@@ -284,6 +284,9 @@ def _template_context(facts: ProjectFacts) -> dict[str, object]:
     context: dict[str, object] = {
         field.name: getattr(facts, field.name) for field in dataclasses.fields(facts)
     }
+    context["standalone_auth"] = (
+        not facts.dashboard and "authentication" in facts.initial_components
+    )
     context["crud"] = facts.dashboard and facts.files_present.get("config/crud.json", False)
     context["module_guide"] = _module_guide(facts) if context["crud"] else ""
     context["roles"] = facts.dashboard and facts.files_present.get("apps/accounts/roles.py", False)

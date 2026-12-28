@@ -442,6 +442,8 @@ def _check_files(report: CheckReport, root: Path) -> None:
         "labb.yaml",
         "package.json",
     ]
+    if not manifest.dashboard and "templates/registration/login.html" in manifest.scaffold_files:
+        core.append("templates/registration/login.html")
     group = "Core project files"
     missing = _missing_files(root, core)
     _add_result(
@@ -1054,6 +1056,10 @@ def _check_urls(report: CheckReport, root: Path) -> None:
         return
     strings = _extract_strings(tree)
     problems: list[str] = []
+    if "templates/registration/login.html" in report.manifest.scaffold_files:
+        for route in ("login/", "logout/"):
+            if route not in strings:
+                problems.append(f"Missing sign-in flow route {route}")
     if "admin/" not in strings:
         problems.append("admin/ is not routed")
     if "apps.core.urls" not in strings:

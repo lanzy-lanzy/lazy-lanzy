@@ -1,12 +1,208 @@
 # Lazy-Lanzy implementation plan and release roadmap
 
-**Current release** — [v0.7.2](CHANGELOG.md) adds [multi-select setup and component dependency resolution](README.md#select-components).
+**Current release** — [v0.7.3](CHANGELOG.md) adds the [Intelligent Application Builder](README.md#select-components), standalone authentication, file previews and project diagnostics.
 
-### Proposed template combinations
+## Product direction
 
-Use one Django project with optional features. Start by adding a public portfolio at `/` alongside a protected workspace at `/dashboard/`. Next, offer an API under `/api/v1/` with explicit endpoint and field permissions. Preserve the three standalone starters. Before enabling a combination, test URL ownership, shared authentication, migration order, dependency compatibility and upgrades. Preview conflicts before writing files.
+Keep Lazy-Lanzy a general-purpose Django builder. A developer should be able to start with sign-in alone, add a workspace, then expose selected resources to a mobile client without rewriting business rules. An AI agent should be able to discover the same choices, preview changes and verify the result using the CLI.
+
+The v0.7.3 section records the builder requirements. Releases after v0.7.3 are proposals. Commands and configuration examples in the proposals describe target interfaces. For commands available today, see the [README](README.md). Earlier implementation notes remain below for reference.
 
 ## Revised release roadmap
+
+| Target | Outcome | Release gate |
+| --- | --- | --- |
+| **v0.7.3** | Intelligent Application Builder. Separate presets, features and dependencies. | Authentication alone generates a working sign-in flow without dashboard files. Interactive and automated plans agree. |
+| **v0.7.4** | Design system and dashboard UX. | A new user can find the first permitted action. Blank, empty, populated and restricted screens have distinct states. |
+| **v0.7.5** | Reusable components, mobile CRUD and motion. | Complete CRUD, filtering and widget editing by touch and keyboard with motion disabled. |
+| **v0.7.6** | AI project context and validation. | An agent can discover and extend a customized app without exposing secrets or overwriting developer notes. |
+| **v0.7.7** | Security and application hardening. | Verify authorization and production checks across roles, including revoked access and direct requests. |
+| **v0.8.0** | API-ready application architecture. | Web-only installs work without DRF. Enabling REST reuses the same application policies and services. |
+| **v0.8.1** | API-aware CRUD generation. | Dashboard and API enforce equivalent access. Only permitted fields can be read or written. |
+| **v0.8.2** | Composable public sites, dashboards and APIs. | Verify all supported combinations, route ownership, dependencies, migration order and upgrades. |
+| **v0.8.3** | Versioned application blueprints. | Reapplying an unchanged blueprint produces an empty diff. Invalid input writes nothing. |
+| **v0.8.4** | Safe extensions for existing applications. | Add a feature to a customized app and demonstrate recovery from an interrupted change. |
+| **v0.9.0** | Audit history, notifications and file services. | Test redaction, retention, private downloads and delivery after transaction commit. |
+| **v0.9.1** | Related data, imports and workflows. | Enforce record visibility across forms, reports, APIs, exports and bulk actions. |
+| **v0.9.2** | Deployment readiness. | Deploy a generated project using PostgreSQL and verify health, migrations and restore instructions. |
+| **v0.9.3** | Quality and compatibility. | Meet published performance budgets, accessibility checks and upgrade coverage across supported configurations. |
+| **v1.0.0** | Stable application builder. | Publish supported versions, stable interfaces, deprecation policy and tested migration paths. |
+
+The former v0.7.3–v0.7.5 starter combinations move to v0.8.0–v0.8.2 so authorization and design conventions are shared first. Define record access in v0.7.7 before exposing APIs. Extend it to relationships in v0.9.1.
+
+## Phase 1 — Application experience
+
+### v0.7.3 — Intelligent Application Builder
+
+In v0.7.2, `init demo --component authentication --json` resolves 13 entries including analytics, widgets and personal layouts. The [resolver](src/lazy_lanzy/components.py) maps authentication to a dashboard host. Separate a capability's actual prerequisites from features normally included in a preset.
+
+1. **Create one capability catalog.** Record IDs, labels, compatible starters, required, recommended, optional and conflicting features, packages, generated files, permissions, validators, upgrade instructions and AI guidance. Resolve required dependencies only. Explain each automatic inclusion and how to resolve conflicts. Reject missing, circular and explicitly disabled prerequisites before any writes.
+2. **Support minimal generation end to end.** Extract authentication from the dashboard shell, including routes, forms, templates and tests. Omit disabled navigation, queries, assets, packages and documentation. Keep existing installed dashboards intact. Document the change for scripts that implicitly relied on authentication enabling a dashboard and provide an explicit equivalent preset.
+3. **Separate wizard choices.** Choose a starter (Django + labb, Portfolio or standalone REST), then a feature preset (Minimal, Standard, Advanced workspace or Custom), features, appearance and review. Keep the existing dashboard content preset separate. Offer Web + API and Public site + dashboard combinations only when supported.
+4. **Improve terminal navigation.** Show one searchable list grouped by Core, Dashboard, Data and Developer tools. Mark required items, explain locked choices, show selected counts and expand dependency details on demand. Support arrows, Space, numbers, Enter, Back, Esc, undo and conflict recovery without duplicate menus. Preserve selections across resize and backtracking. Keep plain text, narrow terminal, noninteractive and no-color modes.
+5. **Preview changes.** Show the starter, enabled features, automatically selected dependencies, modules, database, design choices, generated files, install steps and conflicts. Use one planner for the wizard, repeatable flags, dry runs and JSON. Keep structured stdout free of prompts and decoration. Preserve existing command names, flags and documented defaults.
+6. **Add diagnostics.** `doctor` checks environment and dependencies, `inspect --json` describes the current project and `features` compares installed and available capabilities. Provide stable error codes and actionable fixes. Distinguish unavailable inspection from an empty project.
+
+Gradually split [cli.py](src/lazy_lanzy/cli.py) into thin command handlers, planning, generation and validation modules behind one public entry point. Keep file generation separate from input and rendering. Test the same choices through a Windows terminal, plain input, CI flags and the installed wheel. Cover cancellations, conflicting flags, repeated choices, minimal sign-in and existing v0.7.2 scripts.
+
+### v0.7.4 — Design system and dashboard UX
+
+Preserve Django templates, labb, Cotton, Tailwind, daisyUI, Alpine.js and Unpoly. Keep the familiar compact sidebar and layout editor. Make the primary user task more prominent than dashboard configuration.
+
+| Surface | Intended behavior |
+| --- | --- |
+| Application shell | Show the project identity once. Use breadcrumbs, a contextual title and one primary action. Give each module a distinct configurable icon, an accessible label, a tooltip and a visible active state. Keep system links at the bottom. Keep development components, health and Django admin out of the main navigation. |
+| Navigation | Provide permission-filtered search and a command palette with Ctrl+K or Cmd+K, a visible trigger, keyboard selection and focus return. Preserve collapsed state and use a drawer on mobile. |
+| Overview | Prioritize recent permitted records, frequently used modules, shortcuts and meaningful activity. Group Personalize, Role defaults and shared editing in one Customize menu with clear scope and only authorized actions. |
+| Analytics | Focus on trends, comparisons, date filters and aggregation. Explain unavailable history. Hide meaningless distributions and charts with insufficient data. Keep useful zero counts when they answer a real question. |
+| First use | Offer a dismissible setup checklist and the next permitted action, such as creating the first record. Replace it with real activity as records arrive. Keep configuration hints away from ordinary users. |
+| Blank and restricted pages | Preserve deliberately blank layouts and zero report queries. Distinguish an empty collection, no matching results, denied access and an unavailable service. Never reveal hidden module names or counts. |
+
+**Design contract.** Generate CSS variables and reference documentation from a versioned source in `design/`. Define semantic colors for surfaces, text, borders, brand, actions, focus and feedback. Start with 13/14/16/24px label, body, section and title sizes, a 4/8/16/24/32px spacing scale and 6/10/14px control, surface and dialog radii. Validate readability at zoom and in both densities. Keep light, dark and system themes, Minimalist, Glass and Neumorphic styles, accent choice and opaque fallbacks. Preserve saved preferences.
+
+Use whitespace, alignment and typography to group content. Reserve cards for independent surfaces. Avoid nested boxes, decorative gradients, random accents, oversized greetings, repeated icons, fake statistics and invented activity. Use actual module labels and domain-appropriate actions. Review reference screenshots with a human for hierarchy and clarity.
+
+### v0.7.5 — Component library, mobile workflows and motion
+
+Build on existing Cotton components. Document properties, slots, examples, permitted variants, responsive behavior, focus handling and loading, empty, disabled, error and success states. Provide a development-only `ui preview` explorer with copyable examples and a `ui check` command for detectable violations. Verify the explorer is unavailable in production.
+
+- **Layout and navigation** — Shell, page header, section, split view, responsive grid, breadcrumbs, tabs, pagination, sidebar and command palette.
+- **Actions and forms** — Buttons, menus, search, autocomplete, select, date input, file upload and inline validation.
+- **Feedback and overlays** — Toasts, alerts, save status, delayed skeletons, progress, popovers, dialogs, confirmations, drawers and bottom sheets.
+- **Data and workflows** — Tables, record summaries, status badges, timelines, metrics, charts, activity feeds, shortcuts, CRUD, settings, profile and onboarding patterns.
+
+On mobile, keep search and the primary action visible. Move advanced filters, columns and sorting into sheets with active filter counts and a clear action. Offer a record list or horizontally scrollable table as appropriate. Preserve query state, selection across pages and strict bulk confirmation. Use a sticky selection toolbar that does not obscure content. Use dialogs for short details and simple changes, full pages for complex forms and a full-screen editor on small screens. Preserve direct links, browser Back, unsaved changes, Escape, focus return and keyboard alternatives to dragging.
+
+| Interaction | Initial motion budget |
+| --- | --- |
+| Press, hover and dropdown | 80ms press, 120ms hover, 140ms menu fade |
+| Navigation, sidebar and dialog | 150ms content change, 180ms rail and subtle dialog transition |
+| Feedback | 180ms toast or save confirmation. Delay skeletons to avoid flashing on fast requests. |
+| Drawer and widgets | 220ms drawer, 200ms reorder, immediate resize feedback |
+
+Use CSS, Alpine transitions and Unpoly lifecycle hooks first. Use native Web Animations or View Transitions only as progressive enhancements. Define duration and easing tokens. Prefer opacity and transforms and avoid layout shifts. Offer System, Reduced and Off. Respect OS reduced motion, avoid blocking input and retain state feedback without animation. Test interrupted transitions, repeated partial navigation, focus and screen-reader announcements.
+
+### v0.7.6 — AI-assisted development
+
+Make AI support provider-independent and usable without an external account. Keep `AGENTS.md` as the primary entry point. Have `CLAUDE.md` and `GEMINI.md` reference it. Refresh managed sections only and preserve developer notes.
+
+| Proposed artifact | Purpose |
+| --- | --- |
+| `design/{tokens,components,patterns,motion,themes}.json` | Supply versioned tokens and discoverable component choices. Derive catalogs from the actual library and validate examples. |
+| `docs/DESIGN_SYSTEM.md`, `UI_GUIDELINES.md`, `UX_PATTERNS.md`, `COMPONENT_CATALOG.md` | Show reference pages, hierarchy, supported components, responsive examples and visual review criteria. |
+| `docs/ACCESSIBILITY.md`, `MOTION_GUIDELINES.md`, `AI_DEVELOPMENT.md` | Describe keyboard behavior, animation preferences, safe extension workflows and required checks. |
+| `ai context --json` | Describe project and generator versions, installed features, modules, routes, permission names, UI components, API exposure, managed files and relevant documentation. |
+| `ai validate` | Report stale guidance, invalid references, unsupported components, missing policies and drift between declarations and generated output. |
+
+Derive context from the current manifest, validated project metadata and registries. Separate initial selections from detected state and flag uncertainty. Optional snapshots in `.lazy-lanzy/` are regenerable views. Avoid executing arbitrary project code for passive inspection. Exclude credentials, environment values, database records, uploaded content and tokens. Treat external text as data. Test redaction with synthetic secrets.
+
+**Agent workflow.** Read project guidance, inspect context, find an existing pattern, preview the change, generate the scaffold, implement domain logic, then test permissions, design, accessibility and documentation. Require one clear primary action, existing components and tokens, real data and intentional states. Verify desktop and mobile renders. Explain any added frontend dependency. Keep destructive migration decisions explicit.
+
+**Acceptance exercise.** Add a Documents module with categories, approval state and protected attachments to a customized app. Verify the agent can discover the supported schema, identify unsupported steps, reuse table and modal patterns, preserve existing code and describe remaining manual decisions. Repeat with REST endpoints after v0.8.1.
+
+### v0.7.7 — Security and application hardening
+
+- Centralize action permissions and record visibility. Apply the same scope to navigation, search, counts, widgets, related choices, direct URLs, downloads, bulk operations and exports. Preserve dedicated module export grants and field allowlists. Recheck authorization and record versions at confirmation. Abort the entire operation on stale selections.
+- Keep session authentication and CSRF protection for browser writes. Make public signup explicit for internal apps. Add login throttling and monitoring. Protect role, ownership and privilege changes, self-lockout and the last administrator. Keep credentials out of logs, reports and generated guidance.
+- Validate production secrets, debug settings, allowed hosts, HTTPS, secure cookies and trusted proxy configuration. Add dependency scanning, update checks and review workflow runtime warnings. Define redaction and sensitive-event requirements ahead of audit history.
+- Add `security check`, `security check --production`, `security permissions` and `security report --json`. Separate blocking failures, recommendations and checks that could not run. Describe scope and limitations. Configuration checks cannot certify application security.
+
+Test anonymous, ordinary, privileged and revoked users, including direct requests and cross-user records. Verify no hidden data appears in responses or aggregate counts. Include denied writes, unchanged records after failure and account-specific safeguards.
+
+## Phase 2 — API-ready applications
+
+### v0.8.0 — Shared architecture and optional REST
+
+Default new web applications to shared business services and visibility policies without opening endpoints. Keep existing installations unchanged until an explicit upgrade. Extract shared settings, environment configuration, authentication, security middleware, tests, production defaults and documentation where starters agree.
+
+| Mode | Generated behavior |
+| --- | --- |
+| Web only | Server-rendered application without REST packages or URLs. |
+| API-ready (default) | Web application with explicit service, selector and policy extension points for future clients. No REST dependencies or public API routes. |
+| Web + REST | Add Django REST Framework, versioned routes and OpenAPI for explicitly enabled modules. |
+| API only | Preserve the standalone headless starter and document its example visibility separately. |
+
+Keep HTML views and forms in the existing module. Put business validation and transactional writes in `services.py`, scoped reads in `selectors.py` and action rules in `policies.py`. Both transports call these functions directly. Avoid internal HTTP requests and duplicated rules. Generate `api/{serializers,views,permissions,urls}.py` only when selected.
+
+Use sessions with CSRF for same-origin browser clients. Offer JWT explicitly for external clients. Document token lifetime, refresh and revocation. Require authentication by default, restrict production schema and documentation access, allowlist CORS origins and set pagination and rate limits. Review the standalone public-read Items example and its owner fields before reuse. Do not inherit public reads, open registration or owner identifiers in business modules.
+
+### v0.8.1 — API-aware CRUD
+
+Add `add api` for infrastructure and `add api projects` for a selected module. Support versioned endpoints under `/api/v1/`, validated search, filtering, ordering, pagination, consistent validation errors and an OpenAPI contract. Keep fields private until listed. Require explicit review of public endpoints.
+
+Proposed module schema fragment:
+
+```json
+{
+  "name": "projects",
+  "permissions": {
+    "view": "projects.view_project",
+    "create": "projects.add_project",
+    "update": "projects.change_project",
+    "delete": "projects.delete_project",
+    "export": "projects.export_project"
+  },
+  "api": {
+    "enabled": true,
+    "public": false,
+    "version": "v1",
+    "read_fields": ["id", "name", "status", "created_at"],
+    "write_fields": ["name", "status"]
+  }
+}
+```
+
+Validate names against the model and permission registry. Assign ownership on the server. Keep read, write, filter, sort and CSV field lists independent. Scope list queries before counting or paginating and enforce action and object checks on detail routes. Generate paired service, HTML and API tests for allowed and denied actions, hidden records, protected fields and schema drift.
+
+### v0.8.2 — Composable starters
+
+Support a public portfolio at `/`, a protected workspace at `/dashboard/` and selected APIs under `/api/v1/`. Preserve the three standalone starters and existing public landing option. Define one owner per URL and namespace. Distinguish public viewing, editing and publishing permissions. Reuse one identity model and compatible settings. Check dependencies, assets, migration order, routes and upgrade conflicts before writing files.
+
+### v0.8.3 — Application blueprints
+
+Support `init --from application.yaml`, `plan --from application.yaml`, `diff` and `apply --from application.yaml` using the same resolver as the wizard. Accept strict versioned JSON or safe YAML data. Reject unknown fields, unsupported versions, unsafe paths, executable tags and conflicting selections. Never run arbitrary commands from a blueprint. Keep secrets outside the file.
+
+Illustrative blueprint:
+
+```yaml
+version: 1
+project: {name: workspace, database: postgresql}
+features: {authentication: true, dashboard: true, roles: true, analytics: false}
+dashboard: {preset: blank, style: minimalist, navigation: collapsible, density: comfortable, motion: subtle}
+api: {enabled: true, version: v1, authentication: [session, jwt]}
+modules:
+  - name: projects
+    fields:
+      - {name: title, type: string, required: true}
+      - {name: status, type: choice, choices: [active, archived]}
+    api: {enabled: true, public: false, read_fields: [title, status], write_fields: [title, status]}
+    export: {fields: [title, status]}
+ai: {documentation: true, design_system: true}
+```
+
+Verify equivalent wizard, flag and blueprint input produces the same normalized plan. Show file, permission, dependency and migration changes before application. Test round trips, deterministic ordering and idempotence.
+
+### v0.8.4 — Existing application extensions
+
+Introduce `add feature` for supported capabilities. Inspect current state, plan, validate, stage, apply and verify. Recheck file hashes before applying. Preserve custom code, local settings, records and user-maintained docs. An unresolved conflict stops all writes and produces a migration report with suggested resolutions. Roll back failed managed file changes. Isolate database migrations and external installs from file updates, document backup and recovery and require explicit decisions for destructive changes. Test interrupted runs, repeat execution and real applications generated by earlier releases.
+
+## Phase 3 — Production readiness
+
+- **v0.9.0** — Add optional activity history for record, role and export changes from activation onward. Record successful operations after commit with actor, time and redacted details. Define retention and viewer permissions. Separate failed security events from business history. Add notification preferences, retry-safe delivery and reusable private file storage with upload limits and authorized downloads.
+- **v0.9.1** — Add relationships, imports, advanced validation and configurable workflow transitions. Verify related choices, links, widgets, counts and exports use the same visibility rules. Preview imports, report row errors and define transaction behavior. Authorize each transition.
+- **v0.9.2** — Provide PostgreSQL deployment profiles, optional Docker configuration, environment documentation, production diagnostics, migration and static asset checks, health probes and a tested backup and restore walkthrough.
+- **v0.9.3** — Establish measured query and latency budgets, including blank dashboards. Review keyboard access, contrast, zoom, touch, reduced motion and visual regressions. Publish supported combinations and verify customized upgrades from released packages.
+- **v1.0.0** — Stabilize CLI flags, exit codes, JSON output, blueprints, manifest and page formats, API versioning and component extension points. Publish a supported-version matrix, deprecation windows, migration guides and installed-package examples.
+
+## Checks for every release
+
+1. Run [repository verification](#repository-verification) and test the installed wheel and source distribution in clean environments. Cover supported Python versions, starters, generated app lint, Django checks, migrations and generated tests.
+2. Test relevant Windows and CI terminal flows, interactive and plain modes, narrow widths, automation, preview accuracy, cancel and failure paths. Verify unsupported combinations leave no partial project.
+3. For UI changes, capture deterministic empty, populated and restricted fixtures at mobile, tablet, laptop and desktop widths. Fix timestamps, fonts and fixture data and disable animations for screenshot comparison. Exercise transitions separately. Review visual hierarchy manually alongside contrast, keyboard, focus, touch targets and screen-reader feedback.
+4. Run the relevant role, record visibility and API parity matrix. Check production settings, dependencies, logs and AI context for accidental disclosure. Validate generated guidance and ensure user notes survive refresh.
+5. Upgrade real prior projects with custom code and data. Verify conflict recovery, migration status and a clean second run. Update the changelog, README, compatibility notes, screenshots, AI guidance and migration instructions. Verify the published package against the release artifacts.
+
+## Historical release milestones
 
 | Target | Outcome | Release gate |
 | --- | --- | --- |
@@ -18,12 +214,6 @@ Use one Django project with optional features. Start by adding a public portfoli
 | **v0.7.0** | Generate configurable CRUD modules with custom fields and matching widget data sources. | Default and custom modules coexist without changes to shared views or templates. |
 | **v0.7.1** | Interactive application builder and guided additions. | Verify keyboard navigation, undo, previews and layout access. |
 | **v0.7.2** | Select multiple components and resolve dependencies within one starter. | Test keyboard and plain input, conflict recovery, previews, automation, upgrades and installed packages. |
-| **v0.7.3 proposal** | Public portfolio with a protected dashboard. | Verify one URL owner per route and separate publishing from editing permissions. |
-| **v0.7.4 proposal** | Dashboard with optional REST API. | Verify API access and field allowlists against dashboard permissions. |
-| **v0.7.5 proposal** | All three features in one project. | Verify migrations, route names, dependencies and upgrades across combinations. |
-| **v0.8.0** | Add relationships and record-level access. | Test visibility across related choices, widgets, counts, links, bulk actions and exports. |
-| **v0.9.0** | Add optional activity history for records, roles and exports. | Define redaction, retention and visibility. Record successful operations only, starting when tracking is enabled. |
-| **v1.0.0 candidate** | Stabilize the CLI, extension points and file formats. | Require a compatibility policy, tested upgrade paths, installed-package examples and a supported-version matrix. |
 
 ## v0.6.7 dashboard layout controls
 

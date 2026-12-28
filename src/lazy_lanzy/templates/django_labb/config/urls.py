@@ -2,11 +2,14 @@
 
 from django.conf import settings
 from django.contrib import admin
-from django.urls import include, path
+[% if standalone_auth %]from django.contrib.auth.views import LoginView, LogoutView
+[% endif %]from django.urls import include, path
 
 urlpatterns = [
     path("admin/", admin.site.urls),
-[% if dashboard %]    path("", include("apps.accounts.urls")),
+[% if standalone_auth %]    path("login/", LoginView.as_view(next_page="core:home"), name="login"),
+    path("logout/", LogoutView.as_view(next_page="core:home"), name="logout"),
+[% endif %][% if dashboard %]    path("", include("apps.accounts.urls")),
 [% endif %]    path("", include("apps.core.urls")),
 ]
 

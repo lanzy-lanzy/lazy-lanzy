@@ -363,7 +363,7 @@ def distributions(tmp_path_factory):
 
 @pytest.mark.integration
 @pytest.mark.parametrize(
-    "kind", ["clean", "standard", "blank", "django-portfolio", "django-rest-api"]
+    "kind", ["clean", "signin", "standard", "blank", "django-portfolio", "django-rest-api"]
 )
 def test_installed_starters(tmp_path, kind, distributions):
     suffix = "*.tar.gz" if kind in ("clean", "blank", "django-portfolio") else "*.whl"
@@ -378,6 +378,8 @@ def test_installed_starters(tmp_path, kind, distributions):
     )
     cli = str(bin_dir / ("lazy-lanzy.exe" if os.name == "nt" else "lazy-lanzy"))
     args = [] if kind == "clean" else ["--template", kind]
+    if kind == "signin":
+        args = ["--component", "authentication", "--no-dashboard"]
     if kind in ("standard", "blank"):
         args = [
             "--component",
@@ -407,6 +409,8 @@ def test_installed_starters(tmp_path, kind, distributions):
         run(cli, "add", "crud", "tickets", "--schema", example)
     run(cli, "docs")
     run(cli, "check", "--strict")
+    run(cli, "inspect", "--json")
+    run(cli, "features", "--json")
     run(cli, "docs", "--dry-run")
     run("uv", "sync")
     manage = ["uv", "run", "python", "manage.py"]

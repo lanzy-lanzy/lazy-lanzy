@@ -234,13 +234,13 @@ def test_init_interactive_prompts(tmp_path: Path, monkeypatch: pytest.MonkeyPatc
         [
             "interactive-demo",
             "",
+            "minimal",
+            "docs,install",
+            "done",
             str(tmp_path),
             "3.13",
             "sqlite",
-            "n",
-            "n",
             "y",
-            "n",
             "",
         ]
     )
@@ -257,9 +257,9 @@ def test_init_interactive_prompts(tmp_path: Path, monkeypatch: pytest.MonkeyPatc
     assert "Project name" in result.output
     assert "Template" in result.output
     assert "Python version" in result.output
-    assert "Generate AI documentation?" in result.output
-    assert "Generate tests and lint configuration?" in result.output
-    assert "Install dependencies now" in result.output
+    assert "AI documentation" in result.output
+    assert "Tests and lint configuration" in result.output
+    assert "Install dependencies" in result.output
 
 
 def test_init_interactive_reprompts_on_invalid_values(
@@ -272,15 +272,15 @@ def test_init_interactive_reprompts_on_invalid_values(
             "good-app",
             "fastapi",
             "",
+            "minimal",
+            "docs,tests,install",
+            "done",
             str(tmp_path),
             "3.10",
             "3.14",
             "postgres",
             "sqlite",
-            "n",
-            "n",
-            "n",
-            "n",
+            "y",
         ]
     )
     result = runner.invoke(cli.app, ["init"], input=inputs)

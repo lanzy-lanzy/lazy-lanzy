@@ -54,7 +54,8 @@ def test_plain_dashboard_builder(tmp_path, monkeypatch):
     ]
     answers = [
         "1",
-        "y",
+        "advanced",
+        "done",
         "2",
         "2",
         "module",

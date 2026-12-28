@@ -10,11 +10,19 @@
             </c-lb.navbar.start>
             <c-lb.navbar.end class="gap-1">
                 <c-lb.button as="a" href="[% if dashboard %]{{ landing_url|default:'/' }}[% else %]{% url 'core:home' %}[% endif %]" btnStyle="ghost" size="sm">Home</c-lb.button>
-                <c-lb.button as="a" href="{% url 'core:health' %}" btnStyle="ghost" size="sm">Health</c-lb.button>
+[% if standalone_auth %]                {% if user.is_authenticated %}
+                    <form method="post" action="{% url 'logout' %}">
+                        {% csrf_token %}
+                        <button class="btn btn-sm" type="submit">Sign out</button>
+                    </form>
+                {% else %}
+                    <a class="btn btn-sm btn-primary" href="{% url 'login' %}">Sign in</a>
+                {% endif %}
+[% else %]                <c-lb.button as="a" href="{% url 'core:health' %}" btnStyle="ghost" size="sm">Health</c-lb.button>
 [% if dashboard %]                {% if request.user.is_staff %}
 [% endif %]                <c-lb.button as="a" href="{% url 'admin:index' %}" btnStyle="outline" size="sm">Admin</c-lb.button>
 [% if dashboard %]                {% endif %}
-[% endif %]            </c-lb.navbar.end>
+[% endif %][% endif %]            </c-lb.navbar.end>
         </c-lb.navbar>
     </div>
 </header>

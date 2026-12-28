@@ -32,7 +32,7 @@ requires_packaging = pytest.mark.skipif(
 FORBIDDEN_PATH_PARTS = frozenset(
     {"__pycache__", "node_modules", ".labb", ".venv", ".pytest_cache", ".ruff_cache"}
 )
-EXPECTED_TEMPLATE_COUNT = 112
+EXPECTED_TEMPLATE_COUNT = 114
 EXPECTED_DOC_COUNT = 18
 
 
@@ -106,6 +106,7 @@ def test_packaged_resources_include_complete_scaffold_and_docs() -> None:
 
     template_files = _walk(template_root)
     assert len(template_files) == EXPECTED_TEMPLATE_COUNT
+    assert {"templates/registration/login.html", "tests/test_signin.py"} <= set(template_files)
     assert sorted(template_files) == _source_template_files()
     for required in (
         "manage.py",

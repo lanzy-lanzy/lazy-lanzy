@@ -104,7 +104,7 @@ def add_crud(root: Path, key: str, model: str | None, dry_run: bool, *, schema=N
             f"Module {key} conflicts with existing files or registration. No changes made."
         )
 
-    supports_schema = manifest.template_version in {"0.7.0", "0.7.1", GENERATOR_VERSION}
+    supports_schema = manifest.template_version in {"0.7.0", "0.7.1", "0.7.2", GENERATOR_VERSION}
     if schema and not supports_schema:
         raise UsageError("Run lazy-lanzy upgrade before using --schema.")
     definition = (schema or STANDARD) if supports_schema else None

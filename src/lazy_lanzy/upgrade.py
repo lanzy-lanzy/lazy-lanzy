@@ -209,6 +209,7 @@ def plan_upgrade(root, keep=()):
     if m.template_id != config.DEFAULT_TEMPLATE and m.template_version not in {
         "0.7.0",
         "0.7.1",
+        "0.7.2",
         "0.6.9",
         "0.6.8",
         "0.6.7",
@@ -284,10 +285,18 @@ def plan_upgrade(root, keep=()):
                 result.originals[directory] = result.candidates[directory] = b""
         additions = (
             set()
-            if m.template_version in {"0.6.8", "0.6.9", "0.7.0", "0.7.1"}
+            if m.template_version in {"0.6.8", "0.6.9", "0.7.0", "0.7.1", "0.7.2"}
             else set(config.LAYOUT_FILES)
         )
-        if m.template_version not in {"0.6.6", "0.6.7", "0.6.8", "0.6.9", "0.7.0", "0.7.1"}:
+        if m.template_version not in {
+            "0.6.6",
+            "0.6.7",
+            "0.6.8",
+            "0.6.9",
+            "0.7.0",
+            "0.7.1",
+            "0.7.2",
+        }:
             additions.update(config.EDITOR_FILES)
         if m.template_version not in {
             "0.6.5",
@@ -297,6 +306,7 @@ def plan_upgrade(root, keep=()):
             "0.6.9",
             "0.7.0",
             "0.7.1",
+            "0.7.2",
         }:
             additions.update(config.WIDGET_FILES)
         if legacy:
@@ -313,7 +323,7 @@ def plan_upgrade(root, keep=()):
         # v0.7.1 changes dashboard infrastructure only. Keep v0.7.0 modules,
         # including user-defined schemas and migration history, entirely local.
         for key, model in modules.items():
-            if m.template_version in {"0.7.0", "0.7.1"}:
+            if m.template_version in {"0.7.0", "0.7.1", "0.7.2"}:
                 continue
             old = render_module(key, model, m.tests_enabled, oldenv, legacy=legacy)
             folder = checked(root, f"apps/{key}/migrations")

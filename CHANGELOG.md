@@ -2,6 +2,16 @@
 
 All notable changes to Lazy-Lanzy are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses semantic versioning within the `0.x` line.
 
+## [0.7.3] - 2026-12-29
+
+### Intelligent Application Builder
+
+- Choose a starter and feature preset, search grouped features, inspect dependencies and undo choices before generation.
+- Use `--component authentication` for standalone Django sign-in and POST sign-out. Use `--feature-preset advanced` for the previous full workspace behavior.
+- Preview files, dependency reasons and install commands with `init --json` or `--dry-run`.
+- Run `doctor`, `inspect` and `features` with optional JSON output to check tools and compare a project with available capabilities.
+- Upgrade v0.7.2 without replacing application code or introducing database migrations.
+
 ## [0.7.2] - 2026-12-28
 
 ### Multi-select CLI and component dependency resolution

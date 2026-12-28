@@ -64,6 +64,9 @@ def _output_rel(template_rel: PurePosixPath) -> str:
     return PurePosixPath(*parts).as_posix()
 
 
+SIGNIN_FILES = ("templates/registration/login.html", "tests/test_signin.py")
+
+
 def _included_template_files(
     tests_enabled: bool,
     dashboard: bool = False,
@@ -94,6 +97,7 @@ def _included_template_files(
             | {"tests/test_accounts.py", "tests/test_roles.py"}
         )
         files = [rel for rel in files if rel.as_posix() not in dashboard_files]
+    files = [rel for rel in files if rel.as_posix() not in SIGNIN_FILES]
     if not tests_enabled:
         files = [rel for rel in files if rel.parts[0] != "tests"]
     return files
@@ -152,6 +156,7 @@ def scaffold_context(options: config.InitOptions, spec: TemplateSpec) -> dict[st
         "database": options.database,
         "database_display": database_display,
         "dashboard": options.dashboard,
+        "standalone_auth": options.standalone_auth,
         "public_landing": options.setup.public_landing,
         "layouts": options.setup.layouts,
         "widget_contract": Path(widget_schema.__file__).read_text(encoding="utf8").rstrip(),
@@ -200,6 +205,12 @@ def _render_scaffold(staging: Path, options: config.InitOptions, spec: TemplateS
         if template_root == TEMPLATE_ROOT
         else _included_template_files(options.tests_enabled, options.dashboard, template_root)
     )
+    if options.standalone_auth:
+        included.extend(
+            PurePosixPath(f)
+            for f in SIGNIN_FILES
+            if options.tests_enabled or not f.startswith("tests/")
+        )
     for template_rel in included:
         out_rel = _output_rel(template_rel)
         target = staging / Path(out_rel)
@@ -718,6 +729,10 @@ def generate_project(
 ) -> GenerationResult:
     """Render the project into a staging directory, then commit it safely."""
     spec = registry.get(options.template_id)
+    if options.standalone_auth and (
+        options.dashboard or options.template_id != config.DEFAULT_TEMPLATE
+    ):
+        raise GenerationError("Standalone sign-in requires a clean django-labb starter.")
     if options.python_version not in spec.python_versions:
         raise GenerationError(
             f"Template {spec.id} does not support Python {options.python_version}.",
