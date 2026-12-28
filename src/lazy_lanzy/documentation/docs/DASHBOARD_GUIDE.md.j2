@@ -58,7 +58,7 @@ The dashboard counts records in registered modules the signed-in user can view. 
 
 Filter a list, choose a page size, sort a heading and hide a column. Open Edit, save and check that the query survives. Generated forms support full-page navigation without JavaScript. Select rows across pages or select all matching rows and uncheck exceptions. A filter change starts a new selection. Up to 5,000 rows can be selected for 30 minutes. Confirm activation, deactivation or deletion within 10 minutes. If a row changes or disappears, review the entire selection again. Users supports bulk status changes only for eligible accounts. Use Django admin for privileged and custom access.
 
-For example, grant `products.view_product` and `products.export_product` in Django admin after migration. Set `EXPORT_FIELDS = ("name", "active")` in `apps/products/views.py` to restrict downloads. Try page, filtered and selected CSV downloads. Verify the header, then revoke Export and verify the download is denied. Column visibility is a preference, never an access rule.
+For example, grant `products.view_product` and `products.export_product` in Django admin after migration. Set `EXPORT_FIELDS = ("name", "active")` in `apps/products/table_config.py` to restrict downloads. Try page, filtered and selected CSV downloads. Verify the header, then revoke Export and verify the download is denied. Column visibility is a preference, never an access rule.
 
 After adding modules run `lazy-lanzy docs`, `lazy-lanzy check --strict` and `uv run pytest`. Give an AI assistant the generated AGENTS.md when enabled, the relevant module and a specific task such as "Add a due date to Projects, create a migration and test filtering. Keep it out of CSV." Review the diff and test permission denials before deploying.
 
@@ -119,3 +119,16 @@ Under `config.settings.development`, visit `/components/` to try the dialog, dro
 The initial style is **[[ dashboard_theme ]]**. Customize the visual style variables in `static/css/dashboard.css`. The early script reads browser preferences before painting. Alpine manages the shared controls in `static/js/dashboard.js`. Unpoly replaces `#dashboard-main`. Test direct loads, sidebar clicks, history, mobile keyboard focus and navigation with JavaScript disabled.
 
 Local files in `static/vendor/` come from alpinejs 3.14.9 (dist/cdn.min.js renamed to alpine.min.js) and unpoly 3.12.0 (unpoly.min.js and unpoly.min.css). When upgrading, copy the pinned npm distribution files and their upstream MIT licenses together, record the versions here and repeat the browser checks. Run `npm install` and `uv run labb build` after changing Tailwind utilities.
+
+[% if crud %]
+## Module guide
+
+[[ module_guide ]]
+Inspection reads direct declarations and literal settings. Confirm inherited fields, computed values, form restrictions and runtime grants in Django. View is required alongside each action. Add row restrictions to `visible` in `apps/core/tables.py`.
+
+Example request — Add an optional follow-up date to Tickets, make it filterable and leave it out of CSV.
+
+- For a new module, add `"follow_up": {"type":"date","required":false}` to fields and append `follow_up` to table.filters. Keep export_fields unchanged. Review `lazy-lanzy add crud tickets --schema tickets.json --dry-run`, then repeat without the preview flag.
+- For an existing module, edit `models.py`, `forms.py` and FILTERS in `table_config.py`. Increment VERSION when changing columns. Keep EXPORT_FIELDS unchanged. Run `uv run python manage.py makemigrations tickets`. Never replace an applied migration.
+- Check `uv run python manage.py check`, `uv run python manage.py migrate --plan`, migrate and run `uv run pytest` when tests are enabled. Verify a forged export field returns 403 even with export access. Refresh with `lazy-lanzy docs` and run `lazy-lanzy check --strict`.
+[% endif %]

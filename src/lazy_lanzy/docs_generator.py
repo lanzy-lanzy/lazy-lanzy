@@ -208,11 +208,84 @@ def _environment() -> Environment:
     return _ENV
 
 
+def _module_guide(facts):
+    import ast
+    import re
+
+    from .crud import read_registry
+    from .errors import GenerationError
+
+    def tree(key, part):
+        rel = f"apps/{key}/{part}.py"
+        path = facts.root / rel
+        if not path.resolve().is_relative_to(facts.root.resolve()):
+            raise ValueError
+        source = facts.planned_sources.get(rel)
+        return ast.parse(source.decode() if source else path.read_text(encoding="utf8"))
+
+    lines = []
+    try:
+        modules = read_registry(facts.root)
+    except GenerationError:
+        return "Review config/crud.json before editing modules."
+    for key, model in modules.items():
+        permissions = ", ".join(
+            f"`{key}.{a}_{model.lower()}`" for a in ("view", "add", "change", "delete", "export")
+        )
+        lines.append(f"### {model} in `apps/{key}/`\n\nCheck {permissions}.")
+        try:
+            cls = next(
+                node
+                for node in tree(key, "models").body
+                if isinstance(node, ast.ClassDef) and node.name == model
+            )
+            names = [
+                target.id
+                for node in cls.body
+                if isinstance(node, ast.Assign) and isinstance(node.value, ast.Call)
+                for target in node.targets
+                if isinstance(target, ast.Name)
+            ]
+            lines.append("Declared fields include " + ", ".join(names) + ".")
+            cfg = tree(key, "table_config")
+            for attr in (
+                "DISPLAY",
+                "ACTIVE_FIELD",
+                "COLUMNS",
+                "SEARCH",
+                "SORT",
+                "FILTERS",
+                "EXPORT_FIELDS",
+            ):
+                value = ast.literal_eval(
+                    next(
+                        n.value
+                        for n in cfg.body
+                        if isinstance(n, ast.Assign)
+                        and isinstance(n.targets[0], ast.Name)
+                        and n.targets[0].id == attr
+                    )
+                )
+                values = [value] if isinstance(value, str) else value or []
+                if not isinstance(values, (list, tuple)) or not all(
+                    isinstance(v, str) and re.fullmatch("[a-z0-9_]+", v) for v in values
+                ):
+                    raise ValueError
+                lines.append(f"- `{attr}` — " + (", ".join(values) or "none"))
+        except (ValueError, TypeError, StopIteration, SyntaxError, OSError, RecursionError):
+            lines.append(
+                "Incomplete static inspection. Review the model, views and table configuration manually."
+            )
+        lines.append("")
+    return "\n".join(lines)
+
+
 def _template_context(facts: ProjectFacts) -> dict[str, object]:
     context: dict[str, object] = {
         field.name: getattr(facts, field.name) for field in dataclasses.fields(facts)
     }
     context["crud"] = facts.dashboard and facts.files_present.get("config/crud.json", False)
+    context["module_guide"] = _module_guide(facts) if context["crud"] else ""
     context["roles"] = facts.dashboard and facts.files_present.get("apps/accounts/roles.py", False)
     context["authentication"] = facts.dashboard and facts.files_present.get(
         "apps/accounts/urls.py", False

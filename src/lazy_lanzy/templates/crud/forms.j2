@@ -6,5 +6,11 @@ from . import models
 class RecordForm(forms.ModelForm):
     class Meta:
         model = models.[[ model ]]
-        fields = ("name", "description", "active")
+[% if custom %]        fields = [[ field_names ]]  # noqa: E501
+        widgets = {
+            key: forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
+            for key in [[ dates ]]  # noqa: E501
+        }
+[% else %]        fields = ("name", "description", "active")
         widgets = {"description": forms.Textarea(attrs={"rows": 5})}
+[% endif %]

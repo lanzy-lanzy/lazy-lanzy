@@ -13,12 +13,10 @@ class Migration(migrations.Migration):
                 )),
                 ("created_at", models.DateTimeField(auto_now_add=True)),
                 ("updated_at", models.DateTimeField(auto_now=True)),
-                ("name", models.CharField(max_length=150)),
-                ("description", models.TextField(blank=True)),
-                ("active", models.BooleanField(default=True)),
-            ],
+[% for name,code in field_defs %]                ("[[ name ]]", [[ code ]]),[% if custom %]  # noqa: E501[% endif %]
+[% endfor %]            ],
             options={
-                "ordering": ["name", "pk"],
+                "ordering": ["[[ display ]]", "pk"],
                 "verbose_name": "[[ label ]]",
                 "verbose_name_plural": "[[ title|lower ]]",
             },

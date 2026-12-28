@@ -28,8 +28,8 @@ SIZES = (10, 15, 25, 50, 100)
 LIMIT = 5000
 
 
-def state(request, **changes):
-    values = {k: request.GET.get(k) for k in PARAMS}
+def state(request, extra=(), **changes):
+    values = {k: request.GET.get(k) for k in (*PARAMS, *extra)}
     values.update(changes)
     return urlencode({k: v for k, v in values.items() if v})
 
@@ -77,9 +77,16 @@ class Table:
         self.key = model._meta.app_label
         self.fields = fields
         self.base = reverse("core:users" if users else f"{self.key}:list")
-        self.params = state(request)
+        self.config = getattr(model, "table_config", None)
+        self.custom = bool(self.config and not self.config.STANDARD)
+        self.controls = []
+        self.conditions = {}
+        if self.custom:
+            self.configure_filters()
+        self.extra = [item[0] for item in self.controls]
+        self.params = state(request, self.extra)
         self.back = self.base + ("?" + self.params if self.params else "")
-        self.scope = urlencode({k: request.GET.get(k, "") for k in FILTERS})
+        self.scope = urlencode({k: request.GET.get(k, "") for k in (*FILTERS, *self.extra)})
         self.salt = f"{request.session.session_key}:{request.user.pk}:{self.key}:{self.scope}"
         self.salt += ":" + request.GET.get("widget", "")
         self.storage = hashlib.sha256(self.salt.encode()).hexdigest()
@@ -88,9 +95,17 @@ class Table:
         self.date = "date_joined" if users else "updated_at"
         self.query = request.GET.get("q", "").strip()
         self.status = request.GET.get("status", "")
-        self.sort = request.GET.get("sort", self.name)
-        if self.sort.removeprefix("-") not in (self.name, self.active, self.date):
-            self.sort = self.name
+        self.search = ("name", "description")
+        self.sortable = (self.name, self.active, self.date)
+        if self.config:
+            self.active = self.config.ACTIVE_FIELD
+            self.name = self.config.DISPLAY
+            self.search = self.config.SEARCH
+            self.sortable = self.config.SORT
+        fallback = self.sortable[0] if self.sortable else "pk"
+        self.sort = request.GET.get("sort", fallback)
+        if self.sort.removeprefix("-") not in self.sortable:
+            self.sort = fallback
         self.size = next((s for s in SIZES if str(s) == request.GET.get("size")), 15)
         if request.GET.get("widget") and request.GET.get("size", "").isdecimal():
             size = request.GET["size"]
@@ -101,6 +116,35 @@ class Table:
             grant = f"{self.key}.{action}_{model._meta.model_name}"
             self.actions[action] = action == "change" if users else request.user.has_perm(grant)
 
+        self.can_edit = self.actions["change"]
+        if not self.active:
+            self.actions["change"] = False
+        if not fields:
+            self.actions["export"] = False
+
+    def label(self, key):
+        label = str(self.model._meta.get_field(key).verbose_name)
+        return label[:1].upper() + label[1:]
+
+    def configure_filters(self):
+        for name in self.config.FILTERS:
+            field = self.model._meta.get_field(name)
+            label = self.label(name)
+            key = "filter_" + name
+            if field.get_internal_type() == "DateField":
+                for suffix, lookup in (("from", "gte"), ("to", "lte")):
+                    param = f"{key}_{suffix}"
+                    value = self.request.GET.get(param, "")
+                    self.controls.append((param, f"{label} {suffix}", value, ()))
+                    if parsed := day(value):
+                        self.conditions[f"{name}__{lookup}"] = parsed
+            else:
+                value = self.request.GET.get(key, "")
+                choices = field.choices or (("1", "Yes"), ("0", "No"))
+                self.controls.append((key, label, value, choices))
+                if value in dict(choices):
+                    self.conditions[name] = value if field.choices else value == "1"
+
     def queryset(self):
         if self.users:
             qs = self.model.objects.prefetch_related(
@@ -110,8 +154,13 @@ class Table:
                 qs = qs.filter(Q(username__icontains=self.query) | Q(email__icontains=self.query))
         else:
             qs = visible(self.request.user, self.model)
-            if self.query:
-                qs = qs.filter(Q(name__icontains=self.query) | Q(description__icontains=self.query))
+            if self.query and self.search:
+                search = Q()
+                for key in self.search:
+                    search |= Q(**{f"{key}__icontains": self.query})
+                qs = qs.filter(search)
+            if self.custom:
+                return qs.filter(**self.conditions).order_by(self.sort, "pk")
         if self.status in ("active", "inactive"):
             qs = qs.filter(**{self.active: self.status == "active"})
         for key, op in (("start", "gte"), ("end", "lte")):
@@ -136,18 +185,30 @@ class Table:
             role, choices = member_access(self.request.user, obj) if self.users else ("", ())
             eligible = not self.users or (choices and role != "Manager")
             token = self.token(obj) if eligible else ""
+            if self.custom:
+                obj.table_cells = [(k, self.label(k), getattr(obj, k)) for k in self.config.COLUMNS]
             rows.append((obj, role, choices, token))
         headings = [
             (self.name, "Member" if self.users else "Name"),
             (self.active, "Status"),
             (self.date, "Joined" if self.users else "Updated"),
         ]
+        sort_options = headings
+        if self.custom:
+            headings = [(key, self.label(key)) for key in self.config.COLUMNS]
+            sort_options = [(key, self.label(key)) for key in self.sortable]
         columns = [
-            (k, label, state(self.request, sort="-" + k if self.sort == k else k, page=1))
+            (
+                k,
+                label,
+                state(self.request, self.extra, sort="-" + k if self.sort == k else k, page=1)
+                if k in self.sortable
+                else "",
+            )
             for k, label in headings
         ]
         pages = [
-            (n, state(self.request, page=n) if isinstance(n, int) else "")
+            (n, state(self.request, self.extra, page=n) if isinstance(n, int) else "")
             for n in page.paginator.get_elided_page_range(page.number, on_each_side=1)
         ]
         return dict(
@@ -156,6 +217,7 @@ class Table:
             page=page,
             pages=pages,
             columns=columns,
+            sort_options=sort_options,
             sizes=SIZES,
             query=self.query,
             status=self.status,
@@ -271,7 +333,8 @@ class Table:
         for obj in rows:
             values = []
             for name in columns:
-                value = str(getattr(obj, name))
+                raw = getattr(obj, name)
+                value = "" if raw is None else str(raw)
                 if value.lstrip().startswith(("=", "+", "-", "@")):
                     value = "'" + value
                 values.append(value)

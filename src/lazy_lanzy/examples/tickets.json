@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "model": "Ticket",
+  "display": "subject",
+  "fields": {
+    "subject": {"type": "string", "max_length": 160},
+    "priority": {"type": "choice", "choices": ["low", "normal", "high"], "default": "normal"},
+    "due_date": {"type": "date", "required": false},
+    "notes": {"type": "text", "required": false}
+  },
+  "table": {
+    "columns": ["subject", "priority", "due_date"],
+    "search": ["subject"],
+    "filters": ["priority", "due_date"],
+    "sort": ["due_date", "subject"]
+  },
+  "export_fields": ["subject", "priority"]
+}

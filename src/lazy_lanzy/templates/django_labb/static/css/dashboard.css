@@ -474,6 +474,9 @@ up-modal .record-actions { margin-top:18px }
  .workspace-table tbody td:last-child { grid-column:2; justify-self:end }
  .workspace-table tbody td:last-child:has(.table-actions) { grid-column:1/-1; justify-self:end }
  .workspace-table .dash-filter input { max-width:100% }
+ .workspace-table td[data-label] { grid-column:1/-1; overflow-wrap:anywhere }
+ .workspace-table td[data-label]::before { content:attr(data-label); display:block; color:var(--muted); font-size:.8rem }
+ .workspace-table th[data-cell] { overflow-wrap:anywhere }
  .trend-bars div:nth-child(even) span { display:none }
 }
 

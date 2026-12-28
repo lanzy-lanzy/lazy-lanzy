@@ -1,8 +1,8 @@
 # Upgrading generated applications
 
-## Upgrade from 0.5.0, 0.6.0 through 0.6.8, or 0.6.2.post1
+## Upgrade from 0.5.0, 0.6.0 through 0.6.9, or 0.6.2.post1
 
-Commit local changes and back up the database. Run these commands from the application root with Lazy-Lanzy 0.6.9 installed.
+Commit local changes and back up the database. Run these commands from the application root with Lazy-Lanzy 0.7.0 installed.
 
 Upgrades from v0.6.5 and v0.6.6 preserve page JSON, including custom pages and blank presets. Review custom changes in `static/js/editor.js`, `static/css/editor.css`, `static/css/dashboard.css` and `templates/core/editor.html`. Refresh deployed static files with your normal collectstatic process and check keyboard and touch controls after deployment. Review any local renderer or URL changes in the diff. Run `uv run python manage.py migrate` before serving dashboard traffic. The accounts.0002_layout migration stores personal layouts and role defaults. Back up shared page storage and use `DJANGO_WIDGET_READ_ONLY=1` if layouts are deployed through source control.
 
@@ -37,3 +37,7 @@ Run `uv run python manage.py migrate` and `uv run pytest`. Existing accounts kee
 Generate a separate reference project with `uv run lazy-lanzy init auth-reference --dashboard --yes`. Back up the existing project and database. Merge the account app, `config/urls.py`, settings, environment variables, core routes and view decorators, account templates, layout, user menu and static assets. Compare the generated tests and documentation with your project. Preserve your project-specific views, data and configuration. Run migrations and the test suite before enabling public landing mode. Existing Django users retain their passwords. The built-in user model is unchanged.
 
 `lazy-lanzy docs` only refreshes documentation. It does not install authentication. Avoid using `init --force` to upgrade customized code.
+
+## CRUD modules in 0.7.0
+
+The upgrade adds table_config.py to standard modules and preserves their fields and existing database rows. No schema file or intermediate CLI installation is needed. Compare views.py, models.py, forms.py and any custom table code before applying. Review EXPORT_FIELDS in the module configuration, then verify both allowed and denied downloads. Applied migration files are never regenerated. For divergent v0.6.x migrations, review dependencies and explicitly keep the reviewed files. Resolve conflicting v0.5.0 export migration numbering manually before upgrading. A second preview should report zero changes.

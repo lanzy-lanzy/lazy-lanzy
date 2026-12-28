@@ -40,6 +40,7 @@ def legacy(tmp_path, docs=True, version="0.5.0"):
         "0.6.5": "reference_065.json",
         "0.6.6": "reference_066.json",
         "0.6.7": "reference_067.json",
+        "0.6.9": "reference_069.json",
         "0.6.8": "reference_068.json",
     }
     reference = json.loads(
@@ -53,15 +54,19 @@ def legacy(tmp_path, docs=True, version="0.5.0"):
     context.update(template_version=version, generator_version=version)
     data = load_manifest(root).raw
     paths = data["files"]["scaffold"]
-    if version != "0.6.8":
+    cfg = "apps/projects/table_config.py"
+    (root / cfg).unlink()
+    paths.remove(cfg)
+    data.pop("modules", None)
+    if version not in {"0.6.8", "0.6.9"}:
         for rel in config.LAYOUT_FILES:
             (root / rel).unlink()
             paths.remove(rel)
-    if version not in {"0.6.6", "0.6.7", "0.6.8"}:
+    if version not in {"0.6.6", "0.6.7", "0.6.8", "0.6.9"}:
         for rel in config.EDITOR_FILES:
             (root / rel).unlink()
             paths.remove(rel)
-    if version not in {"0.6.5", "0.6.6", "0.6.7", "0.6.8"}:
+    if version not in {"0.6.5", "0.6.6", "0.6.7", "0.6.8", "0.6.9"}:
         for rel in config.WIDGET_FILES:
             (root / rel).unlink()
             paths.remove(rel)
@@ -234,7 +239,7 @@ def test_widget_upgrade(tmp_path, version):
     assert not check.exit_code, check.output
 
 
-@pytest.mark.parametrize("version", ["0.6.5", "0.6.6", "0.6.7", "0.6.8"])
+@pytest.mark.parametrize("version", ["0.6.5", "0.6.6", "0.6.7", "0.6.8", "0.6.9"])
 def test_editor_upgrade_preserves_custom_pages(tmp_path, version):
     root = legacy(tmp_path, version=version)
     manifest = load_manifest(root).raw
@@ -246,7 +251,7 @@ def test_editor_upgrade_preserves_custom_pages(tmp_path, version):
     for name in ("overview", "department"):
         (folder / f"{name}.json").write_text(json.dumps(custom), encoding="utf8")
     pages = snapshot(folder)
-    collision = root / "static/js/editor.js"
+    collision = root / "apps/core/tables.py"
     prior = collision.read_bytes() if collision.exists() else None
     collision.write_text("# local", encoding="utf8")
     before = snapshot(root)
@@ -258,10 +263,23 @@ def test_editor_upgrade_preserves_custom_pages(tmp_path, version):
     else:
         collision.write_bytes(prior)
     plan_upgrade(root).apply()
-    assert "startDrag" in collision.read_text(encoding="utf8")
+    assert "self.config" in collision.read_text(encoding="utf8")
     assert pages == snapshot(folder)
     assert load_manifest(root).raw["options"]["preset"] == "blank"
     assert not plan_upgrade(root).updates
     assert all((root / rel).is_file() for rel in config.EDITOR_FILES)
     result = runner.invoke(cli.app, ["check", "--strict", str(root)])
     assert not result.exit_code, result.output
+
+
+def test_review_custom_migrations(tmp_path):
+    root = legacy(tmp_path, version="0.6.9")
+    rel = "apps/projects/migrations/0002_export.py"
+    path = root / rel
+    path.write_bytes(path.read_bytes() + b"# custom")
+    before = snapshot(root)
+    plan = plan_upgrade(root)
+    assert rel in plan.conflicts and "divergent migration" in plan.guide()
+    with pytest.raises(GenerationError):
+        plan.apply()
+    assert snapshot(root) == before

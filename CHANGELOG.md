@@ -2,6 +2,12 @@
 
 All notable changes to Lazy-Lanzy are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses semantic versioning within the `0.x` line.
 
+## [0.7.0] - 2026-12-28
+
+- Generate Django CRUD modules from versioned JSON via `add crud --schema`. Preview fields, permissions and migration operations before writing.
+- Configure search, sorting, filters, optional status actions and explicit CSV columns in module-local Python. Use the same record visibility rules in tables and dashboard reports.
+- Upgrade from v0.6.9 with migration conflict detection and refresh the generated module guide from local source. Existing modules keep their standard data and export policy.
+
 ## [0.6.9] - 2026-12-28
 
 - Improve keyboard focus and screen reader announcements when moving, editing and removing widgets.

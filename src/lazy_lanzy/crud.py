@@ -3,15 +3,17 @@
 import json
 import keyword
 import re
+from importlib.resources import files as resources
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from jinja2 import TemplateError
+from jinja2 import DictLoader, TemplateError
 
-from lazy_lanzy.config import MANIFEST_FILENAME
+from lazy_lanzy.config import BASELINES, GENERATOR_VERSION, MANIFEST_FILENAME
 from lazy_lanzy.errors import CollisionError, GenerationError, UsageError
 from lazy_lanzy.generator import scaffold_environment
 from lazy_lanzy.inspection import load_manifest
+from lazy_lanzy.schema import STANDARD, context_for
 
 RESERVED = set(
     "pages widgets admin auth accounts common core contenttypes sessions messages staticfiles static media "
@@ -42,7 +44,7 @@ def model_name(key: str, model: str | None) -> str:
     if (
         not re.fullmatch(r"[A-Z][A-Za-z0-9]{0,31}", model)
         or keyword.iskeyword(model)
-        or model == "TimeStampedModel"
+        or model in {"TimeStampedModel", "Meta"}
     ):
         raise UsageError("Choose a singular model with --model, e.g. --model Product.")
     return model
@@ -71,8 +73,12 @@ def _check_path(root: Path, rel: str) -> Path:
     return path
 
 
-def add_crud(root: Path, key: str, model: str | None, dry_run: bool) -> list[str]:
+def add_crud(root: Path, key: str, model: str | None, dry_run: bool, *, schema=None) -> list[str]:
     root = root.resolve()
+    if schema:
+        if model and schema.get("model", model) != model:
+            raise UsageError("Match --model to schema.model")
+        model = schema.get("model", model)
     model = model_name(key, model)
     manifest = load_manifest(root)
     if manifest.template_id != "django-labb" or not manifest.dashboard:
@@ -98,25 +104,46 @@ def add_crud(root: Path, key: str, model: str | None, dry_run: bool) -> list[str
             f"Module {key} conflicts with existing files or registration. No changes made."
         )
 
-    files = render_module(key, model, manifest.tests_enabled, scaffold_environment())
+    if schema and manifest.template_version != GENERATOR_VERSION:
+        raise UsageError("Run lazy-lanzy upgrade before using --schema.")
+    definition = (schema or STANDARD) if manifest.template_version == GENERATOR_VERSION else None
+    env = scaffold_environment()
+    if definition is None:
+        # Keep new default modules compatible with the host project's table API.
+        baseline = BASELINES.get(manifest.template_version)
+        if not baseline or manifest.template_version == "0.5.0":
+            raise GenerationError("Run lazy-lanzy upgrade before adding modules.")
+        ref = resources("lazy_lanzy").joinpath(f"reference_{baseline}.json")
+        env = env.overlay(loader=DictLoader(json.loads(ref.read_text(encoding="utf8"))))
+    files = render_module(key, model, manifest.tests_enabled, env, schema=definition)
     modules[key] = model
     data = manifest.raw
+    if definition:
+        data.setdefault("modules", {})[key] = {
+            "model": model,
+            "version": 1,
+            "schema": schema,
+            "generator": GENERATOR_VERSION,
+        }
     data["files"]["scaffold"] = sorted(set(manifest.scaffold_files) | set(files) | {REGISTRY})
     if not dry_run:
         _install(root, root / app, files, {registry: modules, metadata: data})
     return [*files, REGISTRY, MANIFEST_FILENAME]
 
 
-def render_module(key, model, tests_enabled, env, *, legacy=False):
+def render_module(key, model, tests_enabled, env, *, legacy=False, schema=None):
     app = f"apps/{key}"
     test = f"tests/test_crud_{key}.py"
     context = dict(
+        **context_for(schema),
         key=key,
         model=model,
         title=key.replace("_", " ").title(),
         label=re.sub(r"(?<!^)(?=[A-Z])", " ", model).lower(),
     )
     files = {f"{app}/__init__.py": "", f"{app}/migrations/__init__.py": ""}
+    if schema:
+        files[f"{app}/table_config.py"] = context["config_source"]
     templates = {
         f"{app}/{part}.py": part for part in ("apps", "models", "forms", "views", "urls", "admin")
     }
@@ -126,7 +153,7 @@ def render_module(key, model, tests_enabled, env, *, legacy=False):
     for page in ("list", "detail", "form", "delete"):
         templates[f"{app}/templates/{key}/{page}.html"] = page + ".html"
     if tests_enabled:
-        templates[test] = "tests"
+        templates[test] = "schema_tests" if context["custom"] else "tests"
     try:
         for rel, template in templates.items():
             files[rel] = env.get_template(f"crud/{template}.j2").render(context)

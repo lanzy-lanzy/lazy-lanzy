@@ -3,7 +3,7 @@
 <c-dashboard.page_header title="Delete [[ label ]]" description="[[ title ]]" />
 <form method="post" {% if in_modal %}up-submit up-target="#record-layer" up-fail-target="#record-layer" up-history="false" up-disable action="{{ request.get_full_path }}"{% endif %} class="dash-card dash-panel crud">
     {% csrf_token %}
-    <h2>Delete “{{ record.name }}”?</h2>
+    <h2>Delete “{{ record }}”?</h2>
     <p>This permanently removes the record.</p>
     <div class="record-actions">
         <a {% if in_modal %}up-dismiss{% endif %} href="{% if record and not request.GET.from_list %}{% url '[[ key ]]:detail' record.pk %}{% else %}{{ table.back }}{% endif %}">Cancel</a>

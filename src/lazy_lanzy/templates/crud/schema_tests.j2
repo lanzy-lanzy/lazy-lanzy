@@ -1,0 +1,94 @@
+"""Contract tests for this module's form, table, report and permissions."""
+
+import pytest
+from django.contrib.auth.models import Permission
+from django.urls import reverse
+
+from apps.[[ key ]] import models
+
+pytestmark = pytest.mark.django_db
+Record = models.[[ model ]]
+config = Record.table_config
+SAMPLE = [[ sample ]]  # noqa: E501
+
+
+def url(action, *args):
+    return reverse("[[ key ]]:" + action, args=args)
+
+
+@pytest.fixture
+def member(client, django_user_model):
+    user = django_user_model.objects.create_user("member")
+    client.force_login(user)
+    return user
+
+
+def grant(user, *actions):
+    for action in actions:
+        user.user_permissions.add(Permission.objects.get(
+            content_type__app_label="[[ key ]]", codename=f"{action}_[[ model|lower ]]"
+        ))
+
+
+def test_create_and_edit(client, member):
+    grant(member, "view", "add", "change", "delete")
+    assert client.post(url("create"), SAMPLE).status_code == 302
+    item = Record.objects.get()
+    assert client.get(url("detail", item.pk)).status_code == 200
+    assert client.post(url("edit", item.pk), SAMPLE).status_code == 302
+    assert client.post(url("delete", item.pk)).status_code == 302
+    assert not Record.objects.exists()
+
+
+@pytest.mark.parametrize("size", [10, 100])
+def test_pagination(client, member, django_assert_num_queries, size):
+    from apps.core.tables import Table
+
+    grant(member, "view")
+    records = Record.objects.bulk_create(Record(**SAMPLE) for _ in range(100))
+    req = client.get(url("list"), {"size": size, "sort": "__invalid"}).wsgi_request
+    req.user.get_all_permissions()
+    with django_assert_num_queries(2):
+        rows = Table(req, Record).context()["rows"]
+    assert [row.pk for row, *_ in rows] == [r.pk for r in records[:size]]
+
+
+@pytest.mark.parametrize("actions", [(), ("view",), ("export",), ("view", "export")])
+def test_csv(client, member, actions):
+    grant(member, *actions)
+    Record.objects.create(**SAMPLE)
+    path = url("list")
+    post = {"action": "export", "fields": ["unauthorized"], "range": "filtered"}
+    assert client.post(path, post).status_code == 403
+    if not config.EXPORT_FIELDS:
+        return
+    post["fields"] = list(config.EXPORT_FIELDS)
+    if len(actions) < 2:
+        assert client.post(path, post).status_code == 403
+        return
+    post["pick"] = list(client.post(path, {"action": "select"}).json()["tokens"].values())
+    for mode in ("selected", "page", "filtered"):
+        response = client.post(path, {**post, "range": mode})
+        assert response["Content-Type"].startswith("text/csv")
+        header = response.content.decode("utf-8-sig").splitlines()[0]
+        assert header.split(",") == list(config.EXPORT_FIELDS)
+
+
+def test_status(client, member):
+    from apps.core.reports import report
+
+    grant(member, "view", "change")
+    item = Record.objects.create(**SAMPLE)
+    path = url("list")
+    response = client.get(path)
+    row = report(response.wsgi_request, module="[[ key ]]")["rows"][0]
+    assert ("active" in row) == bool(config.ACTIVE_FIELD)
+    if not config.ACTIVE_FIELD:
+        assert client.post(path, {"action": "activate"}).status_code == 403
+        return
+    action = "deactivate" if getattr(item, config.ACTIVE_FIELD) else "activate"
+    pick = response.context["rows"][0][-1]
+    review = client.post(path, {"action": action, "pick": pick})
+    client.post(path, {"action": action, "confirm": review.context["token"]})
+    item.refresh_from_db()
+    assert getattr(item, config.ACTIVE_FIELD) == (action == "activate")

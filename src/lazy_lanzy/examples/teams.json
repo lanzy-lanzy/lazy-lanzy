@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "model": "Team",
+  "display": "title",
+  "active_field": "enabled",
+  "fields": {
+    "title": {"type":"string","max_length":80},
+    "enabled": {"type":"boolean","default":true},
+    "capacity": {"type":"integer","required":false},
+    "rate": {"type":"decimal","max_digits":8,"decimal_places":2,"default":"0.00"}
+  },
+  "table": {
+    "columns":["title","enabled","capacity","rate"],
+    "filters":["enabled"],
+    "sort":["title","rate"]
+  }
+}

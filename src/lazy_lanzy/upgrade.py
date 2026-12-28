@@ -17,6 +17,7 @@ from .errors import GenerationError
 from .generator import scaffold_context, scaffold_environment
 from .inspection import inspect_project, load_manifest
 from .registry import registry
+from .schema import STANDARD
 
 MANIFEST = config.MANIFEST_FILENAME
 NEW = (
@@ -206,6 +207,7 @@ def plan_upgrade(root, keep=()):
     if m.template_version not in config.BASELINES or not target:
         raise GenerationError("No verified baseline for this template version. Review manually.")
     if m.template_id != config.DEFAULT_TEMPLATE and m.template_version not in {
+        "0.6.9",
         "0.6.8",
         "0.6.7",
         "0.6.4",
@@ -278,10 +280,10 @@ def plan_upgrade(root, keep=()):
                 result.conflicts.append(directory)
                 result.reasons[directory] = "existing directory, review before installing widgets"
                 result.originals[directory] = result.candidates[directory] = b""
-        additions = set() if m.template_version == "0.6.8" else set(config.LAYOUT_FILES)
-        if m.template_version not in {"0.6.6", "0.6.7", "0.6.8"}:
+        additions = set() if m.template_version in {"0.6.8", "0.6.9"} else set(config.LAYOUT_FILES)
+        if m.template_version not in {"0.6.6", "0.6.7", "0.6.8", "0.6.9"}:
             additions.update(config.EDITOR_FILES)
-        if m.template_version not in {"0.6.5", "0.6.6", "0.6.7", "0.6.8"}:
+        if m.template_version not in {"0.6.5", "0.6.6", "0.6.7", "0.6.8", "0.6.9"}:
             additions.update(config.WIDGET_FILES)
         if legacy:
             additions.update(NEW)
@@ -304,17 +306,34 @@ def plan_upgrade(root, keep=()):
                 for f in folder.glob("*.py")
                 if f.name not in {"__init__.py", "0001_initial.py", "0002_export.py"}
             ]
-            if legacy and (not result.originals[initial] or extra):
+            for extra_path in extra:
+                rel = extra_path.relative_to(root).as_posix()
+                result.originals[rel] = read(root, rel)
+                if rel not in keep or legacy:
+                    result.conflicts.append(rel)
+                    result.candidates[rel] = result.originals[rel] or b""
+                    result.reasons[rel] = (
+                        "custom migration history, preserve applied migrations and review dependencies"
+                    )
+            if not result.originals[initial]:
                 result.conflicts.append(initial)
                 result.candidates[initial] = old[initial].encode()
-                result.reasons[initial] = (
-                    "custom migration history, preserve applied migrations and reconcile "
-                    "the export permission manually"
-                    if extra
-                    else "missing initial migration"
-                )
-            for rel, new in render_module(key, model, m.tests_enabled, env).items():
+                result.reasons[initial] = "missing initial migration"
+            for rel, new in render_module(
+                key, model, m.tests_enabled, env, schema=STANDARD
+            ).items():
                 if "/migrations/" in rel and rel in old:
+                    original = read(root, rel)
+                    result.originals[rel] = original
+                    if original is not None and rel in keep:
+                        continue
+                    normalized = original.replace(b"\r\n", b"\n") if original is not None else None
+                    if normalized != old[rel].encode() and rel not in result.conflicts:
+                        result.conflicts.append(rel)
+                        result.candidates[rel] = old[rel].encode()
+                        result.reasons[rel] = (
+                            "divergent migration, review history and preserve applied migrations"
+                        )
                     continue
                 result.compare(rel, old.get(rel), new, keep)
                 paths.add(rel)
@@ -349,6 +368,17 @@ def plan_upgrade(root, keep=()):
                 for app in facts.apps
             ),
         )
+    from .inspection import _model_classes_from_source
+
+    projected = []
+    for model in facts.models:
+        if model.file in result.updates:
+            classes = _model_classes_from_source(
+                result.updates[model.file].decode(), model.file, model.app
+            )
+            model = next((item for item in classes if item.name == model.name), model)
+        projected.append(model)
+    facts = replace(facts, models=tuple(projected), planned_sources=result.updates.copy())
     added = [rel for rel in result.updates if "/migrations/" in rel]
     facts = replace(
         facts,

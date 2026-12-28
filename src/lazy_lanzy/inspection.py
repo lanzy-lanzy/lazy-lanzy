@@ -64,6 +64,7 @@ class Manifest:
     def to_dict(self) -> dict[str, Any]:
         """Return the JSON-serializable manifest representation."""
         return {
+            **({"modules": self.raw["modules"]} if "modules" in self.raw else {}),
             "schema_version": self.schema_version,
             "generator": {"name": self.generator_name, "version": self.generator_version},
             "template": {"id": self.template_id, "version": self.template_version},
@@ -380,6 +381,7 @@ class ProjectFacts:
     labb_packages: tuple[str, ...]
     node_modules_present: bool
     uv_lock_present: bool
+    planned_sources: dict[str, bytes] = field(default_factory=dict, repr=False)
 
     def file_present(self, relative_path: str) -> bool:
         return self.files_present.get(relative_path, False)

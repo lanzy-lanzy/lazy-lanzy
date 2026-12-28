@@ -745,6 +745,7 @@ def print_crud_summary(
     *,
     module: str,
     model: str,
+    table: dict,
     files: Sequence[str],
     dry_run: bool,
     root: Path,
@@ -768,6 +769,23 @@ def print_crud_summary(
             ],
         )
 
+        if dry_run:
+            print_configuration(
+                ui,
+                "Module settings",
+                [
+                    ("Migrations", f"CreateModel {model}, AlterModelOptions (export)"),
+                    ("Display", table["DISPLAY"]),
+                    ("Status", table["ACTIVE_FIELD"] or "None"),
+                    *(
+                        (key, ", ".join(table[key]) or "None")
+                        for key in ("COLUMNS", "SEARCH", "FILTERS", "SORT", "EXPORT_FIELDS")
+                    ),
+                ],
+            )
+            print_section(ui, "Permissions")
+            for action in ("view", "add", "change", "delete", "export"):
+                ui.stdout.print(f"  {module}.{action}_{model_perm}")
         print_section(ui, "Preview" if dry_run else "Generated")
         groups = [
             (

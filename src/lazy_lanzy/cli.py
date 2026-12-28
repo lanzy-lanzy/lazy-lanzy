@@ -301,6 +301,9 @@ def crud(
     ctx: typer.Context,
     module: Annotated[str, typer.Argument(help="Module name, such as products.")],
     path: Annotated[Path | None, typer.Option("--path", help="Generated project root.")] = None,
+    schema: Annotated[
+        Path | None, typer.Option("--schema", help="Version 1 JSON module definition.")
+    ] = None,
     model: Annotated[str | None, typer.Option("--model", help="Singular model class name.")] = None,
     dry_run: Annotated[
         bool, typer.Option("--dry-run", help="Preview without writing files.")
@@ -318,13 +321,17 @@ def crud(
         from lazy_lanzy.crud import add_crud, model_name
 
         root = _require_project_root(path)
-        resolved_model = model_name(module, model)
+        from lazy_lanzy.schema import STANDARD, context_for, load_schema
+
+        definition = load_schema(schema, model) if schema else None
+        resolved_model = model_name(module, (definition or {}).get("model", model))
         print_header(ui, "CRUD generator", compact=True)
-        files = add_crud(root, module, model, dry_run)
+        files = add_crud(root, module, model, dry_run, schema=definition)
         print_crud_summary(
             ui,
             module=module,
             model=resolved_model,
+            table=context_for(definition or STANDARD)["table"],
             files=files,
             dry_run=dry_run,
             root=root,

@@ -3,11 +3,15 @@
 <c-dashboard.page_header title="[[ model ]]" description="[[ title ]] · Record details" />
 <section class="dash-card dash-panel crud">
     {% for message in messages %}<p role="status">{{ message }}</p>{% endfor %}
-    <div class="panel-head"><h2>{{ record.name }}</h2>
+[% if custom %]    <h2>{{ record }}</h2>
+    <dl>{% for label,value in record.record_details %}
+        <dt>{{ label|capfirst }}</dt><dd class="record-notes">{{ value|default_if_none:"—"|linebreaksbr }}</dd>
+    {% endfor %}</dl>
+[% else %]    <div class="panel-head"><h2>{{ record.name }}</h2>
         {% if record.active %}<span class="order-tag delivered">Active</span>{% else %}<span class="order-tag shipped">Inactive</span>{% endif %}
     </div>
     <div class="record-notes">{{ record.description|default:"No description"|linebreaksbr }}</div>
-    <p>Updated {{ record.updated_at|date:"M j, Y H:i" }}</p>
+[% endif %]    <p>Updated {{ record.updated_at|date:"M j, Y H:i" }}</p>
     <div class="record-actions">
         {% if in_modal %}<a up-dismiss href="{{ table.back }}">Close</a>
         {% else %}<a href="{{ table.back }}">Back to [[ title|lower ]]</a>{% endif %}

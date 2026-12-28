@@ -7,9 +7,10 @@
 <div class="dash-card dash-stats">
 <c-dashboard.stat_card title="Modules" :value="module_count" icon="grid" />
 <c-dashboard.stat_card title="Records" :value="total" icon="chart" />
-<c-dashboard.stat_card title="Active records" :value="active" icon="pulse" />
+{% if status_modules %}<c-dashboard.stat_card title="Active records" :value="active" icon="pulse" />{% endif %}
 <c-dashboard.stat_card title="Created in period" :value="created" icon="trend" />
 </div>
+{% if status_modules != module_count %}<p>Status counts cover {{ status_modules }} of {{ module_count }} modules with a mapped status.</p>{% endif %}
 {% elif kind == "bar-chart" and widget.source.operation != "distribution" %}
 <section class="dash-card dash-panel wide">
 <h2>{{ title }}</h2>
@@ -34,7 +35,7 @@
 <div class="grid-scroll">
 <c-dashboard.data_table caption="Module comparison">
 <thead><tr><th scope="col">Module</th><th scope="col">Total</th><th scope="col">Created in period</th><th scope="col">Active</th><th scope="col">Inactive</th><th scope="col">Last update</th></tr></thead>
-<tbody>{% for row in rows %}<tr><th scope="row"><a href="{{ row.url }}">{{ row.label }}</a></th><td>{{ row.total }}</td><td>{{ row.created|default_if_none:"—" }}</td><td>{{ row.active|default_if_none:"—" }}</td><td>{{ row.inactive|default_if_none:"—" }}</td><td>{{ row.latest|date:"M j, Y"|default:"—" }}</td></tr>{% endfor %}</tbody>
+<tbody>{% for row in rows %}<tr><th scope="row"><a href="{{ row.url }}">{{ row.label }}</a></th><td>{{ row.total }}</td><td>{{ row.created|default_if_none:"—" }}</td><td>{% if "active" in row %}{{ row.active }}{% else %}—{% endif %}</td><td>{% if "inactive" in row %}{{ row.inactive }}{% else %}—{% endif %}</td><td>{{ row.latest|date:"M j, Y"|default:"—" }}</td></tr>{% endfor %}</tbody>
 </c-dashboard.data_table></div>
 {% else %}<c-dashboard.empty_state>{% if query %}No matches. Clear the module filter.{% elif user.is_superuser %}Use lazy-lanzy add crud to add your first module, then run migrations.{% else %}No modules available. Contact your administrator to request access.{% endif %}</c-dashboard.empty_state>{% endif %}
 </section>

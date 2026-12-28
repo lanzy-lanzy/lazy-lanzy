@@ -1,4 +1,4 @@
-<section class="dash-card dash-panel crud workspace-table" data-scope="{{ table.storage }}" data-module="{{ prefix }}{{ table.key }}">
+<section class="dash-card dash-panel crud workspace-table" data-scope="{{ table.storage }}" data-version="{{ table.config.VERSION|default:1 }}" data-module="{{ prefix }}{{ table.key }}">
 <div class="panel-head"><h2>{{ title }} ({{ page.paginator.count }})</h2>
 <div class="record-actions">
 <details class="column-menu"><summary class="dash-action"><c-components.icon name="sliders" />Columns</summary>
@@ -8,11 +8,19 @@
 {% for message in messages %}<div role="status" class="notice">{{ message }} <button type="button" onclick="this.parentElement.remove()" aria-label="Dismiss">×</button></div>{% endfor %}
 <form class="dash-filter" method="get">
 {% for k,v in preserved %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
-<label>Search<input type="search" name="{{ prefix }}q" value="{{ query }}" placeholder="Search {{ title|lower }}"></label>
+{% if table.search %}<label>Search<input type="search" name="{{ prefix }}q" value="{{ query }}" placeholder="Search {{ title|lower }}"></label>{% endif %}
+{% if table.custom %}
+{% for name,label,value,choices in table.controls %}
+<label>{{ label }}{% if choices %}<select class="dash-action" name="{{ prefix }}{{ name }}"><option value="">All</option>
+{% for code,text in choices %}<option value="{{ code }}" {% if code == value %}selected{% endif %}>{{ text }}</option>{% endfor %}</select>
+{% else %}<input type="date" name="{{ prefix }}{{ name }}" value="{{ value }}">{% endif %}</label>
+{% endfor %}
+{% else %}
 <label>Status<select class="dash-action" name="{{ prefix }}status"><option value="">All</option><option value="active" {% if status == "active" %}selected{% endif %}>Active</option><option value="inactive" {% if status == "inactive" %}selected{% endif %}>Inactive</option></select></label>
 <label>{% if table.users %}Joined{% else %}Updated{% endif %} from<input type="date" name="{{ prefix }}start" value="{{ request.GET.start }}"></label>
 <label>Through<input type="date" name="{{ prefix }}end" value="{{ request.GET.end }}"></label>
-<label>Sort<select class="dash-action" name="{{ prefix }}sort">{% for key,label,link in columns %}<option value="{{ key }}" {% if table.sort == key %}selected{% endif %}>{{ label }} ↑</option><option value="-{{ key }}" {% if table.sort == '-'|add:key %}selected{% endif %}>{{ label }} ↓</option>{% endfor %}</select></label>
+{% endif %}
+{% if sort_options %}<label>Sort<select class="dash-action" name="{{ prefix }}sort">{% for key,label in sort_options %}<option value="{{ key }}" {% if table.sort == key %}selected{% endif %}>{{ label }} ↑</option><option value="-{{ key }}" {% if table.sort == '-'|add:key %}selected{% endif %}>{{ label }} ↓</option>{% endfor %}</select></label>{% endif %}
 <label>Rows<select class="dash-action" name="{{ prefix }}size">{% for size in sizes %}<option {% if size == table.size %}selected{% endif %}>{{ size }}</option>{% endfor %}</select></label>
 <button class="dash-action"><c-components.icon name="filter" />Filter</button><a href="{{ clear|default:table.base }}">Clear</a>
 </form>
@@ -39,14 +47,21 @@
 <div class="grid-scroll">
 <c-dashboard.data_table :caption="title">
 <thead><tr><th scope="col"><input type="checkbox" hidden data-page aria-label="Select this page"></th>
-{% for key,label,link in columns %}<th scope="col" data-cell="{{ key }}" {% if table.sort == key %}aria-sort="ascending"{% elif table.sort == '-'|add:key %}aria-sort="descending"{% endif %}><a href="?{{ link }}">{{ label }} {% if table.sort == key %}↑{% elif table.sort == '-'|add:key %}↓{% endif %}</a></th>{% endfor %}
+{% for key,label,link in columns %}<th scope="col" data-cell="{{ key }}" {% if table.sort == key %}aria-sort="ascending"{% elif table.sort == '-'|add:key %}aria-sort="descending"{% endif %}>{% if link %}<a href="?{{ link }}">{{ label }} {% if table.sort == key %}↑{% elif table.sort == '-'|add:key %}↓{% endif %}</a>{% else %}{{ label }}{% endif %}</th>{% endfor %}
 {% if table.users %}<th scope="col">Role</th>{% endif %}<th scope="col">Actions</th></tr></thead>
 <tbody>
 {% for obj,role,choices,token in rows %}
 <tr><td>{% if table.actions.change or table.actions.delete or table.actions.export %}<input type="checkbox" name="pick" form="{{ prefix }}batch" data-id="{{ obj.pk }}" value="{{ token }}" aria-label="Select {{ obj }}" {% if not token %}disabled{% endif %}>{% endif %}</td>
-<th scope="row" data-cell="{{ table.name }}">{% if table.users %}{{ obj.username }}{% if obj == request.user %} (you){% endif %}<small>{{ obj.email }}</small>{% else %}<a {% if obj.description|length <= 320 %}up-follow up-layer="new" up-mode="modal" up-target="#record-layer" up-history="false" up-cache="false" up-on-accepted="up.reload('#dashboard-main', {layer: 'root', cache: false})"{% endif %} href="{{ table.base }}{{ obj.pk }}/?{{ params }}&amp;from_list=1">{{ obj.name }}</a>{% endif %}</th>
+{% if table.custom %}
+{% for key,label,value in obj.table_cells %}
+{% if forloop.first %}<th scope="row" data-cell="{{ key }}"><a href="{{ table.base }}{{ obj.pk }}/?{{ params }}&amp;from_list=1">{{ value|default_if_none:"—" }}</a></th>
+{% else %}<td data-cell="{{ key }}" data-label="{{ label }}">{{ value|default_if_none:"—" }}</td>{% endif %}
+{% endfor %}
+{% else %}
+<th scope="row" data-cell="{{ table.name }}">{% if table.users %}{{ obj.username }}{% if obj == request.user %} (you){% endif %}<small>{{ obj.email }}</small>{% else %}<a {% if table.custom or obj.description|length <= 320 %}up-follow up-layer="new" up-mode="modal" up-target="#record-layer" up-history="false" up-cache="false" up-on-accepted="up.reload('#dashboard-main', {layer: 'root', cache: false})"{% endif %} href="{{ table.base }}{{ obj.pk }}/?{{ params }}&amp;from_list=1">{{ obj.name }}</a>{% endif %}</th>
 <td data-cell="{{ table.active }}">{% if obj.active or obj.is_active %}<span class="order-tag delivered">Active</span>{% else %}<span class="order-tag shipped">Inactive</span>{% endif %}</td>
 <td data-cell="{{ table.date }}">{% if table.users %}{{ obj.date_joined|date:"M j, Y" }}{% else %}{{ obj.updated_at|date:"M j, Y" }}{% endif %}</td>
+{% endif %}
 {% if table.users %}<td>{{ role }}</td>{% endif %}
 <td>{% if table.users %}{% if choices %}
 <details class="row-menu"><summary aria-label="Actions for {{ obj }}">•••</summary>
@@ -60,8 +75,8 @@
 {% if obj.is_active %}<button class="dash-action" name="action" value="deactivate">Deactivate</button>{% else %}<button class="dash-action" name="action" value="activate">Activate</button>{% endif %}
 </form></details>{% else %}Protected{% endif %}{% else %}
 <div class="table-actions">
-<a {% if obj.description|length <= 320 %}up-follow up-layer="new" up-mode="modal" up-target="#record-layer" up-history="false" up-cache="false" up-on-accepted="up.reload('#dashboard-main', {layer: 'root', cache: false})"{% endif %} class="dash-action" href="{{ table.base }}{{ obj.pk }}/?{{ params }}&amp;from_list=1"><c-components.icon name="eye" />View</a>
-{% if table.actions.change %}<a up-follow up-layer="new" up-mode="modal" up-target="#record-layer" up-history="false" up-cache="false" up-on-accepted="up.reload('#dashboard-main', {layer: 'root', cache: false})" class="dash-action" href="{{ table.base }}{{ obj.pk }}/edit/?{{ params }}&amp;from_list=1"><c-components.icon name="edit" />Edit</a>{% endif %}
+<a {% if table.custom or obj.description|length <= 320 %}up-follow up-layer="new" up-mode="modal" up-target="#record-layer" up-history="false" up-cache="false" up-on-accepted="up.reload('#dashboard-main', {layer: 'root', cache: false})"{% endif %} class="dash-action" href="{{ table.base }}{{ obj.pk }}/?{{ params }}&amp;from_list=1"><c-components.icon name="eye" />View</a>
+{% if table.can_edit %}<a up-follow up-layer="new" up-mode="modal" up-target="#record-layer" up-history="false" up-cache="false" up-on-accepted="up.reload('#dashboard-main', {layer: 'root', cache: false})" class="dash-action" href="{{ table.base }}{{ obj.pk }}/edit/?{{ params }}&amp;from_list=1"><c-components.icon name="edit" />Edit</a>{% endif %}
 {% if table.actions.delete %}<a up-follow up-layer="new" up-mode="modal" up-target="#record-layer" up-history="false" up-cache="false" up-on-accepted="up.reload('#dashboard-main', {layer: 'root', cache: false})" class="dash-action danger" href="{{ table.base }}{{ obj.pk }}/delete/?{{ params }}&amp;from_list=1"><c-components.icon name="trash" />Delete</a>{% endif %}
 </div>{% endif %}</td></tr>
 {% endfor %}
@@ -69,5 +84,5 @@
 </c-dashboard.data_table></div>
 <nav class="record-actions" aria-label="Pages">{{ page.start_index }}–{{ page.end_index }} of {{ page.paginator.count }}
 {% for n,link in pages %}{% if link %}<a class="dash-action" {% if n == page.number %}aria-current="page"{% endif %} href="?{{ link }}">{{ n }}</a>{% else %}…{% endif %}{% endfor %}</nav>
-{% else %}<c-dashboard.empty_state>{% if query or status or request.GET.start or request.GET.end %}No matches. Try clearing the filters.{% else %}No {{ title|lower }} yet.{% endif %}</c-dashboard.empty_state>{% endif %}
+{% else %}<c-dashboard.empty_state>{% if table.conditions or query or status or request.GET.start or request.GET.end %}No matches. Try clearing the filters.{% else %}No {{ title|lower }} yet.{% endif %}</c-dashboard.empty_state>{% endif %}
 </section>

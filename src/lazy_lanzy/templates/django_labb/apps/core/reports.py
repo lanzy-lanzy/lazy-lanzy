@@ -35,8 +35,9 @@ def report(request, analytics=False, *, module=None, limit=5, recent_rows=True, 
         fields = {f.name for f in model._meta.fields}
         qs = visible(request.user, model)
         stats = {"total": Count("pk")}
-        if "active" in fields:
-            stats["active"] = Count("pk", filter=Q(active=True))
+        active = getattr(getattr(model, "table_config", None), "ACTIVE_FIELD", "active")
+        if active and active in fields:
+            stats["active"] = Count("pk", filter=Q(**{active: True}))
         if "updated_at" in fields:
             stats["latest"] = Max("updated_at")
             if recent_rows:
@@ -79,5 +80,6 @@ def report(request, analytics=False, *, module=None, limit=5, recent_rows=True, 
         recent=sorted(recent, reverse=True)[:limit],
         start=start,
         end=end,
+        status_modules=sum("active" in r for r in rows),
         active=sum(r.get("active", 0) for r in rows),
     )

@@ -1,18 +1,27 @@
 from django.db import models
 
 from apps.common.models import TimeStampedModel
-
+[% if configured %]
+from . import table_config
+[% endif %]
 
 class [[ model ]](TimeStampedModel):
-    name = models.CharField(max_length=150)
-    description = models.TextField(blank=True)
-    active = models.BooleanField(default=True)
-
+[% if configured %]    table_config = table_config
+[% endif %][% for name,code in field_defs %]    [[ name ]] = [[ code ]]  # noqa: E501
+[% endfor %]
     class Meta:
         permissions = [("export_[[ model|lower ]]", "Can export records")]
-        ordering = ["name", "pk"]
+        ordering = ["[[ display ]]", "pk"]
         verbose_name = "[[ label ]]"
         verbose_name_plural = "[[ title|lower ]]"
 
     def __str__(self):
-        return self.name
+        return self.[[ display ]]
+[% if custom %]
+    @property
+    def record_details(self):
+        return [
+            (field.verbose_name, field.value_from_object(self))
+            for field in self._meta.fields if field.editable and not field.primary_key
+        ]
+[% endif %]

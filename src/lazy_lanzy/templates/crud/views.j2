@@ -9,7 +9,8 @@ from apps.core.tables import Table, visible
 
 from . import models
 from .forms import RecordForm
-
+[% if configured %]from .table_config import EXPORT_FIELDS
+[% endif %]
 MODEL = "[[ key ]].{}_[[ model|lower ]]"
 
 
@@ -23,7 +24,7 @@ def protected(action="view"):
     return decorate
 
 
-EXPORT_FIELDS = ("name", "active", "updated_at", "description")
+[% if not configured %]EXPORT_FIELDS = ("name", "active", "updated_at", "description")[% endif %]
 
 
 @protected()

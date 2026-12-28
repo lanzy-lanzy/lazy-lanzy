@@ -7,7 +7,7 @@ class Migration(migrations.Migration):
         migrations.AlterModelOptions(
             name="[[ model|lower ]]",
             options={
-                "ordering": ["name", "pk"],
+                "ordering": ["[[ display ]]", "pk"],
                 "verbose_name": "[[ label ]]",
                 "verbose_name_plural": "[[ title|lower ]]",
                 "permissions": [("export_[[ model|lower ]]", "Can export records")],

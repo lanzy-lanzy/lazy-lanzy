@@ -115,6 +115,15 @@ def test_generated_project_install_tests_css_and_server(tmp_path: Path, style: s
     if style:
         for name in ("products", "suppliers"):
             add_crud(root, name, None, False)
+        from lazy_lanzy.schema import load_schema
+
+        for name in ("tickets", "teams"):
+            example = Path(__file__).parents[1] / "src" / "lazy_lanzy" / "examples" / f"{name}.json"
+            add_crud(root, name, None, False, schema=load_schema(example, None))
+
+        (root / "tests/test_schema_workflow.py").write_bytes(
+            Path(__file__).with_name("schema_workflow.py").read_bytes()
+        )
 
     # Real dependency resolution happens here, not during init without --lock.
     _ok(_run([uv, "sync"], cwd=root), "uv sync")
@@ -209,6 +218,7 @@ assert reverse("core:home") == "/dashboard/"
 assert reverse("core:analytics") == "/dashboard/analytics/"
 assert reverse("core:settings") == "/dashboard/settings/"
 assert reverse("core:users") == "/dashboard/users/"
+assert reverse("tickets:list") == "/dashboard/tickets/"
 assert reverse("products:list") == "/dashboard/products/"
 assert reverse("suppliers:list") == "/dashboard/suppliers/"
 assert client.get("/").status_code == 200
@@ -356,7 +366,7 @@ def distributions(tmp_path_factory):
     "kind", ["clean", "standard", "blank", "django-portfolio", "django-rest-api"]
 )
 def test_installed_starters(tmp_path, kind, distributions):
-    suffix = "*.tar.gz" if kind in ("clean", "django-portfolio") else "*.whl"
+    suffix = "*.tar.gz" if kind in ("clean", "blank", "django-portfolio") else "*.whl"
     package = next(distributions.glob(suffix))
     tools = tmp_path / "tools"
     _ok(_run(["uv", "venv", str(tools)], cwd=tmp_path), "venv")
@@ -378,6 +388,18 @@ def test_installed_starters(tmp_path, kind, distributions):
 
     if kind in ("standard", "blank"):
         run(cli, "add", "crud", "projects")
+        example = _ok(
+            _run(
+                [
+                    str(python),
+                    "-c",
+                    "import lazy_lanzy, pathlib; print(pathlib.Path(lazy_lanzy.__file__).parent / 'examples/tickets.json')",
+                ],
+                cwd=root,
+            ),
+            "installed schema",
+        ).strip()
+        run(cli, "add", "crud", "tickets", "--schema", example)
     run(cli, "docs")
     run(cli, "check", "--strict")
     run(cli, "docs", "--dry-run")

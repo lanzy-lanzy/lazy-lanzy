@@ -1,6 +1,6 @@
 # Lazy-Lanzy implementation plan and release roadmap
 
-**Current release** — [v0.6.9](CHANGELOG.md), accessibility and performance. **Next proposal** — v0.7.0, configurable CRUD. Configurable CRUD fields remain planned for v0.7.0.
+**Current release** — [v0.7.0](CHANGELOG.md) adds [schema-driven CRUD](docs/schema.md).
 
 ## Revised release roadmap
 
@@ -162,7 +162,7 @@ Refactored the CLI presentation layer under `src/lazy_lanzy/ui/` with semantic c
 
 Keep the icon-only desktop toggle on the sidebar divider. Pin Users and Settings below the workspace, keep admin in the staff account menu and preserve direct access to Health and the development gallery. Use Unpoly dialogs for short record details and common writes. Retain full pages for long details and JavaScript-disabled browsers. See the [release notes](CHANGELOG.md) for upgrade coverage.
 
-## Recommendation for v0.7.0
+## v0.7.0 design rationale
 
 Let developers describe a record once and generate a working Django module around it. A developer building a ticket tracker should be able to choose a subject, priority and due date and immediately get a matching form, table, detail page, migration, permissions and tests.
 
@@ -170,7 +170,7 @@ Today [the generated model](src/lazy_lanzy/templates/crud/models.j2) and [form](
 
 **Release goal** — Generate two working modules with different fields in the same dashboard, without editing shared Python, HTML or JavaScript. Keep the existing one-command starter and preserve developer ownership of generated code.
 
-## Proposed v0.7.0 developer workflow
+## v0.7.0 developer workflow
 
 Run the existing initialization command and enter the generated project.
 
@@ -179,7 +179,7 @@ lazy-lanzy init team-workspace --dashboard --yes
 Set-Location team-workspace
 ```
 
-Save this proposed input as `tickets.json`. The filenames and field names are examples. No ticket-specific behavior belongs in the generator.
+Save this input as `tickets.json`. The filenames and field names are examples. No ticket-specific behavior belongs in the generator.
 
 ```json
 {
@@ -202,7 +202,7 @@ Save this proposed input as `tickets.json`. The filenames and field names are ex
 }
 ```
 
-Use the proposed `--schema` option to preview and generate the module. Only the two lines with that option require v0.7.0.
+Use the `--schema` option to preview and generate the module. Only the two lines with that option require v0.7.0.
 
 ```powershell
 lazy-lanzy add crud tickets --schema tickets.json --dry-run

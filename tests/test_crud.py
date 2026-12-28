@@ -95,3 +95,113 @@ def test_rollback(tmp_path, monkeypatch):
     assert command(root, "products").exit_code != 0
     assert snapshot(root) == before
     assert not (root / "apps/products").exists()
+
+
+def test_schema_cli(tmp_path, monkeypatch):
+    import json
+
+    root = project(tmp_path, "--dashboard")
+    path = tmp_path / "tickets.json"
+    sample = Path(__file__).parents[1] / "src/lazy_lanzy/examples/tickets.json"
+    data = json.loads(sample.read_text())
+    path.write_text(json.dumps(data))
+    args = ("tickets", "--schema", str(path))
+    before = snapshot(root)
+    preview = command(root, *args, "--dry-run")
+    assert preview.exit_code == 0, preview.output
+    for item in (
+        "tickets.export_ticket",
+        "CreateModel",
+        "SEARCH",
+        "EXPORT_FIELDS",
+        "table_config.py",
+    ):
+        assert item in preview.output
+    assert command(root, *args, "--model", "Other").exit_code != 0
+    assert snapshot(root) == before
+    replace = Path.replace
+
+    def fail(self, target):
+        if target.name == ".lazy-lanzy.json":
+            raise PermissionError("locked")
+        return replace(self, target)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(Path, "replace", fail)
+        assert command(root, *args).exit_code != 0
+        assert snapshot(root) == before
+    for bad in (
+        '{"version":1,"version":2}',
+        '{"fields":[]}',
+        '{"version":2}',
+        json.dumps(dict(data, table={"sort": ["subject__bad"]})),
+        json.dumps(dict(data, export_fields=["secret"])),
+        json.dumps(dict(data, active_field="due_date")),
+    ):
+        path.write_text(bad)
+        result = command(root, *args)
+        assert result.exit_code and "tickets.json" in result.output
+        assert snapshot(root) == before
+    path.write_text(json.dumps(data))
+    result = command(root, *args)
+    assert result.exit_code == 0, result.output
+    assert command(root, *args).exit_code != 0
+    path.unlink()
+    model = root / "apps/tickets/models.py"
+    model.write_text(
+        model.read_text().replace(
+            "    class Meta:",
+            "    extra = models.IntegerField()\n    class Meta:",
+        )
+    )
+
+    def refresh():
+        assert runner.invoke(cli.app, ["docs", "--path", str(root)]).exit_code == 0
+        return snapshot(root)
+
+    assert refresh() == refresh()
+    docs = (root / "docs/DASHBOARD_GUIDE.md").read_text(encoding="utf8")
+    assert "subject, priority, due_date, notes, extra" in docs and "tickets.export_ticket" in docs
+    assert load_manifest(root).raw["modules"]["tickets"]["schema"] == data
+    assert check_project(root, load_manifest(root), strict=True).ok
+
+
+def test_fields(tmp_path):
+    import pytest
+
+    from lazy_lanzy.schema import field_code, validate
+
+    for name, spec in [
+        ("id", {"type": "string"}),
+        ("save", {"type": "string"}),
+        ("class", {"type": "integer"}),
+        ("bad__key", {"type": "text"}),
+        ("tail_", {"type": "string"}),
+        ("a", {"type": "choice", "choices": ["a", "a"]}),
+        ("a", {"type": "choice", "choices": ["a"], "default": "b"}),
+        ("a", {"type": "decimal", "max_digits": 3, "decimal_places": 2, "default": "10.00"}),
+        ("a", {"type": "date", "default": "2026-02-31"}),
+        ("a", {"type": "integer", "default": True}),
+        ("a", {"type": "boolean", "default": 1}),
+        ("a", {"type": "string", "max_length": 0}),
+        ("a", {"type": "foreign_key"}),
+        ("a", {"type": "text", "unsafe": "bad"}),
+    ]:
+        with pytest.raises(ValueError, match="fields"):
+            validate(
+                {
+                    "version": 1,
+                    "display": "title",
+                    "fields": {"title": {"type": "string"}, name: spec},
+                }
+            )
+    code = field_code({"type": "choice", "choices": ["it's <data>"], "label": "He said 'hello'"})
+    compile(code, "generated", "eval")
+
+
+def test_optional_schema_files(tmp_path):
+    root = project(tmp_path, "--dashboard", "--no-tests", "--no-docs")
+    sample = Path(__file__).parents[1] / "src/lazy_lanzy/examples/teams.json"
+    assert command(root, "teams", "--schema", str(sample)).exit_code == 0
+    assert not (root / "tests").exists() and not (root / "AGENTS.md").exists()
+    assert check_project(root, load_manifest(root), strict=True).ok

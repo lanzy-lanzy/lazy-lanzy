@@ -60,7 +60,9 @@ def records(request, key, model, prefix, limit):
 
     context.update(
         sizes=sorted({table.size, *(s for s in context["sizes"] if not limit or s <= limit)}),
-        columns=[(key, label, url(link)) for key, label, link in context["columns"]],
+        columns=[
+            (key, label, url(link) if link else "") for key, label, link in context["columns"]
+        ],
         pages=[(n, url(link) if link else "") for n, link in context["pages"]],
         prefix=prefix,
         preserved=list(other.items()),
@@ -131,8 +133,10 @@ def compose(request, name, page=None):
 
     def metric(widget, key):
         group = groups[key]
-        if not analytics and (group & {"stat-group", "bar-chart", "recent-records"}
-                              or (not key and "data-table" in group)):
+        if not analytics and (
+            group & {"stat-group", "bar-chart", "recent-records"}
+            or (not key and "data-table" in group)
+        ):
             return {"value": aggregate(widget, key)["total"]}
         return {"value": count(key) if key else sum(count(k) for k in allowed)}
 
@@ -164,9 +168,7 @@ def compose(request, name, page=None):
             html = render_to_string("core/widget.html", ctx, request=request)
         except Exception:
             logger.exception("Widget failed on %s/%s", name, wid)
-            html = mark_safe(
-                '<p role="status">This widget is temporarily unavailable.</p>'
-            )
+            html = mark_safe('<p role="status">This widget is temporarily unavailable.</p>')
         blocks.append((wid, *spans(widget["span"]), html))
     return dict(
         **summary,

@@ -12,7 +12,7 @@
         root.dataset.bound = "yes";
         const all = query => [...root.querySelectorAll(query)];
         const columns = all("[data-column]");
-        const prefs = "columns:" + root.dataset.module;
+        const prefs = "columns:" + root.dataset.module + ":" + root.dataset.version;
         const hidden = storage("localStorage", prefs);
         for (const input of columns) {
             const name = input.dataset.column;
