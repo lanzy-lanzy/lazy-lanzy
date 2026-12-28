@@ -13,10 +13,10 @@ class DashboardLayout(models.Model):
     layout = models.JSONField()
     revision = models.UUIDField(default=uuid.uuid4, editable=False)
 
-    def __str__(self):
-        return f"{self.scope} / {self.page}"
-
     class Meta:
         constraints = [
             models.UniqueConstraint(fields=("scope", "page"), name="unique_dashboard_layout")
         ]
+
+    def __str__(self):
+        return f"{self.scope} / {self.page}"
