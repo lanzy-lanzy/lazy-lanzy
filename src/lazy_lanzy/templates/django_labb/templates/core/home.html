@@ -1,6 +1,19 @@
 [% if dashboard %]{% extends "layouts/dashboard.html" %}
 {% block content %}
-<c-dashboard.page_header :title="page_title" description="[[ project_title ]]" />
+<header class="dash-heading workspace-heading">
+    <h1>{{ page_title }}</h1>
+    {% include "core/customize.html" %}
+    {% if total and first_action %}
+    {% if create_actions|length == 1 %}
+    <a class="dash-action primary" href="{{ first_action.create }}"><c-components.icon name="plus" />{{ first_action.action }}</a>
+    {% else %}
+    <details class="customize create-action" @click.outside="$el.open=false" @keydown.escape.stop="$el.open=false; $el.querySelector('summary').focus()">
+        <summary class="dash-action primary" aria-label="New record"><c-components.icon name="plus" />New record</summary>
+        <div class="dash-card">{% for item in create_actions %}<a href="{{ item.create }}">{{ item.action }}</a>{% endfor %}</div>
+    </details>
+    {% endif %}
+    {% endif %}
+</header>
 {% include "core/report.html" %}
 {% endblock %}
 [% else %]{% extends "base.html" %}

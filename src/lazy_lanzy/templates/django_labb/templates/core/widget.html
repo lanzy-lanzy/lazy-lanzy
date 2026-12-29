@@ -8,26 +8,38 @@
 <c-dashboard.stat_card title="Modules" :value="module_count" icon="grid" />
 <c-dashboard.stat_card title="Records" :value="total" icon="chart" />
 {% if status_modules %}<c-dashboard.stat_card title="Active records" :value="active" icon="pulse" />{% endif %}
-<c-dashboard.stat_card title="Created in period" :value="created" icon="trend" />
+{% if overview %}<c-dashboard.stat_card title="Created in 30 days" :value="created" />{% else %}<c-dashboard.stat_card title="Created in period" :value="created" icon="trend" />{% endif %}
 </div>
 {% if status_modules != module_count %}<p>Status counts cover {{ status_modules }} of {{ module_count }} modules with a mapped status.</p>{% endif %}
 {% elif kind == "bar-chart" and widget.source.operation != "distribution" %}
 <section class="dash-card dash-panel wide">
 <h2>{{ title }}</h2>
 <p>{{ start|date:"M j, Y" }} – {{ end|date:"M j, Y" }} · Current records by creation date</p>
-{% if created %}
+{% if intervals > 1 %}
 <figure class="trend-bars">{% for bar in bars %}<div style="--bar:{{ bar.height }}%"><b>{{ bar.count }}</b><span>{{ bar.day|date:"M j" }}</span></div>{% endfor %}</figure>
 <p>Intervals of {{ width }} day{{ width|pluralize }} starting on the dates shown.</p>
+{% elif created %}<p>{{ created }} created in one interval. A trend needs activity in at least two intervals.</p>
 {% else %}<c-dashboard.empty_state>No current records were created in this period.</c-dashboard.empty_state>{% endif %}
 </section>
 {% elif kind == "bar-chart" %}
-<c-dashboard.panel :title="title" description="Share of current records">
+{% if populated > 1 %}<c-dashboard.panel :title="title" description="Share of current records">
 {% for row in rows %}<div class="module-share"><a href="{{ row.url }}">{{ row.label }}</a><span>{{ row.share }}%</span>
 <meter min="0" max="100" value="{{ row.share }}" aria-label="{{ row.label }} share"></meter></div>
 {% empty %}<p>No accessible modules match this view.</p>{% endfor %}
 </c-dashboard.panel>
+{% else %}<section class="dash-panel comparison-hint"><h2>{{ title }}</h2><p>Compare shares once two or more modules contain records.</p></section>{% endif %}
 {% elif kind == "data-table" and table %}
 {% include "core/table.html" %}
+{% elif kind == "data-table" and overview %}
+<section class="dash-panel module-list">
+<h2>{{ title }}</h2>
+<div data-module-links>
+{% for row in rows %}<div class="shortcut" data-destination="{{ row.url }}">
+    <a href="{{ row.url }}"><c-components.icon :name="row.icon" />{{ row.label }} <span>{{ row.total }}</span></a>
+    {% if row.create %}<a href="{{ row.create }}" aria-label="Create {{ row.singular }}" title="Create {{ row.singular }}"><c-components.icon name="plus" /></a>{% endif %}
+</div>{% empty %}<p>No modules available.</p>{% endfor %}
+</div>
+</section>
 {% elif kind == "data-table" %}
 <section class="dash-card dash-panel report-full">
 <h2>{{ title }}</h2>
@@ -39,7 +51,7 @@
 </c-dashboard.data_table></div>
 {% else %}<c-dashboard.empty_state>{% if query %}No matches. Clear the module filter.{% elif user.is_superuser %}Use lazy-lanzy add crud to add your first module, then run migrations.{% else %}No modules available. Contact your administrator to request access.{% endif %}</c-dashboard.empty_state>{% endif %}
 </section>
-{% elif kind == "recent-records" %}<section class="dash-card dash-panel report-full">
+{% elif kind == "recent-records" %}<section class="dash-card dash-panel report-full activity-list">
 <h2>{{ title }}</h2>
-{% for when,label,name,url in recent %}<div class="module-share"><a href="{{ url }}">{{ name }}</a><span>{{ label }} · {{ when|timesince }} ago</span></div>{% empty %}<p>No recent records.</p>{% endfor %}
+{% for when,label,name,url in recent %}<a class="activity-row" href="{{ url }}"><strong>{{ name }}</strong><span>{{ label }}</span><time datetime="{{ when|date:'c' }}">{% if when|timesince|first == "0" %}Just now{% else %}{{ when|timesince }} ago{% endif %}</time></a>{% empty %}<p>No recent records.</p>{% endfor %}
 </section>{% endif %}

@@ -1,0 +1,13 @@
+{% if personal_enabled or user.is_superuser and shared_editor %}
+<details class="customize" @click.outside="$el.open=false" @keydown.escape.stop="$el.open=false; $el.querySelector('summary').focus()">
+    <summary class="dash-action" aria-label="Customize"><c-components.icon name="sliders" />Customize<c-components.icon name="down" /></summary>
+    <div class="dash-card">
+        <p>Using {{ layout_source|lower }} layout</p>
+        {% if personal_enabled %}<a href="{% url 'core:preferences' page_name 'personal' %}">Personalize<small>Only you</small></a>{% endif %}
+        {% if user.is_superuser and shared_editor %}
+        <a href="{% url 'core:edit_page' page_name %}">{% if blank %}Add widget{% else %}Edit dashboard{% endif %}<small>Shared default</small></a>
+        {% if role_names %}<p>Role defaults</p>{% for role in role_names %}<a href="{% url 'core:preferences' page_name role %}">{{ role }}</a>{% endfor %}{% endif %}
+        {% endif %}
+    </div>
+</details>
+{% endif %}

@@ -1,12 +1,12 @@
 # Lazy-Lanzy implementation plan and release roadmap
 
-**Current release** — [v0.7.3](CHANGELOG.md) adds the [Intelligent Application Builder](README.md#select-components), standalone authentication, file previews and project diagnostics.
+**Current release** — [v0.7.4](CHANGELOG.md) adds the [dashboard design system](README.md#dashboard-design), permission-filtered command palette, adaptive Overview and focused Analytics. Existing page layouts are preserved. See the [upgrade guide](docs/upgrades.md).
 
 ## Product direction
 
 Keep Lazy-Lanzy a general-purpose Django builder. A developer should be able to start with sign-in alone, add a workspace, then expose selected resources to a mobile client without rewriting business rules. An AI agent should be able to discover the same choices, preview changes and verify the result using the CLI.
 
-The v0.7.3 section records the builder requirements. Releases after v0.7.3 are proposals. Commands and configuration examples in the proposals describe target interfaces. For commands available today, see the [README](README.md). Earlier implementation notes remain below for reference.
+The v0.7.3 section records the builder requirements. Releases after v0.7.4 are proposals. Commands and configuration examples in the proposals describe target interfaces. For commands available today, see the [README](README.md). Earlier implementation notes remain below for reference.
 
 ## Revised release roadmap
 

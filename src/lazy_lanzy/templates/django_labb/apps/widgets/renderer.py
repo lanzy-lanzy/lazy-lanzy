@@ -91,6 +91,7 @@ def compose(request, name, page=None):
         return visible(request.user, apps.get_model(key, allowed[key])).count()
 
     blocks = []
+    failed = False
     summary = {"rows": [], "total": 0, "created": 0, "bars": []}
     groups = {}
     limits = {}
@@ -164,14 +165,28 @@ def compose(request, name, page=None):
             ctx = providers[kind](widget, key)
             if ctx is None:
                 continue
-            ctx.update(widget=widget, kind=kind, title=widget["title"])
+            ctx.update(widget=widget, kind=kind, title=widget["title"], overview=name == "overview")
             html = render_to_string("core/widget.html", ctx, request=request)
         except Exception:
+            failed = True
             logger.exception("Widget failed on %s/%s", name, wid)
             html = mark_safe('<p role="status">This widget is temporarily unavailable.</p>')
         blocks.append((wid, *spans(widget["span"]), html))
     return dict(
         **summary,
+        analysis_empty=(
+            analytics and not failed and "module_count" in summary and not summary["total"]
+            and {b[0] for b in blocks} == {"summary", "creation", "distribution", "modules"}
+            and all(w["type"] in ("stat-group", "data-table", "bar-chart")
+                    and not w.get("source", {}).get("module") for w in page["widgets"])
+        ),
+        onboarding=(
+            name == "overview" and not failed and "module_count" in summary
+            and not summary["total"]
+            and {"summary", "recent", "modules"} == {b[0] for b in blocks}
+            and all(w["type"] in ("stat-group", "data-table", "recent-records")
+                    and not w.get("source", {}).get("module") for w in page["widgets"])
+        ),
         widgets=blocks,
         page_title=page["title"],
         gap=page["layout"]["gap"],

@@ -65,3 +65,112 @@ if (document.querySelector(".dash-shell")) {
         }));
     });
 }
+
+// Use the latest server-filtered fragment, including after partial navigation.
+if (document.querySelector("#command-dialog")) {
+    const shell = document.querySelector(".dash-shell");
+    const dialog = document.querySelector("#command-dialog");
+    const trigger = document.querySelector("#command-open");
+    const query = dialog.querySelector("input");
+    const results = dialog.querySelector("[role=listbox]");
+    const status = dialog.querySelector("[role=status]");
+    const prefix = "workspace:" + shell.dataset.workspace + ":";
+    let current = 0;
+    let previous;
+
+    function read(key) {
+        try { return Number(localStorage.getItem(prefix + key)) || 0; }
+        catch { return 0; }
+    }
+    function save(key, value) {
+        try { localStorage.setItem(prefix + key, String(value)); }
+        catch { /* Preferences are optional. */ }
+    }
+    function refresh() {
+        const checklist = document.querySelector("[data-checklist]");
+        if (checklist) checklist.hidden = !!read("dismissed");
+        const links = document.querySelector("[data-module-links]");
+        if (links) {
+            const items = Array.from(links.children);
+            items.sort((a, b) => read(b.dataset.destination) - read(a.dataset.destination));
+            links.append(...items);
+        }
+    }
+    document.addEventListener("click", event => {
+        if (event.target.closest("[data-dismiss]")) {
+            save("dismissed", 1);
+            event.target.closest("[data-checklist]").hidden = true;
+        }
+        const link = event.target.closest("a[href]");
+        if (!link) return;
+        const target = link.getAttribute("href");
+        const source = document.querySelector("#command-source");
+        if (source && Array.from(source.content.querySelectorAll("a[data-group=Workspace]"))
+            .some(a => a.getAttribute("href") === target)) save(target, read(target) + 1);
+    }, true);
+    refresh();
+    if (window.up) up.on("up:fragment:inserted", "#dashboard-main", () => {
+        if (dialog.open) dialog.close();
+        refresh();
+    });
+
+    function choose(index) {
+        const items = results.children;
+        if (!items.length) {
+            query.removeAttribute("aria-activedescendant");
+            return;
+        }
+        current = (index + items.length) % items.length;
+        for (const option of items) option.setAttribute("aria-selected", String(option === items[current]));
+        query.setAttribute("aria-activedescendant", items[current].id);
+        items[current].scrollIntoView({block: "nearest"});
+    }
+    function search() {
+        results.replaceChildren();
+        const term = query.value.trim().toLocaleLowerCase();
+        const source = document.getElementById("command-source");
+        for (const a of source.content.querySelectorAll("a")) {
+            if (!(a.textContent + " " + a.dataset.group).toLocaleLowerCase().includes(term)) continue;
+            const option = a.cloneNode(true);
+            option.id = "command-" + results.childElementCount;
+            option.setAttribute("role", "option");
+            option.tabIndex = -1;
+            const group = document.createElement("small");
+            group.textContent = option.dataset.group;
+            option.append(group);
+            results.append(option);
+        }
+        status.textContent = results.childElementCount ? "↑ ↓ Navigate    Enter Open    Esc Close" : "No matches. Try a different search.";
+        choose(0);
+    }
+    function open() {
+        if (dialog.open || document.querySelector("up-modal, dialog[open], #sidebar.is-open")) return;
+        previous = document.activeElement;
+        query.value = "";
+        dialog.showModal();
+        query.focus();
+        search();
+    }
+    if (/Mac|iPhone|iPad/.test(navigator.platform)) trigger.querySelector("kbd").textContent = "⌘ K";
+    trigger.addEventListener("click", open);
+    dialog.querySelector("button").addEventListener("click", () => dialog.close());
+    dialog.addEventListener("close", () => {
+        (previous && previous.isConnected && previous !== document.body ? previous : trigger).focus();
+    });
+    document.addEventListener("keydown", event => {
+        if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+            event.preventDefault();
+            open();
+        }
+    });
+    query.addEventListener("input", search);
+    query.addEventListener("keydown", event => {
+        if (event.key === "Enter") {
+            event.preventDefault();
+            results.children[current]?.click();
+        } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+            event.preventDefault();
+            choose(current + (event.key === "ArrowDown" ? 1 : -1));
+        }
+    });
+}

@@ -2,7 +2,11 @@
 
 ## Upgrade from 0.5.0, 0.6.0 through 0.7.1, or 0.6.2.post1
 
-Commit local changes and back up the database. Run these commands from the application root with Lazy-Lanzy 0.7.3 installed.
+Commit local changes and back up the database. Run these commands from the application root with Lazy-Lanzy 0.7.4 installed.
+
+The v0.7.4 dashboard upgrade installs the shared shell, design assets, search and widget presentation. It preserves your existing page JSON, preferences and module code. The new three-widget Overview is seeded for fresh standard workspaces only. To adopt it in an existing workspace, open Customize, edit the shared dashboard, keep the Summary widget and place Recently updated and the module table underneath. Remove unwanted chart widgets after reviewing local needs. Back up the existing layout first.
+
+Inspect local changes to templates, stylesheets and dashboard navigation in the upgrade diff. A collision in design/ or static/css/tokens.css must be resolved before application. Run collectstatic as appropriate for your deployment. No new database migration is required from v0.7.3.
 
 Upgrading a v0.7.2 project refreshes release metadata and managed documentation. Existing authentication, layouts, records, migrations and modules are preserved. The new sign-in-only choice applies to new labb projects. Scripts that relied on `--component authentication` creating a workspace should specify `--feature-preset advanced` or `--dashboard`. Keep dashboard content flags separate. Replace scripts that replay old wizard numbers with stable component IDs and `--yes`. Preview with `--json` first.
 

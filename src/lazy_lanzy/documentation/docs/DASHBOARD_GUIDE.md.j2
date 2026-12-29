@@ -116,7 +116,14 @@ Under `config.settings.development`, visit `/components/` to try the dialog, dro
 [% endif %]
 ## Appearance and navigation
 
-The initial style is **[[ dashboard_theme ]]**. Customize the visual style variables in `static/css/dashboard.css`. The early script reads browser preferences before painting. Alpine manages the shared controls in `static/js/dashboard.js`. Unpoly replaces `#dashboard-main`. Test direct loads, sidebar clicks, history, mobile keyboard focus and navigation with JavaScript disabled.
+[% if template_version == "0.7.4" %]Use Search or Ctrl+K / Cmd+K to find allowed pages and create actions. Arrow keys select, Enter opens, Escape returns focus. Customize groups personal layouts, role defaults and shared editing by permission. The new Overview preset shows shortcuts and recent records. Analytics compares existing records, not historical snapshots. Existing saved pages retain their definitions on upgrade.
+
+The Getting started checklist is visible only to superusers on the empty default Overview. Dismissal and module usage order are local to this browser, project and account. The sidebar retains its configured order. Set DASHBOARD_MODULE_ICONS in your Django settings to a mapping such as {"projects": "folder", "tickets": "tag"}. Choices include folder, layers, receipt, bag, grid, book, calendar and tag. Keep the server permission checks on every target.
+
+Edit design/tokens.json and run python design/build.py. Commit the source, static/css/tokens.css and design/REFERENCE.md together. Keep application-specific layout rules in static/css/dashboard.css.
+[% endif %]
+
+The initial style is **[[ dashboard_theme ]]**. Customize layout rules in `static/css/dashboard.css`. The early script reads browser preferences before painting. Alpine manages the shared controls in `static/js/dashboard.js`. Unpoly replaces `#dashboard-main`. Test direct loads, sidebar clicks, history, mobile keyboard focus and navigation with JavaScript disabled.
 
 Local files in `static/vendor/` come from alpinejs 3.14.9 (dist/cdn.min.js renamed to alpine.min.js) and unpoly 3.12.0 (unpoly.min.js and unpoly.min.css). When upgrading, copy the pinned npm distribution files and their upstream MIT licenses together, record the versions here and repeat the browser checks. Run `npm install` and `uv run labb build` after changing Tailwind utilities.
 

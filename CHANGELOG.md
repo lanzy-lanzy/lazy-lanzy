@@ -2,6 +2,16 @@
 
 All notable changes to Lazy-Lanzy are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses semantic versioning within the `0.x` line.
 
+## [0.7.4] - 2026-12-29
+
+### Design System and Dashboard UX
+
+- Generate versioned dashboard tokens, CSS variables and a design reference. Rebuild with `uv run python design/build.py`.
+- Use Ctrl+K or Cmd+K to search permitted pages and actions. Customize module icons and access personal, role and shared layouts through Customize.
+- Start with a permission-aware first action and a dismissible administrator checklist. New Overview pages prioritize recently updated records and frequently used modules.
+- Compare real data in Analytics with clearer filters and explanations for empty or insufficient history.
+- Preserve existing page definitions and saved layouts during upgrade. Review local template conflicts before applying. No new database migration is required.
+
 ## [0.7.3] - 2026-12-29
 
 ### Intelligent Application Builder

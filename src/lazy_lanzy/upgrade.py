@@ -210,6 +210,7 @@ def plan_upgrade(root, keep=()):
         "0.7.0",
         "0.7.1",
         "0.7.2",
+        "0.7.3",
         "0.6.9",
         "0.6.8",
         "0.6.7",
@@ -232,6 +233,10 @@ def plan_upgrade(root, keep=()):
     legacy = m.template_version == "0.5.0"
     baseline = f"reference_{config.BASELINES[m.template_version]}.json"
     reference = json.loads(files("lazy_lanzy").joinpath(baseline).read_text(encoding="utf8"))
+    if m.dashboard:
+        # Delta snapshots contain only templates that changed in that release.
+        previous = files("lazy_lanzy").joinpath("reference_073.json")
+        reference = {**json.loads(previous.read_text(encoding="utf8")), **reference}
     oldenv = env.overlay(loader=DictLoader(reference))
     oldcontext = dict(
         context, template_version=m.template_version, generator_version=m.template_version
@@ -285,7 +290,7 @@ def plan_upgrade(root, keep=()):
                 result.originals[directory] = result.candidates[directory] = b""
         additions = (
             set()
-            if m.template_version in {"0.6.8", "0.6.9", "0.7.0", "0.7.1", "0.7.2"}
+            if m.template_version in {"0.6.8", "0.6.9", "0.7.0", "0.7.1", "0.7.2", "0.7.3"}
             else set(config.LAYOUT_FILES)
         )
         if m.template_version not in {
@@ -296,6 +301,7 @@ def plan_upgrade(root, keep=()):
             "0.7.0",
             "0.7.1",
             "0.7.2",
+            "0.7.3",
         }:
             additions.update(config.EDITOR_FILES)
         if m.template_version not in {
@@ -307,8 +313,10 @@ def plan_upgrade(root, keep=()):
             "0.7.0",
             "0.7.1",
             "0.7.2",
+            "0.7.3",
         }:
             additions.update(config.WIDGET_FILES)
+        additions.update(config.DESIGN_FILES)
         if legacy:
             additions.update(NEW)
         for rel in sorted(additions):
@@ -323,7 +331,7 @@ def plan_upgrade(root, keep=()):
         # v0.7.1 changes dashboard infrastructure only. Keep v0.7.0 modules,
         # including user-defined schemas and migration history, entirely local.
         for key, model in modules.items():
-            if m.template_version in {"0.7.0", "0.7.1", "0.7.2"}:
+            if m.template_version in {"0.7.0", "0.7.1", "0.7.2", "0.7.3"}:
                 continue
             old = render_module(key, model, m.tests_enabled, oldenv, legacy=legacy)
             folder = checked(root, f"apps/{key}/migrations")

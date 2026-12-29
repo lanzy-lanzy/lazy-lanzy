@@ -55,6 +55,40 @@ def test_public_layout():
     assert 'id="sidebar"' not in html
 
 
+def test_shell_controls(client, settings, django_user_model):
+    response = client.get(reverse("core:home"))
+    html = response.content.decode()
+    assert 'id="command-dialog"' in html and 'id="command-source"' in html
+    assert "Edit dashboard" not in html and "Role defaults" not in html
+    assert "lazy-lanzy add crud" not in html and "data-checklist" not in html
+    assert 'class="dash-mark"' not in html.split('<main id="dashboard-main"', 1)[1]
+    if settings.DASHBOARD_LAYOUTS == "personal":
+        assert "Personalize" in html
+    actor = django_user_model.objects.create_user("restricted")
+    client.force_login(actor)
+    source = client.get(reverse("core:home")).content.decode().split(
+        'id="command-source">', 1
+    )[1].split("</template>", 1)[0]
+    assert "Analytics" not in source and "Users" not in source
+    assert all(f"{key}/" not in source for key in settings.CRUD_MODULES)
+
+
+def test_blank_and_unavailable(client, monkeypatch):
+    from apps.widgets import renderer
+    from apps.widgets.contract import preset
+
+    def unavailable(*args, **kwargs):
+        raise RuntimeError("internal provider details")
+
+    monkeypatch.setattr(renderer, "report", unavailable)
+    monkeypatch.setattr(renderer, "definition", lambda name: preset(name, True))
+    html = client.get(reverse("core:home")).content
+    assert b"Welcome to your workspace" in html and b"temporarily unavailable" not in html
+    monkeypatch.setattr(renderer, "definition", preset)
+    html = client.get(reverse("core:home")).content
+    assert b"temporarily unavailable" in html and b"internal provider details" not in html
+
+
 def test_empty_overview(client):
     response = client.get(reverse("core:home"))
     assert response.context["total"] == 0

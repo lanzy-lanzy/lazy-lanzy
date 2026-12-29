@@ -491,6 +491,8 @@ def _check_files(report: CheckReport, root: Path) -> None:
     ]
     if manifest.dashboard:
         template_assets.extend(sorted(config.DASHBOARD_FILES))
+        if manifest.template_version == config.GENERATOR_VERSION:
+            template_assets.extend(sorted(config.DESIGN_FILES))
         if manifest.template_version in {"0.2.0", "0.2.1", "0.3.0", "0.4.0"}:
             template_assets.remove("config/crud.json")
         if manifest.template_version in {"0.2.0", "0.2.1", "0.3.0", "0.4.0", "0.5.0"}:

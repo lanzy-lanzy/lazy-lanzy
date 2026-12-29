@@ -46,23 +46,11 @@
 .account-menu a, .account-menu button { display: block; text-align: left; width: 100%; border-radius: 6px; padding: 9px 8px }
 .account-menu a:hover { background: var(--soft) }
 .account-menu form { border-top: 1px solid var(--line); margin-top: 5px; padding-top: 5px }
-.dash-heading { padding-right: 190px }
 .dash-top .dash-options { right: -44px }
-@media (max-width: 959px) {
-    .dash-top .dash-pop { margin-left: auto }
-}
 @container (max-width: 770px) {
-    .dash-heading { padding-right: 0 }
-    .dash-heading h1 { padding-right: 92px }
-    .dash-heading p { padding-right: 78px }
-    .dash-top .dash-progress { display: none !important }
+    .dash-top .dash-progress { display:none !important }
 }
 @container (max-width: 420px) {
-    .dash-heading p { padding-right: 0; margin-top: 12px }
-    .dash-top { top: 31px }
-    .dash-heading h1 { font-size: 19px }
-}
-@container (max-width: 350px) {
-    .dash-top { gap: 3px }
-    .dash-top .dash-options { right: -37px }
+    .dash-heading h1 { font-size:19px }
+    .dash-top .dash-options { right:-37px }
 }

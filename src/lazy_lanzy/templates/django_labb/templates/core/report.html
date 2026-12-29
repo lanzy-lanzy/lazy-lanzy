@@ -1,25 +1,43 @@
-{% if not preview %}
-<div class="layout-picker">
-<span>{{ layout_source }} layout</span>
-{% if personal_enabled %}<a class="dash-action" href="{% url 'core:preferences' page_name 'personal' %}">Personalize</a>{% endif %}
-{% if user.is_superuser and shared_editor %}
-{% if role_names %}<details><summary class="dash-action">Role defaults</summary><div class="dash-card">
-{% for role in role_names %}<a href="{% url 'core:preferences' page_name role %}">{{ role }}</a>{% endfor %}
-</div></details>{% endif %}
-<a class="dash-action" href="{% url 'core:edit_page' page_name %}"><c-components.icon name="sliders" />{% if blank %}Add widget{% else %}Edit dashboard{% endif %}</a>
+{% if not preview and page_name != "overview" and page_name != "analytics" %}
+<div class="layout-picker">{% include "core/customize.html" %}</div>
 {% endif %}
-</div>
+{% if not preview and onboarding %}
+<section class="welcome-task dash-panel" aria-labelledby="welcome-title">
+    <h2 id="welcome-title">{% if rows %}Start with your first record{% elif user.is_superuser %}Set up your workspace{% else %}No modules available{% endif %}</h2>
+    {% if rows %}
+    {% if first_action %}
+    <p>Recent changes will appear here once you add a record.</p>
+    <a class="dash-action primary" href="{{ first_action.create }}"><c-components.icon name="plus" />{{ first_action.action }}</a>
+    {% else %}<p>No records yet. Open a module below to see its contents.</p>{% endif %}
+    {% elif user.is_superuser %}<p>Add your first module from the project directory, then run migrations.</p><code>lazy-lanzy add crud projects</code>
+    {% else %}<p>Ask your administrator for access to a module.</p>{% endif %}
+    {% if user.is_superuser %}
+    <div class="getting-started" data-checklist>
+        <strong>Getting started</strong>
+        <ol><li>✓ Workspace created</li><li>{% if rows %}✓ Module added{% else %}○ Add a module{% endif %}</li><li>○ Create a record</li></ol>
+        <button type="button" x-cloak data-dismiss>Dismiss checklist</button>
+    </div>
+    {% endif %}
+</section>
 {% endif %}
-<div class="widget-grid" style="--widget-gap:{{ gap }}px">
+{% if analysis_empty and not preview %}
+<section class="dash-panel">
+{% if query and not rows %}<h2>No matches</h2><p>Try another module name or reset the filters.</p>
+{% elif not rows %}<h2>No modules available</h2><p>Ask your administrator about access.</p>
+{% else %}<h2>No records yet</h2><p>Charts and comparisons become available as records are added.</p>{% endif %}
+</section>
+{% else %}
+<div class="widget-grid{% if page_name == 'overview' %} overview-grid{% endif %}{% if onboarding and not preview %} starting{% endif %}" style="--widget-gap:{{ gap }}px">
 {% for id,mobile,tablet,desktop,html in widgets %}
 <div class="widget-slot" data-widget="{{ id }}" style="--mobile:{{ mobile }};--tablet:{{ tablet }};--desktop:{{ desktop }}">{{ html }}</div>
 {% empty %}
 <section class="dash-card dash-panel widget-empty">
 <c-components.icon name="grid" />
-<h2>Welcome to your workspace</h2>
-{% if blank and user.is_superuser and shared_editor and not preview %}<p>Choose Add widget or run this command in the project directory.</p>
+{% if blank %}<h2>Welcome to your workspace</h2>{% else %}<h2>No widgets available</h2>{% endif %}
+{% if blank and user.is_superuser and shared_editor and not preview %}<p>Choose Customize → Add widget or run this command in the project directory.</p>
 <code>lazy-lanzy add widget --page {{ page_name }}</code>
-{% else %}<p>Your workspace is ready.</p>{% endif %}
+{% elif blank %}<p>Your workspace is ready.</p>{% else %}<p>Ask your administrator about access.</p>{% endif %}
 </section>
 {% endfor %}
 </div>
+{% endif %}

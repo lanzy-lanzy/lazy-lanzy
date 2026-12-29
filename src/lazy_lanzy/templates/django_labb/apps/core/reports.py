@@ -9,15 +9,17 @@ from django.db.models.functions import TruncDate
 from django.urls import reverse
 from django.utils import timezone
 
+from .navigation import module_icon
 from .tables import day, visible
 
 
 def report(request, analytics=False, *, module=None, limit=5, recent_rows=True, trend=True):
     today = timezone.localdate()
-    end = min(day(request.GET.get("end")) or today, today)
+    filters = request.GET if analytics else {}
+    end = min(day(filters.get("end")) or today, today)
     first = date.fromordinal(max(1, end.toordinal() - 365))
     default = date.fromordinal(max(1, end.toordinal() - 29))
-    start = max(first, min(day(request.GET.get("start")) or default, end))
+    start = max(first, min(day(filters.get("start")) or default, end))
     interval = (end - start).days + 1
     width = (interval + 9) // 10
     bars = [{"day": start + timedelta(days=i), "count": 0} for i in range(0, interval, width)]
@@ -46,7 +48,10 @@ def report(request, analytics=False, *, module=None, limit=5, recent_rows=True, 
                         (obj.updated_at, label, str(obj), reverse(f"{key}:detail", args=[obj.pk]))
                     )
         row = qs.aggregate(**stats)
-        row.update(label=label, url=reverse(f"{key}:list"))
+        row.update(label=label, url=reverse(f"{key}:list"), icon=module_icon(key, len(rows)))
+        if request.user.has_perm(f"{key}.add_{name.lower()}"):
+            row["create"] = reverse(f"{key}:create")
+            row["singular"] = model._meta.verbose_name
         if "active" in row:
             row["inactive"] = row["total"] - row["active"]
         if trend and "created_at" in fields:
@@ -72,6 +77,8 @@ def report(request, analytics=False, *, module=None, limit=5, recent_rows=True, 
     return dict(
         rows=rows,
         module_count=len(rows),
+        intervals=sum(bool(bar["count"]) for bar in bars),
+        populated=sum(bool(r["total"]) for r in rows),
         total=total,
         created=created,
         bars=bars,

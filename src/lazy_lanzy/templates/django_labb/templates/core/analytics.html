@@ -1,6 +1,10 @@
 {% extends "layouts/dashboard.html" %}
 {% block content %}
-<c-dashboard.page_header :title="page_title" description="Compare modules and explore creation dates" />
+<header class="dash-heading workspace-heading">
+    <h1>{{ page_title }}</h1>
+    {% include "core/customize.html" %}
+</header>
+{% if not blank and module_count %}<p class="analytics-note">Based on existing records. Creation dates are available, but past edits and deleted records are not tracked.</p>{% endif %}
 {% if not blank %}<form method="get" class="dash-filter">
 <label>Module<input type="search" name="q" value="{{ query }}" placeholder="All modules"></label>
 <label>From<input name="start" type="date" value="{{ start|date:'Y-m-d' }}"></label>

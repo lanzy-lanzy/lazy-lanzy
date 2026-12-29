@@ -1,5 +1,12 @@
 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-{% if name == "home" %}<path d="M10 3a9 9 0 1 0 11 11H10Z M14 2v8h8a9 9 0 0 0-8-8Z"/>
+{% if name == "search" %}<circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>
+{% elif name == "folder" %}<path d="M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/>
+{% elif name == "layers" %}<path d="m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5"/>
+{% elif name == "book" %}<path d="M19 3H7a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3h12V3ZM4 18q0-3 3-3h12"/>
+{% elif name == "calendar" %}<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 11h18"/>
+{% elif name == "tag" %}<path d="M3 3h9l10 10-9 9L3 12Z"/><circle cx="8" cy="8" r="1"/>
+{% elif name == "down" %}<path d="m6 9 6 6 6-6"/>
+{% elif name == "home" %}<path d="M10 3a9 9 0 1 0 11 11H10Z M14 2v8h8a9 9 0 0 0-8-8Z"/>
 {% elif name == "trend" %}<path d="M3 3v18h18M6 15l5-5 4 3 6-7"/>
 {% elif name == "bag" %}<path d="M4 7h16l1 14H3zM9 9V6a3 3 0 0 1 6 0v3"/>
 {% elif name == "receipt" %}<path d="M5 3h14v18l-3-2-4 2-4-2-3 2zM9 8h6M9 12h4"/>
@@ -21,6 +28,7 @@
 {% elif name == "download" %}<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>
 {% elif name == "filter" %}<path d="M3 5h18l-7 8v6l-4-2v-4L3 5Z"/>
 {% elif name == "sliders" %}<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>
+{% elif name|slice:":7" == "module-" %}<rect x="2" y="2" width="20" height="20" rx="5"/><text x="12" y="16" text-anchor="middle" stroke="none" fill="currentColor" font-size="11">{{ name|slice:"7:" }}</text>
 {% else %}<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>
 {% endif %}
 </svg>

@@ -118,6 +118,13 @@ def preset(name, blank=False):
     }
     if blank:
         return page
+    if name == "overview":
+        page["widgets"] = [
+            {"id": "summary", "type": "stat-group", "title": "Summary", "span": 12},
+            {"id": "recent", "type": "recent-records", "title": "Recently updated", "span": 8},
+            {"id": "modules", "type": "data-table", "title": "Your modules", "span": 4},
+        ]
+        return page
     for wid, kind, label, span in (
         ("summary", "stat-group", "Summary", 12),
         ("creation", "bar-chart", "Record creation", 8),

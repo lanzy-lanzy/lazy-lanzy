@@ -1,7 +1,16 @@
 {% extends "base.html" %}
 {% block title %}{{ section }} | [[ project_title ]]{% endblock %}
 {% block body %}
-<div class="dash-shell" data-login-url="{% url 'accounts:login' %}" x-data="dashboardShell" @keydown.escape.window="closeDrawer()">
+<div class="dash-shell" data-workspace="[[ project_name ]]-{{ user.pk }}" data-login-url="{% url 'accounts:login' %}" x-data="dashboardShell" @keydown.escape.window="closeDrawer()">
+    <dialog id="command-dialog" aria-label="Search workspace">
+        <div class="command-input">
+            <c-components.icon name="search" />
+            <input id="command-query" aria-label="Find a page or action" role="combobox" aria-expanded="true" aria-autocomplete="list" aria-controls="command-results" autocomplete="off" placeholder="Find a page or action" autofocus>
+            <button type="button" class="dash-icon" aria-label="Close search"><c-components.icon name="close" /></button>
+        </div>
+        <div id="command-results" role="listbox" aria-label="Pages and actions"></div>
+        <p role="status"></p>
+    </dialog>
     <a x-bind:inert="open" class="dash-skip" href="#dashboard-main">Skip to content</a>
     <c-components.dashboard_sidebar :groups="navigation" />
     <button class="dash-rail-toggle" type="button" x-cloak @click="toggleSidebar()"
@@ -12,7 +21,14 @@
     <div class="dash-workspace" x-bind:inert="open">
         <c-components.dashboard_topbar :section="section" />
         {% if in_modal %}<div id="record-layer">{% else %}
-        <main id="dashboard-main" tabindex="-1" data-section="{{ section }}" data-active-url="{{ active_url }}">{% endif %}
+        <main id="dashboard-main" tabindex="-1" data-section="{{ section }}" data-active-url="{{ active_url }}">
+            <template id="command-source">
+            {% for group in navigation %}{% for item in group.items %}
+                <a href="{{ item.url }}" data-group="{{ group.label }}"><c-components.icon :name="item.icon" />{{ item.label }}</a>
+                {% if item.create %}<a href="{{ item.create }}" data-group="{{ item.label }}"><c-components.icon name="plus" />{{ item.action }}</a>{% endif %}
+            {% endfor %}{% endfor %}
+            </template>
+        {% endif %}
             {% block content %}{% endblock %}
         {% if in_modal %}</div>{% else %}</main>{% endif %}
     </div>

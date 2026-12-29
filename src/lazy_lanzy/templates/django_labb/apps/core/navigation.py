@@ -10,6 +10,19 @@ from django.urls import reverse
 from apps.accounts.roles import ANALYTICS, MANAGE
 from apps.widgets.contract import SLUG
 
+# Override individual keys with DASHBOARD_MODULE_ICONS in Django settings.
+MODULE_ICONS = ("folder", "layers", "receipt", "bag", "grid", "book", "calendar", "tag")
+
+
+def module_icon(key, position):
+    configured = getattr(settings, "DASHBOARD_MODULE_ICONS", {}).get(key)
+    if configured in MODULE_ICONS:
+        return configured
+    if position < len(MODULE_ICONS):
+        return MODULE_ICONS[position]
+    return f"module-{position + 1}"
+
+
 SIDEBAR_NAVIGATION = [
     {
         "label": "Main",
@@ -95,6 +108,13 @@ def dashboard_page(request, template, **context):
             slug = item.get("slug")
             url = reverse(item["url_name"], args=[slug] if slug else None)
             link = {**item, "url": url, "active": False}
+            key = item.get("namespace")
+            if key in settings.CRUD_MODULES:
+                link["icon"] = module_icon(key, len(items))
+                model = settings.CRUD_MODULES[key]
+                if request.user.has_perm(f"{key}.add_{model.lower()}"):
+                    link["create"] = reverse(f"{key}:create")
+                    link["action"] = "Add " + re.sub(r"(?<!^)(?=[A-Z])", " ", model).lower()
             priority = (
                 match_priority(item, match) if not slug or slug == match.kwargs.get("name") else 0
             )
@@ -106,11 +126,14 @@ def dashboard_page(request, template, **context):
     if active:
         active["active"] = True
         section = active["label"]
+    actions = [i for g in navigation for i in g["items"] if i.get("create")]
     return render(
         request,
         template,
         {
             "navigation": navigation,
+            "first_action": actions[0] if actions else None,
+            "create_actions": actions,
             "section": section,
             "active_url": active["url"] if active else "",
             "in_modal": request.headers.get("X-Up-Mode") == "modal",

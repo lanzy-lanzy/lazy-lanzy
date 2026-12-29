@@ -3,6 +3,9 @@
             x-cloak x-bind:aria-expanded="open" @click="showDrawer()"><c-components.icon name="menu" /></button>
     <c-components.breadcrumbs :section="section" />
     <c-dashboard.loading_state />
+    <button type="button" id="command-open" class="dash-action" x-cloak aria-label="Search workspace" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k">
+        <c-components.icon name="search" /><span>Search</span><kbd>Ctrl K</kbd>
+    </button>
     <div class="dash-pop" x-data="{shown:false}" x-cloak @focusout="if (!$el.contains($event.relatedTarget)) shown=false" @click.outside="shown=false" @keydown.escape.stop="shown=false; $refs.toggle.focus()">
         <button class="dash-action" aria-label="Appearance" x-ref="toggle" @click="shown=!shown" x-bind:aria-expanded="shown">
             <c-components.icon name="palette" />Appearance
