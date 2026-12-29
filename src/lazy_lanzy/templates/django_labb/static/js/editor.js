@@ -117,6 +117,7 @@
         const index = page.widgets.indexOf(widget);
         if (index < 0 || target === index) return;
         const fromList = list.contains(button);
+        const top = button.getBoundingClientRect().top;
         const open = widgetFor(list.querySelector("details[open]")?.parentElement || list);
         page.widgets.splice(index, 1);
         page.widgets.splice(target, 0, widget);
@@ -124,6 +125,15 @@
         syncLayout();
         changed();
         const next = fromList ? list.children[target].querySelector(".layout-move") : button;
+        const entry = next.closest(".layout-entry") || next.parentElement;
+        const offset = top - next.getBoundingClientRect().top;
+        const ms = parseFloat(getComputedStyle(editor).getPropertyValue("--motion-reorder"));
+        if (ms && entry.animate && document.documentElement.dataset.motion === "system"
+            && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+            entry.getAnimations().forEach(animation => animation.cancel());
+            entry.animate([{transform:"translateY(" + offset + "px)"}, {transform:"none"}],
+                {duration:ms, easing:"ease-out"});
+        }
         next.focus({preventScroll:true});
         next.scrollIntoView({block:"nearest"});
         announce(widget.title + ", position " + (target+1) + " of " + page.widgets.length);

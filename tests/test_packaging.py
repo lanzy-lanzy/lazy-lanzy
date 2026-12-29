@@ -32,7 +32,7 @@ requires_packaging = pytest.mark.skipif(
 FORBIDDEN_PATH_PARTS = frozenset(
     {"__pycache__", "node_modules", ".labb", ".venv", ".pytest_cache", ".ruff_cache"}
 )
-EXPECTED_TEMPLATE_COUNT = 119
+EXPECTED_TEMPLATE_COUNT = 134
 EXPECTED_DOC_COUNT = 18
 
 
@@ -116,6 +116,9 @@ def test_packaged_resources_include_complete_scaffold_and_docs() -> None:
         "config/settings/production.py",
         "templates/base.html",
         "templates/core/home.html",
+        "templates/core/library.html",
+        "templates/cotton/ui/overlay.html",
+        "design/COMPONENTS.md",
         "templates/cotton/components/site_header.html",
         "templates/cotton/components/site_footer.html",
         "static_src/input.css",

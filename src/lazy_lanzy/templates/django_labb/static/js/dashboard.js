@@ -1,5 +1,27 @@
 if (document.querySelector(".dash-shell")) {
     if (window.up) up.history.config.restoreTargets = ["#dashboard-main"];
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+    function syncMotion() {
+        if (!window.up) return;
+        const root = document.documentElement;
+        up.motion.config.enabled = root.dataset.motion === "system" && !reduce.matches;
+        up.motion.config.duration = parseFloat(getComputedStyle(root).getPropertyValue("--motion-dialog")) || 180;
+    }
+    const shell = document.querySelector(".dash-shell");
+    let pending = null;
+    function loading() {
+        if (!shell.querySelector(".up-loading")) {
+            clearTimeout(pending);
+            pending = null;
+            shell.removeAttribute("data-waiting");
+        } else if (pending === null) {
+            const delay = parseFloat(getComputedStyle(shell).getPropertyValue("--motion-delay"));
+            pending = setTimeout(() => shell.setAttribute("data-waiting", ""), delay || 300);
+        }
+    }
+    new MutationObserver(loading).observe(shell, {subtree:true, childList:true, attributeFilter:["class"]});
+    syncMotion();
+    reduce.addEventListener("change", syncMotion);
     document.addEventListener("alpine:init", () => {
         const { initial, update, system, apply } = window.dashboardPreferences;
         const narrow = matchMedia("(max-width: 959px)");
@@ -26,6 +48,7 @@ if (document.querySelector(".dash-shell")) {
                 });
                 up.on("up:fragment:inserted", "#dashboard-main", (event, main) => {
                     if (main.closest("up-modal")) return;
+                    main.classList.add("page-enter");
                     document.getElementById("section-name").textContent = main.dataset.section;
                     for (const link of document.querySelectorAll("#sidebar a")) {
                         if (link.getAttribute("href") === main.dataset.activeUrl) link.setAttribute("aria-current", "page");
@@ -37,6 +60,7 @@ if (document.querySelector(".dash-shell")) {
             },
             choose(name, value) {
                 update(this.prefs, name, value);
+                if (name === "motion") syncMotion();
             },
             resetAppearance() {
                 for (const key of Object.keys(initial)) this.choose(key);

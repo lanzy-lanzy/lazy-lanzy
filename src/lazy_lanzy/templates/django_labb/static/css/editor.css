@@ -78,3 +78,13 @@
 @media (pointer:coarse) {
     .layout-bar button,.layout-entry > button {min-height:44px}
 }
+
+@media(max-width:760px) {
+    .dash-shell:has(#widget-editor) :is(.dash-top,.dash-rail-toggle,.dash-sidebar) { display:none }
+    #dashboard-main:has(#widget-editor) { width:100%;padding:0 12px 32px }
+    #widget-editor .edit-header { position:sticky;top:0;background:var(--panel);z-index:4;padding:10px 12px;margin:0 -12px 12px;gap:8px;border-bottom:1px solid var(--line) }
+    .edit-header h1 { font-size:18px }
+    .edit-buttons { flex-wrap:wrap;gap:6px }
+    #widget-editor :is(button,select,input,.dash-action) { min-height:44px }
+    #widget-editor .layout-entry { scroll-margin-top:12rem }
+}

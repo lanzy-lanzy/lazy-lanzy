@@ -6,6 +6,7 @@ window.dashboardPreferences = (() => {
     // Storage key, generated default, accepted values.
     const options = {
         dashboardStyle: ["ll_dashboard_style", root.dashboardStyle, ["minimalist", "glass", "neumorphic"]],
+        motion: ["ll_motion", "system", ["system", "reduced", "off"]],
         mode: ["ll_color_mode", "system", ["system", "light", "dark"]],
         collapsed: ["ll_sidebar_collapsed", "true", ["true", "false"]],
         dashboardLayout: ["ll_dashboard_layout", "standard", ["standard", "bento"]],

@@ -1,0 +1,5 @@
+<label class="ui-field">{{ label }}
+{% if kind == "select" %}<select name="{{ name }}" {% if error %}aria-invalid="true" aria-describedby="{{ name }}-error"{% endif %} {% if disabled %}disabled{% endif %}>{{ slot }}</select>
+{% else %}<input name="{{ name }}" type="{% if kind == 'date' or kind == 'file' or kind == 'search' %}{{ kind }}{% else %}text{% endif %}" {% if choices %}list="{{ choices }}"{% endif %} {% if disabled %}disabled{% endif %} {% if error %}aria-invalid="true" aria-describedby="{{ name }}-error"{% endif %}>
+{% if choices %}<datalist id="{{ choices }}">{{ slot }}</datalist>{% endif %}{% endif %}
+{% if error %}<small id="{{ name }}-error" role="alert">{{ error }}</small>{% endif %}</label>

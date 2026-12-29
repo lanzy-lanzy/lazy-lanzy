@@ -30,6 +30,7 @@ COMPATIBLE_TEMPLATE_VERSIONS: frozenset[str] = frozenset(
         "0.7.1",
         "0.7.2",
         "0.7.3",
+        "0.7.4",
         GENERATOR_VERSION,
     }
 )
@@ -42,11 +43,12 @@ TEMPLATE_DJANGO_PORTFOLIO = "django-portfolio"
 TEMPLATE_DJANGO_REST_API = "django-rest-api"
 DEFAULT_TEMPLATE = TEMPLATE_DJANGO_LABB
 TEMPLATE_VERSIONS = {
-    TEMPLATE_DJANGO_LABB: "0.7.4",
-    TEMPLATE_DJANGO_PORTFOLIO: "0.7.4",
-    TEMPLATE_DJANGO_REST_API: "0.7.4",
+    TEMPLATE_DJANGO_LABB: "0.7.5",
+    TEMPLATE_DJANGO_PORTFOLIO: "0.7.5",
+    TEMPLATE_DJANGO_REST_API: "0.7.5",
 }
 BASELINES = {
+    "0.7.4": "074",
     "0.7.3": "073",
     "0.7.2": "071",  # Same empty template delta as 0.7.1
     "0.7.1": "071",
@@ -123,6 +125,30 @@ AUTH_FILES = frozenset(
         "templates/cotton/components/user_menu.html",
         "templates/core/landing.html",
         "static/css/accounts.css",
+    }
+)
+UI_FILES = frozenset(
+    {
+        "design/COMPONENTS.md",
+        "templates/core/library.html",
+        *(
+            f"templates/cotton/ui/{name}.html"
+            for name in (
+                "grid",
+                "navigation",
+                "button",
+                "menu",
+                "field",
+                "feedback",
+                "progress",
+                "overlay",
+                "popover",
+                "summary",
+                "badge",
+                "timeline",
+                "bar",
+            )
+        ),
     }
 )
 DESIGN_FILES = frozenset(

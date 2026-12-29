@@ -26,6 +26,17 @@ Verify compact and comfortable modes, keyboard focus and both color schemes at 2
 | --accent | var(--ink) |
 | --focus | var(--accent) |
 | --rail | 14rem |
+| --motion-press | 80ms |
+| --motion-hover | 120ms |
+| --motion-menu | 140ms |
+| --motion-page | 150ms |
+| --motion-rail | 180ms |
+| --motion-dialog | 180ms |
+| --motion-feedback | 180ms |
+| --motion-drawer | 220ms |
+| --motion-reorder | 200ms |
+| --motion-delay | 300ms |
+| --ease-out | cubic-bezier(.2,0,0,1) |
 
 ## Light
 

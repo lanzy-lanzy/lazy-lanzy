@@ -1,0 +1,1 @@
+<details class="ui-menu" @keydown.escape="$el.open=false; $el.querySelector('summary').focus()" @click.outside="$el.open=false"><summary class="dash-action">{{ label }}</summary><div>{{ slot }}</div></details>

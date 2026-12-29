@@ -279,6 +279,16 @@ def test_component_gallery(client):
         assert content in html
 
 
+def test_component_examples(client):
+    html = client.get(reverse("core:components")).content.decode()
+    assert html.count("data-copy") >= 20
+    assert "&lt;c-ui.overlay" in html and "ui-sheet" in html
+    assert 'aria-describedby="title-error"' in html
+    assert 'type="file"' in html and 'type="date"' in html
+    assert "ui-drawer" in html and "ui-timeline" in html
+    assert "Motion" in html and "Reduced" in html
+
+
 def test_filter(client, monkeypatch):
     from apps.widgets import renderer
     from apps.widgets.contract import preset

@@ -1,0 +1,1 @@
+<div class="ui-feedback" role="{% if variant == 'error' %}alert{% else %}status{% endif %}" {% if variant == 'success' %}data-success{% endif %}>{{ slot }}{% if dismiss %}<button type="button" aria-label="Dismiss" @click="$el.parentElement.remove()">×</button>{% endif %}</div>

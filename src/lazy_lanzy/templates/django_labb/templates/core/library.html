@@ -1,0 +1,114 @@
+<section id="library" class="component-library"><h2>Component reference</h2>
+<details><summary>Grid</summary>
+<p>Use variant split for a narrow first column or omit for equal columns. Child elements stack on phones.</p><div class="ui-sample"><c-ui.grid variant="split"><strong>Workspace</strong><span>Details</span></c-ui.grid></div>
+<pre><code>&lt;c-ui.grid variant=&quot;split&quot;&gt;&lt;strong&gt;Workspace&lt;/strong&gt;&lt;span&gt;Details&lt;/span&gt;&lt;/c-ui.grid&gt;</code></pre>
+<button type="button" data-copy class="dash-action">Copy example</button> <span role="status"></span></details>
+<details><summary>Navigation</summary>
+<p>Set label and supply links for breadcrumbs, route tabs or pagination. Use aria-current on the active link. Links wrap and follow Tab order.</p><div class="ui-sample"><c-ui.navigation label="Sections"><a aria-current="location" href="#library">Library</a><a href="#examples">Examples</a></c-ui.navigation></div>
+<pre><code>&lt;c-ui.navigation label=&quot;Sections&quot;&gt;&lt;a aria-current=&quot;location&quot; href=&quot;#library&quot;&gt;Library&lt;/a&gt;&lt;a href=&quot;#examples&quot;&gt;Examples&lt;/a&gt;&lt;/c-ui.navigation&gt;</code></pre>
+<button type="button" data-copy class="dash-action">Copy example</button> <span role="status"></span></details>
+<details><summary>Button</summary>
+<p>Use default, primary or danger. Supply a text slot. Flags submit, loading and disabled are optional. Keep a status region outside disabled controls.</p><div class="ui-sample"><c-ui.button variant="primary" loading>Save</c-ui.button></div>
+<pre><code>&lt;c-ui.button variant=&quot;primary&quot; loading&gt;Save&lt;/c-ui.button&gt;</code></pre>
+<button type="button" data-copy class="dash-action">Copy example</button> <span role="status"></span></details>
+<details><summary>Menu</summary>
+<p>Set label and supply links or buttons. Native disclosure opens inline and Escape returns focus.</p><div class="ui-sample"><c-ui.menu label="Options"><a href="#examples">View examples</a></c-ui.menu></div>
+<pre><code>&lt;c-ui.menu label=&quot;Options&quot;&gt;&lt;a href=&quot;#examples&quot;&gt;View examples&lt;/a&gt;&lt;/c-ui.menu&gt;</code></pre>
+<button type="button" data-copy class="dash-action">Copy example</button> <span role="status"></span></details>
+<details><summary>Field</summary>
+<p>Use a unique name, label and kind text, search, date, file or select. Supply option children for select or a unique choices datalist ID for autocomplete. Set disabled or error as needed. Validate uploads on the server and use multipart forms. Fields fill their column.</p><div class="ui-sample"><c-ui.field label="Search" name="lookup" kind="search" choices="names"><option value="Overview"></option></c-ui.field></div>
+<pre><code>&lt;c-ui.field label=&quot;Search&quot; name=&quot;lookup&quot; kind=&quot;search&quot; choices=&quot;names&quot;&gt;&lt;option value=&quot;Overview&quot;&gt;&lt;/option&gt;&lt;/c-ui.field&gt;</code></pre>
+<button type="button" data-copy class="dash-action">Copy example</button> <span role="status"></span></details>
+<details><summary>Feedback</summary>
+<p>Use default for save status or empty results, error for alerts and success for confirmations. Add dismiss for a toast. Keep text visible until dismissed and avoid stealing focus.</p><div class="ui-sample"><c-ui.feedback variant="success" dismiss>Changes saved.</c-ui.feedback></div>
+<pre><code>&lt;c-ui.feedback variant=&quot;success&quot; dismiss&gt;Changes saved.&lt;/c-ui.feedback&gt;</code></pre>
+<button type="button" data-copy class="dash-action">Copy example</button> <span role="status"></span></details>
+<details><summary>Progress</summary>
+<p>Set label and optional value from 0 to 100. Omit value for unknown progress. Use dashboard.loading_state for delayed loading.</p><div class="ui-sample"><c-ui.progress label="Import" value="60" /></div>
+<pre><code>&lt;c-ui.progress label=&quot;Import&quot; value=&quot;60&quot; /&gt;</code></pre>
+<button type="button" data-copy class="dash-action">Copy example</button> <span role="status"></span></details>
+<details><summary>Overlay</summary>
+<p>Set label and dialog (default), drawer or sheet variant. Use the slot for content or a confirmation form. Focus starts on Close. Escape restores focus. Use the protected CRUD confirmation endpoint for real mutations.</p><div class="ui-sample"><c-ui.overlay label="Review changes" variant="sheet"><p>Check the selected records before saving.</p></c-ui.overlay></div>
+<pre><code>&lt;c-ui.overlay label=&quot;Review changes&quot; variant=&quot;sheet&quot;&gt;&lt;p&gt;Check the selected records before saving.&lt;/p&gt;&lt;/c-ui.overlay&gt;</code></pre>
+<button type="button" data-copy class="dash-action">Copy example</button> <span role="status"></span></details>
+<details><summary>Popover</summary>
+<p>Supply a unique target, label and help text slot. Escape dismisses the native popover.</p><div class="ui-sample"><c-ui.popover label="Help" target="field-help">Use a descriptive name.</c-ui.popover></div>
+<pre><code>&lt;c-ui.popover label=&quot;Help&quot; target=&quot;field-help&quot;&gt;Use a descriptive name.&lt;/c-ui.popover&gt;</code></pre>
+<button type="button" data-copy class="dash-action">Copy example</button> <span role="status"></span></details>
+<details><summary>Summary</summary>
+<p>Pass title and a slot with a record summary, profile, settings or onboarding action. Wrap long text and omit unauthorized actions.</p><div class="ui-sample"><c-ui.summary title="Profile"><p>Account preferences</p></c-ui.summary></div>
+<pre><code>&lt;c-ui.summary title=&quot;Profile&quot;&gt;&lt;p&gt;Account preferences&lt;/p&gt;&lt;/c-ui.summary&gt;</code></pre>
+<button type="button" data-copy class="dash-action">Copy example</button> <span role="status"></span></details>
+<details><summary>Badge</summary>
+<p>Use active or neutral (default). Always include the status as visible text.</p><div class="ui-sample"><c-ui.badge variant="active">Active</c-ui.badge></div>
+<pre><code>&lt;c-ui.badge variant=&quot;active&quot;&gt;Active&lt;/c-ui.badge&gt;</code></pre>
+<button type="button" data-copy class="dash-action">Copy example</button> <span role="status"></span></details>
+<details><summary>Timeline</summary>
+<p>Use label and chronological list items with time elements. Provide a textual empty state when there are no events.</p><div class="ui-sample"><c-ui.timeline label="Activity"><li>Created</li><li>Reviewed</li></c-ui.timeline></div>
+<pre><code>&lt;c-ui.timeline label=&quot;Activity&quot;&gt;&lt;li&gt;Created&lt;/li&gt;&lt;li&gt;Reviewed&lt;/li&gt;&lt;/c-ui.timeline&gt;</code></pre>
+<button type="button" data-copy class="dash-action">Copy example</button> <span role="status"></span></details>
+<details><summary>Bar</summary>
+<p>Use label, numeric value and positive maximum. Retain the text equivalent at narrow widths. State missing data instead of charting zero.</p><div class="ui-sample"><c-ui.bar label="Completed" value="7" maximum="10" /></div>
+<pre><code>&lt;c-ui.bar label=&quot;Completed&quot; value=&quot;7&quot; maximum=&quot;10&quot; /&gt;</code></pre>
+<button type="button" data-copy class="dash-action">Copy example</button> <span role="status"></span></details>
+<details><summary>Page Header</summary>
+<p>Set title, optional description and a primary action slot. Use once at the start of the page.</p><div class="ui-sample"></div>
+<pre><code>&lt;c-dashboard.page_header title=&quot;Projects&quot; description=&quot;Shared workspace&quot; /&gt;</code></pre>
+<button type="button" data-copy class="dash-action">Copy example</button> <span role="status"></span></details>
+<details><summary>Panel</summary>
+<p>Set title and optional description. Place related controls in the default slot.</p><div class="ui-sample"><c-dashboard.panel title="Preferences">Choose an option</c-dashboard.panel></div>
+<pre><code>&lt;c-dashboard.panel title=&quot;Preferences&quot;&gt;Choose an option&lt;/c-dashboard.panel&gt;</code></pre>
+<button type="button" data-copy class="dash-action">Copy example</button> <span role="status"></span></details>
+<details><summary>Stat Card</summary>
+<p>Supply title and value. Optional icon. Show a meaningful empty message if the metric is unavailable.</p><div class="ui-sample"><c-dashboard.stat_card title="Records" value="12" /></div>
+<pre><code>&lt;c-dashboard.stat_card title=&quot;Records&quot; value=&quot;12&quot; /&gt;</code></pre>
+<button type="button" data-copy class="dash-action">Copy example</button> <span role="status"></span></details>
+<details><summary>Data Table</summary>
+<p>Set caption and supply semantic table sections. Use grid-scroll for wide data or core/table.html for mobile records.</p><div class="ui-sample"><c-dashboard.data_table caption="Projects"><tbody><tr><th scope="row">Workspace</th><td>12</td></tr></tbody></c-dashboard.data_table></div>
+<pre><code>&lt;c-dashboard.data_table caption=&quot;Projects&quot;&gt;&lt;tbody&gt;&lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Workspace&lt;/th&gt;&lt;td&gt;12&lt;/td&gt;&lt;/tr&gt;&lt;/tbody&gt;&lt;/c-dashboard.data_table&gt;</code></pre>
+<button type="button" data-copy class="dash-action">Copy example</button> <span role="status"></span></details>
+<details><summary>Empty State</summary>
+<p>Supply a message and optional recovery link. The status is announced politely.</p><div class="ui-sample"><c-dashboard.empty_state>No matches. Clear filters.</c-dashboard.empty_state></div>
+<pre><code>&lt;c-dashboard.empty_state&gt;No matches. Clear filters.&lt;/c-dashboard.empty_state&gt;</code></pre>
+<button type="button" data-copy class="dash-action">Copy example</button> <span role="status"></span></details>
+<details><summary>Loading State</summary>
+<p>No props. Appears after a delayed request. Keep the surrounding layout stable.</p><div class="ui-sample"><c-dashboard.loading_state /></div>
+<pre><code>&lt;c-dashboard.loading_state /&gt;</code></pre>
+<button type="button" data-copy class="dash-action">Copy example</button> <span role="status"></span></details>
+<details><summary>Filter Bar</summary>
+<p>Supply labeled GET controls. Allow wrapping and preserve unrelated query keys.</p><div class="ui-sample"><c-dashboard.filter_bar><label>Search<input name="q" type="search"></label></c-dashboard.filter_bar></div>
+<pre><code>&lt;c-dashboard.filter_bar&gt;&lt;label&gt;Search&lt;input name=&quot;q&quot; type=&quot;search&quot;&gt;&lt;/label&gt;&lt;/c-dashboard.filter_bar&gt;</code></pre>
+<button type="button" data-copy class="dash-action">Copy example</button> <span role="status"></span></details>
+<details><summary>Validation</summary>
+<p>Provide a descriptive error and move focus to the first invalid control after submit.</p><div class="ui-sample"><c-ui.field name="title" label="Title" error="Enter a title." /></div>
+<pre><code>&lt;c-ui.field name=&quot;title&quot; label=&quot;Title&quot; error=&quot;Enter a title.&quot; /&gt;</code></pre>
+<button type="button" data-copy class="dash-action">Copy example</button> <span role="status"></span></details>
+<details><summary>Form controls</summary>
+<p>Use multipart encoding and validate both file type and size on the server.</p><div class="ui-sample"><c-ui.grid><c-ui.field name="due" kind="date" label="Due date" /><c-ui.field name="attachment" kind="file" label="Attachment" /><c-ui.field kind="select" name="state" label="Status"><option>Active</option><option>Inactive</option></c-ui.field></c-ui.grid></div>
+<pre><code>&lt;c-ui.grid&gt;&lt;c-ui.field name=&quot;due&quot; kind=&quot;date&quot; label=&quot;Due date&quot; /&gt;&lt;c-ui.field name=&quot;attachment&quot; kind=&quot;file&quot; label=&quot;Attachment&quot; /&gt;&lt;c-ui.field kind=&quot;select&quot; name=&quot;state&quot; label=&quot;Status&quot;&gt;&lt;option&gt;Active&lt;/option&gt;&lt;option&gt;Inactive&lt;/option&gt;&lt;/c-ui.field&gt;&lt;/c-ui.grid&gt;</code></pre>
+<button type="button" data-copy class="dash-action">Copy example</button> <span role="status"></span></details>
+<details><summary>Drawer</summary>
+<p>Use a drawer for secondary settings. Keep primary actions within reach.</p><div class="ui-sample"><c-ui.overlay label="Preferences" variant="drawer"><c-ui.field name="display" label="Display name" /></c-ui.overlay></div>
+<pre><code>&lt;c-ui.overlay label=&quot;Preferences&quot; variant=&quot;drawer&quot;&gt;&lt;c-ui.field name=&quot;display&quot; label=&quot;Display name&quot; /&gt;&lt;/c-ui.overlay&gt;</code></pre>
+<button type="button" data-copy class="dash-action">Copy example</button> <span role="status"></span></details>
+<details><summary>Confirmation</summary>
+<p>Preview only. Use a CSRF-protected POST form for real changes.</p><div class="ui-sample"><c-ui.overlay label="Confirm change"><form method="dialog"><p>Apply this example?</p><c-ui.button submit variant="primary">Confirm</c-ui.button></form></c-ui.overlay></div>
+<pre><code>&lt;c-ui.overlay label=&quot;Confirm change&quot;&gt;&lt;form method=&quot;dialog&quot;&gt;&lt;p&gt;Apply this example?&lt;/p&gt;&lt;c-ui.button submit variant=&quot;primary&quot;&gt;Confirm&lt;/c-ui.button&gt;&lt;/form&gt;&lt;/c-ui.overlay&gt;</code></pre>
+<button type="button" data-copy class="dash-action">Copy example</button> <span role="status"></span></details>
+<details><summary>Shortcuts</summary>
+<p>Pass only links the signed-in user is authorized to use.</p><div class="ui-sample"><c-ui.navigation label="Shortcuts"><a href="#library">Browse components</a><a href="#examples">Try examples</a></c-ui.navigation></div>
+<pre><code>&lt;c-ui.navigation label=&quot;Shortcuts&quot;&gt;&lt;a href=&quot;#library&quot;&gt;Browse components&lt;/a&gt;&lt;a href=&quot;#examples&quot;&gt;Try examples&lt;/a&gt;&lt;/c-ui.navigation&gt;</code></pre>
+<button type="button" data-copy class="dash-action">Copy example</button> <span role="status"></span></details>
+<details><summary>Record summary</summary>
+<p>Pair a name with a plain-language state. Keep complex changes on a dedicated form.</p><div class="ui-sample"><c-ui.summary title="Community space"><c-ui.badge variant="active">Active</c-ui.badge></c-ui.summary></div>
+<pre><code>&lt;c-ui.summary title=&quot;Community space&quot;&gt;&lt;c-ui.badge variant=&quot;active&quot;&gt;Active&lt;/c-ui.badge&gt;&lt;/c-ui.summary&gt;</code></pre>
+<button type="button" data-copy class="dash-action">Copy example</button> <span role="status"></span></details>
+<details><summary>Onboarding</summary>
+<p>Offer one permitted first action and explain the empty state.</p><div class="ui-sample"><c-dashboard.empty_state>No records yet. <a href="#examples">See an example</a></c-dashboard.empty_state></div>
+<pre><code>&lt;c-dashboard.empty_state&gt;No records yet. &lt;a href=&quot;#examples&quot;&gt;See an example&lt;/a&gt;&lt;/c-dashboard.empty_state&gt;</code></pre>
+<button type="button" data-copy class="dash-action">Copy example</button> <span role="status"></span></details>
+<details><summary>Save status</summary>
+<p>Use a polite status for success and an alert for errors. Retain entered data.</p><div class="ui-sample"><c-ui.feedback variant="error">Changes could not be saved. Try again.</c-ui.feedback></div>
+<pre><code>&lt;c-ui.feedback variant=&quot;error&quot;&gt;Changes could not be saved. Try again.&lt;/c-ui.feedback&gt;</code></pre>
+<button type="button" data-copy class="dash-action">Copy example</button> <span role="status"></span></details>
+</section>

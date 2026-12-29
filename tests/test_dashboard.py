@@ -155,3 +155,40 @@ def test_permission_guards(tmp_path):
     report = check_project(root, load_manifest(root), strict=True)
     for view in ("analytics", "users", "update_user"):
         assert any(f"Missing permission guard on {view}" in e.detail for e in report.errors)
+
+
+def test_ui_commands(tmp_path, monkeypatch):
+    root = create(tmp_path, "--dashboard", "--yes")
+    args = ["ui", "check", "--json", "--path", str(root)]
+    assert json.loads(runner.invoke(cli.app, args).stdout) == {"ok": True, "issues": []}
+    assert config.UI_FILES <= set(load_manifest(root).scaffold_files)
+    (root / "templates/custom.html").write_text(
+        '<c-ui.button variant="oops">Test</c-ui.button><c-ui.missing />'
+        '<button><c-components.icon name="plus" /></button><b style="color:#fff">x</b>'
+    )
+    (root / "static/css/tokens.css").write_text("")
+    result = runner.invoke(cli.app, args)
+    assert result.exit_code == 1
+    errors = json.loads(result.stdout)["issues"]
+    for term in ("unsupported", "unknown", "accessible name", "inline colors", "rebuild"):
+        assert any(term in item for item in errors)
+    preview = ["ui", "preview", "--path", str(root), "--port", "9001"]
+    monkeypatch.setenv("DJANGO_SETTINGS_MODULE", "config.settings.production")
+    assert runner.invoke(cli.app, preview).exit_code == 2
+    monkeypatch.delenv("DJANGO_SETTINGS_MODULE")
+    calls = []
+
+    def run(cmd, cwd):
+        calls.append((cmd, cwd))
+        return type("Result", (), {"returncode": 0})
+
+    monkeypatch.setattr(cli.ui_commands.subprocess, "run", run)
+    assert runner.invoke(cli.app, preview).exit_code == 0
+    assert calls[0][1] == root and "127.0.0.1:9001" in calls[0][0]
+
+
+def test_ui_requires_dashboard(generated_project):
+    assert not (generated_project / "design/COMPONENTS.md").exists()
+    for command in ("check", "preview"):
+        result = runner.invoke(cli.app, ["ui", command, "-p", str(generated_project)])
+        assert result.exit_code == 2

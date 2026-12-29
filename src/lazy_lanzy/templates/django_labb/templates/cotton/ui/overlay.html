@@ -1,0 +1,5 @@
+<div x-data>
+<button type="button" class="dash-action" @click="$refs.surface.showModal()">{{ label }}</button>
+<dialog x-ref="surface" aria-label="{{ label }}" class="ui-overlay {% if variant == 'sheet' %}ui-sheet{% elif variant == 'drawer' %}ui-drawer{% endif %}">
+<header><strong>{{ label }}</strong><button class="dash-action" type="button" autofocus @click="$refs.surface.close()">Close</button></header>
+{{ slot }}</dialog></div>

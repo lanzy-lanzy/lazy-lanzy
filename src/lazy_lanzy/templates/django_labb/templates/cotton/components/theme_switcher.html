@@ -10,6 +10,7 @@
     [% for key, label, choices in (
         ("mode", "Color mode", ("light","dark","system")),
         ("dashboardLayout", "Overview layout", ("standard","bento")),
+        ("motion", "Motion", ("system","reduced","off")),
         ("density", "Density", ("comfortable","compact"))
     ) %]
     <fieldset><legend>[[ label ]]</legend>

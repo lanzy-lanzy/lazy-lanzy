@@ -34,7 +34,10 @@ if settings.PUBLIC_LANDING:
             path(f"{name}/", RedirectView.as_view(pattern_name=f"core:{name}", query_string=True))
         )
 
-if getattr(settings, "DASHBOARD_SHOWCASE", False):
+if (
+    getattr(settings, "DASHBOARD_SHOWCASE", False)
+    and settings.SETTINGS_MODULE == "config.settings.development"
+):
     urlpatterns.append(path("components/", views.components, name="components"))
 [% else %]urlpatterns = [
     path("", views.home, name="home"),

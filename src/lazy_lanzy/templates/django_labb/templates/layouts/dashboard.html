@@ -21,7 +21,7 @@
     <div class="dash-workspace" x-bind:inert="open">
         <c-components.dashboard_topbar :section="section" />
         {% if in_modal %}<div id="record-layer">{% else %}
-        <main id="dashboard-main" tabindex="-1" data-section="{{ section }}" data-active-url="{{ active_url }}">
+        <main id="dashboard-main" {% if table.custom %}data-complex-form{% endif %} tabindex="-1" data-section="{{ section }}" data-active-url="{{ active_url }}">
             <template id="command-source">
             {% for group in navigation %}{% for item in group.items %}
                 <a href="{{ item.url }}" data-group="{{ group.label }}"><c-components.icon :name="item.icon" />{{ item.label }}</a>

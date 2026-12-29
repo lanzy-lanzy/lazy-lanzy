@@ -84,6 +84,12 @@ class Table:
         if self.custom:
             self.configure_filters()
         self.extra = [item[0] for item in self.controls]
+        self.filter_count = (
+            len(self.conditions)
+            if self.custom
+            else int(request.GET.get("status") in ("active", "inactive"))
+            + sum(day(request.GET.get(key)) is not None for key in ("start", "end"))
+        )
         self.params = state(request, self.extra)
         self.back = self.base + ("?" + self.params if self.params else "")
         self.scope = urlencode({k: request.GET.get(k, "") for k in (*FILTERS, *self.extra)})

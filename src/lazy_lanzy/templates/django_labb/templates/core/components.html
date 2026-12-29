@@ -1,7 +1,8 @@
 {% extends "layouts/dashboard.html" %}
 {% block content %}
 <c-dashboard.page_header title="Components" description="Development only · Interactive examples with sample data" />
-<div class="showcase" x-data="{notice:'', samplePage:1}">
+{% include "core/library.html" %}
+<div id="examples" class="showcase" x-data="{notice:'', samplePage:1}">
     <c-dashboard.panel title="Actions and feedback" description="Try a confirmation, menu or notification.">
         <div class="demo-actions">
             <button class="dash-action primary-action" @click="$refs.confirm.showModal()">Open dialog</button>

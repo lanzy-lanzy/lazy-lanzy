@@ -2,6 +2,15 @@
 
 All notable changes to Lazy-Lanzy are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses semantic versioning within the `0.x` line.
 
+## [0.7.5] - 2026-12-29
+
+### Component library, mobile workflows and motion
+
+- Browse and copy Cotton examples with `lazy-lanzy ui preview`. Check static UI conventions with `lazy-lanzy ui check --json`.
+- Use mobile filter sheets, persistent selection controls and full-screen editors. Keep permission checks and signed bulk confirmations on the server.
+- Choose System, Reduced or Off in Appearance. Shared tokens cover feedback, drawers, menus, navigation and reorder motion.
+- Upgrade from v0.7.4 with conflict detection. No database migration is required.
+
 ## [0.7.4] - 2026-12-29
 
 ### Design System and Dashboard UX

@@ -90,6 +90,7 @@ def _included_template_files(
         dashboard_files = (
             config.DASHBOARD_FILES
             | config.DESIGN_FILES
+            | config.UI_FILES
             | config.WIDGET_FILES
             | config.EDITOR_FILES
             | config.LAYOUT_FILES

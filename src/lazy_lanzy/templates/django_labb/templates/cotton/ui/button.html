@@ -1,0 +1,1 @@
+<button type="{% if submit %}submit{% else %}button{% endif %}" class="dash-action {% if variant == 'primary' %}primary{% elif variant == 'danger' %}danger{% endif %}" {% if disabled or loading %}disabled{% endif %}>{% if loading %}Saving…{% else %}{{ slot }}{% endif %}</button>

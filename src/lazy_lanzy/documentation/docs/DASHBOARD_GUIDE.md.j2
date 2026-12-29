@@ -116,7 +116,7 @@ Under `config.settings.development`, visit `/components/` to try the dialog, dro
 [% endif %]
 ## Appearance and navigation
 
-[% if template_version == "0.7.4" %]Use Search or Ctrl+K / Cmd+K to find allowed pages and create actions. Arrow keys select, Enter opens, Escape returns focus. Customize groups personal layouts, role defaults and shared editing by permission. The new Overview preset shows shortcuts and recent records. Analytics compares existing records, not historical snapshots. Existing saved pages retain their definitions on upgrade.
+[% if template_version in ("0.7.4", "0.7.5") %]Use Search or Ctrl+K / Cmd+K to find allowed pages and create actions. Arrow keys select, Enter opens, Escape returns focus. Customize groups personal layouts, role defaults and shared editing by permission. The new Overview preset shows shortcuts and recent records. Analytics compares existing records, not historical snapshots. Existing saved pages retain their definitions on upgrade.
 
 The Getting started checklist is visible only to superusers on the empty default Overview. Dismissal and module usage order are local to this browser, project and account. The sidebar retains its configured order. Set DASHBOARD_MODULE_ICONS in your Django settings to a mapping such as {"projects": "folder", "tickets": "tag"}. Choices include folder, layers, receipt, bag, grid, book, calendar and tag. Keep the server permission checks on every target.
 
