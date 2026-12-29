@@ -366,7 +366,12 @@ def verify(browser, url, initial):
     for name in ["Analytics", "Settings"]:
         sidebar.get_by_role("link", name=name).click()
         check(name)
-    button("System").click()
+    main.get_by_role("group", name="Color mode").get_by_role("button", name="System").click()
+    motion = main.get_by_role("group", name="Motion")
+    for choice in ("Off", "Reduced", "System"):
+        motion.get_by_role("button", name=choice, exact=True).click()
+        expect(root).to_have_attribute("data-motion", choice.lower())
+        assert not page.evaluate("up.motion.config.enabled")
     expect(root).to_have_attribute("data-theme", "dark")
     button(initial).click()
     expect(root).to_have_attribute("data-dashboard-style", initial)
