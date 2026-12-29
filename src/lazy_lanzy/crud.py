@@ -109,6 +109,8 @@ def add_crud(root: Path, key: str, model: str | None, dry_run: bool, *, schema=N
         "0.7.1",
         "0.7.2",
         "0.7.3",
+        "0.7.4",
+        "0.7.5",
         GENERATOR_VERSION,
     }
     if schema and not supports_schema:

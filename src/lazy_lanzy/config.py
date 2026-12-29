@@ -31,6 +31,7 @@ COMPATIBLE_TEMPLATE_VERSIONS: frozenset[str] = frozenset(
         "0.7.2",
         "0.7.3",
         "0.7.4",
+        "0.7.5",
         GENERATOR_VERSION,
     }
 )
@@ -43,11 +44,12 @@ TEMPLATE_DJANGO_PORTFOLIO = "django-portfolio"
 TEMPLATE_DJANGO_REST_API = "django-rest-api"
 DEFAULT_TEMPLATE = TEMPLATE_DJANGO_LABB
 TEMPLATE_VERSIONS = {
-    TEMPLATE_DJANGO_LABB: "0.7.5",
-    TEMPLATE_DJANGO_PORTFOLIO: "0.7.5",
-    TEMPLATE_DJANGO_REST_API: "0.7.5",
+    TEMPLATE_DJANGO_LABB: "0.7.6",
+    TEMPLATE_DJANGO_PORTFOLIO: "0.7.6",
+    TEMPLATE_DJANGO_REST_API: "0.7.6",
 }
 BASELINES = {
+    "0.7.5": "071",  # No existing scaffold files change in 0.7.6.
     "0.7.4": "074",
     "0.7.3": "073",
     "0.7.2": "071",  # Same empty template delta as 0.7.1
@@ -126,6 +128,9 @@ AUTH_FILES = frozenset(
         "templates/core/landing.html",
         "static/css/accounts.css",
     }
+)
+CATALOG_FILES = frozenset(
+    f"design/{name}.json" for name in ("components", "motion", "themes", "patterns")
 )
 UI_FILES = frozenset(
     {

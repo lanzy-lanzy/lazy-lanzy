@@ -61,7 +61,7 @@ def test_dashboard(tmp_path, style, extras):
     )
     apply_docs_plan(plan_project_docs(root, manifest))
     assert "My note" in guide.read_text(encoding="utf8")
-    assert len(plan_project_docs(root, manifest).unchanged) == 17
+    assert len(plan_project_docs(root, manifest).unchanged) == 23
     assert check_project(root, manifest, strict=True).ok
     (root / "static/css/dashboard.css").unlink()
     report = check_project(root, manifest, strict=True)

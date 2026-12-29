@@ -1,0 +1,13 @@
+# Dashboard design system
+
+Start with `templates/layouts/dashboard.html` and the real Overview and Analytics pages. Keep the labb-inspired sidebar,
+page title, compact metrics and quiet separators. Use spacing to group related content. Reserve a panel for a distinct
+task. Avoid decorative gradients, repeated headings, random accent colors and invented statistics.
+
+Edit `design/tokens.json` and run `uv run python design/build.py`. Inspect the resulting CSS and
+`design/REFERENCE.md`. Use --ink, --muted and --panel for hierarchy, --accent for the primary action
+and --focus for keyboard focus. Review `design/themes.json` alongside `static/js/theme-init.js`.
+Keep matching light and dark palettes. Inspect compact and comfortable density at 320, 768 and 1440 pixels.
+
+Read [UI guidelines](UI_GUIDELINES.md), [accessibility](ACCESSIBILITY.md) and [motion](MOTION_GUIDELINES.md).
+Compare before and after using the same data, font, timestamp and viewport with motion off.

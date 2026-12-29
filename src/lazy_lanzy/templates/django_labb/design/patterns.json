@@ -1,0 +1,73 @@
+{
+  "patterns": {
+    "account": {
+      "components": [],
+      "path": "templates/accounts/form.html"
+    },
+    "analytics": {
+      "components": [],
+      "path": "templates/core/analytics.html"
+    },
+    "confirmation": {
+      "components": [
+        "components.icon",
+        "dashboard.page_header"
+      ],
+      "path": "templates/core/confirm.html"
+    },
+    "onboarding": {
+      "components": [
+        "components.icon"
+      ],
+      "path": "templates/core/report.html"
+    },
+    "overview": {
+      "components": [
+        "components.icon"
+      ],
+      "path": "templates/core/home.html"
+    },
+    "record_list": {
+      "components": [
+        "components.icon",
+        "dashboard.data_table",
+        "dashboard.empty_state"
+      ],
+      "path": "templates/core/table.html"
+    },
+    "settings": {
+      "components": [
+        "components.icon",
+        "components.theme_switcher",
+        "dashboard.page_header",
+        "dashboard.panel"
+      ],
+      "path": "templates/core/settings.html"
+    },
+    "shell": {
+      "components": [
+        "components.dashboard_sidebar",
+        "components.dashboard_topbar",
+        "components.icon"
+      ],
+      "path": "templates/layouts/dashboard.html"
+    },
+    "widget": {
+      "components": [
+        "components.icon",
+        "dashboard.data_table",
+        "dashboard.empty_state",
+        "dashboard.panel",
+        "dashboard.stat_card"
+      ],
+      "path": "templates/core/widget.html"
+    },
+    "widget_editor": {
+      "components": [
+        "components.icon"
+      ],
+      "path": "templates/core/editor.html"
+    }
+  },
+  "version": 1
+}

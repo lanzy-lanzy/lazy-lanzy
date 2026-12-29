@@ -32,8 +32,8 @@ requires_packaging = pytest.mark.skipif(
 FORBIDDEN_PATH_PARTS = frozenset(
     {"__pycache__", "node_modules", ".labb", ".venv", ".pytest_cache", ".ruff_cache"}
 )
-EXPECTED_TEMPLATE_COUNT = 134
-EXPECTED_DOC_COUNT = 18
+EXPECTED_TEMPLATE_COUNT = 138
+EXPECTED_DOC_COUNT = 24
 
 
 def _walk(base: Traversable, prefix: str = "") -> list[str]:
@@ -308,7 +308,7 @@ def _install_and_smoke(artifact: Path, work_root: Path, label: str) -> None:
         f"{label} init",
     )
     assert "Success: generated Packaged App" in installed
-    assert "Files created: 58" in installed
+    assert "Files created: 59" in installed
 
     project = project_parent / "packaged-app"
     assert (project / "manage.py").is_file()
@@ -335,7 +335,7 @@ def _install_and_smoke(artifact: Path, work_root: Path, label: str) -> None:
         f"{label} docs --dry-run",
     )
     assert "no files were written" in " ".join(dry.split())
-    assert "15 unchanged" in " ".join(dry.split())
+    assert "16 unchanged" in " ".join(dry.split())
 
     _assert_ok(
         _run(

@@ -37,8 +37,9 @@ def _entries_by_path(plan: object) -> dict[str, object]:
 def test_fresh_docs_plan_is_unchanged_and_idempotent(generated_project: Path) -> None:
     manifest = load_manifest(generated_project)
     plan = plan_project_docs(generated_project, manifest)
-    assert len(plan.entries) == 15
+    assert len(plan.entries) == 16
     assert [entry.spec.path for entry in plan.entries] == [
+        "docs/AI_DEVELOPMENT.md",
         "README.md",
         "AGENTS.md",
         "GEMINI.md",
@@ -58,7 +59,7 @@ def test_fresh_docs_plan_is_unchanged_and_idempotent(generated_project: Path) ->
     assert plan.pending == []
     assert plan.conflicts == []
     assert plan.skipped == []
-    assert len(plan.unchanged) == 15
+    assert len(plan.unchanged) == 16
     assert all(entry.status == STATUS_UNCHANGED for entry in plan.entries)
 
     before = {
@@ -91,7 +92,7 @@ def test_docs_refresh_repairs_managed_block_and_preserves_user_block(
     plan = plan_project_docs(generated_project, manifest)
     assert [entry.spec.path for entry in plan.pending] == ["AGENTS.md"]
     assert plan.pending[0].status == STATUS_UPDATE
-    assert len(plan.unchanged) == 14
+    assert len(plan.unchanged) == 15
 
     written = apply_docs_plan(plan)
     assert [entry.spec.path for entry in written] == ["AGENTS.md"]
@@ -103,14 +104,14 @@ def test_docs_refresh_repairs_managed_block_and_preserves_user_block(
     # The managed block matches what the renderer produces, and the file layout
     # stays byte-identical to a freshly generated document.
     assert (
-        render_managed_block(plan.entries[1].spec, inspect_project(generated_project, manifest))
+        render_managed_block(plan.pending[0].spec, inspect_project(generated_project, manifest))
         in updated
     )
     assert updated.endswith(expected_user_section)
 
     replan = plan_project_docs(generated_project, manifest)
     assert replan.pending == []
-    assert len(replan.unchanged) == 15
+    assert len(replan.unchanged) == 16
     report = check_project(generated_project, load_manifest(generated_project))
     assert report.ok is True
     assert report.errors == []
@@ -135,7 +136,7 @@ def test_docs_creates_missing_managed_file_with_placeholder(generated_project: P
 
     replan = plan_project_docs(generated_project, load_manifest(generated_project))
     assert replan.pending == []
-    assert len(replan.unchanged) == 15
+    assert len(replan.unchanged) == 16
 
 
 def test_docs_enables_ai_docs_from_no_docs_project_in_one_idempotent_run(
@@ -154,7 +155,7 @@ def test_docs_enables_ai_docs_from_no_docs_project_in_one_idempotent_run(
     assert len(plan.unchanged) == 0
 
     written = apply_docs_plan(plan)
-    assert len(written) == 15
+    assert len(written) == 16
     updated_manifest = load_manifest(root)
     assert updated_manifest.ai_docs is True
     assert sorted(updated_manifest.documentation_files) == sorted(
@@ -165,11 +166,11 @@ def test_docs_enables_ai_docs_from_no_docs_project_in_one_idempotent_run(
     assert "Start with [AGENTS.md](AGENTS.md)" in readme
     raw = json.loads((root / ".lazy-lanzy.json").read_text(encoding="utf-8"))
     assert raw["options"]["ai_docs"] is True
-    assert len(raw["files"]["documentation"]) == 15
+    assert len(raw["files"]["documentation"]) == 16
 
     replan = plan_project_docs(root, load_manifest(root))
     assert replan.pending == []
-    assert len(replan.unchanged) == 15
+    assert len(replan.unchanged) == 16
     report = check_project(root, load_manifest(root))
     assert report.ok is True
     assert report.warnings == []
@@ -227,7 +228,7 @@ def test_docs_skips_unmanaged_and_flags_conflicts_without_overwriting(
     assert entries["AGENTS.md"].status == STATUS_UPDATE  # type: ignore[attr-defined]
     assert len(plan.conflicts) == 3
     assert len(plan.skipped) == 1
-    assert len(plan.unchanged) == 9
+    assert len(plan.unchanged) == 10
 
     written = apply_docs_plan(plan)
     assert sorted(entry.spec.path for entry in written) == ["AGENTS.md", "docs/DEPLOYMENT.md"]
@@ -244,7 +245,7 @@ def test_docs_skips_unmanaged_and_flags_conflicts_without_overwriting(
     assert replan.pending == []
     assert len(replan.conflicts) == 3
     assert len(replan.skipped) == 1
-    assert len(replan.unchanged) == 11
+    assert len(replan.unchanged) == 12
     assert apply_docs_plan(replan) == []
 
 
@@ -270,13 +271,13 @@ def test_docs_manifest_updated_when_unmanaged_readme_is_skipped(
     (root / "README.md").write_text("# Hand-written README\n", encoding="utf-8", newline="\n")
     plan = plan_project_docs(root, load_manifest(root))
     written = apply_docs_plan(plan)
-    assert len(written) == 14
+    assert len(written) == 15
     assert load_manifest(root).ai_docs is True
     assert (root / "README.md").read_text(encoding="utf-8") == "# Hand-written README\n"
     replan = plan_project_docs(root, load_manifest(root))
     assert replan.pending == []
     assert len(replan.skipped) == 1
-    assert len(replan.unchanged) == 14
+    assert len(replan.unchanged) == 15
     report = check_project(root, load_manifest(root))
     assert report.ok is True
     assert report.errors == []

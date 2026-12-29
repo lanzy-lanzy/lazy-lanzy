@@ -1,0 +1,28 @@
+{
+  "colors": [
+    "graphite",
+    "blue",
+    "teal",
+    "violet",
+    "rust"
+  ],
+  "dashboardLayout": [
+    "standard",
+    "bento"
+  ],
+  "dashboardStyle": [
+    "minimalist",
+    "glass",
+    "neumorphic"
+  ],
+  "density": [
+    "comfortable",
+    "compact"
+  ],
+  "mode": [
+    "system",
+    "light",
+    "dark"
+  ],
+  "version": 1
+}

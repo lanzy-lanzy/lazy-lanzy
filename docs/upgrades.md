@@ -1,8 +1,16 @@
 # Upgrading generated applications
 
-## Upgrade from 0.5.0, 0.6.0 through 0.7.1, or 0.6.2.post1
+## Upgrade from 0.5.0, 0.6.0 through 0.7.5, or 0.6.2.post1
 
-Commit local changes and back up the database. Run these commands from the application root with Lazy-Lanzy 0.7.5 installed.
+Commit local changes and back up the database. Run these commands from the application root with Lazy-Lanzy 0.7.6 installed.
+
+From v0.7.5, preview `lazy-lanzy upgrade --check` and `lazy-lanzy upgrade --diff`.
+The upgrade adds versioned design catalogs to dashboards and refreshes managed guidance where enabled.
+Review existing files at new paths before applying. Preserve any local changes to design tokens,
+Cotton templates and owner notes. Run `lazy-lanzy upgrade --apply`, then `lazy-lanzy ai context --json`
+and `lazy-lanzy ai validate`. Compare reported drift with the local design library. Review changes
+to real routes and permissions directly. No application migration or provider credentials are required.
+Use `lazy-lanzy docs` to enable guidance in projects created without it.
 
 The v0.7.5 upgrade adds templates/cotton/ui, design/COMPONENTS.md, mobile table controls and motion tokens. Review local changes to tokens.json, dashboard.css and the table template together. Resolve conflicts before applying the upgrade, rebuild with `uv run python design/build.py`, then run `lazy-lanzy ui check`. Refresh collected static files on deployment. No database migration is needed from v0.7.4.
 

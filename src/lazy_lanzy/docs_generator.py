@@ -59,7 +59,24 @@ class DocSpec:
 
 WIDGET_GUIDE = "docs/WIDGET_GUIDE.md"
 DASHBOARD_GUIDE = "docs/DASHBOARD_GUIDE.md"
+AI_GUIDE = "docs/AI_DEVELOPMENT.md"
+DESIGN_GUIDES = (
+    "docs/DESIGN_SYSTEM.md",
+    "docs/UX_PATTERNS.md",
+    "docs/COMPONENT_CATALOG.md",
+    "docs/ACCESSIBILITY.md",
+    "docs/MOTION_GUIDELINES.md",
+)
 DOC_SPECS: tuple[DocSpec, ...] = (
+    *(
+        DocSpec(
+            path,
+            path + ".j2",
+            Path(path).stem.replace("_", " ").title(),
+            "Project conventions and verification steps.",
+        )
+        for path in (AI_GUIDE, *DESIGN_GUIDES)
+    ),
     DocSpec(
         WIDGET_GUIDE,
         WIDGET_GUIDE + ".j2",
@@ -170,13 +187,16 @@ ALL_DOC_PATHS: tuple[str, ...] = tuple(spec.path for spec in DOC_SPECS)
 AI_DOC_PATHS: tuple[str, ...] = tuple(spec.path for spec in DOC_SPECS if spec.ai_doc)
 
 
-def documentation_files_for(ai_docs: bool, dashboard: bool = False) -> list[str]:
+def documentation_files_for(
+    ai_docs: bool, dashboard: bool = False, version: str = config.GENERATOR_VERSION
+) -> list[str]:
     """Return the documentation paths produced for the given option."""
     if ai_docs:
         return [
             path
             for path in ALL_DOC_PATHS
-            if dashboard or path not in (DASHBOARD_GUIDE, WIDGET_GUIDE)
+            if (dashboard or path not in (DASHBOARD_GUIDE, WIDGET_GUIDE, *DESIGN_GUIDES))
+            and (version == config.GENERATOR_VERSION or path not in (AI_GUIDE, *DESIGN_GUIDES))
         ]
     return ["README.md"]
 
@@ -308,7 +328,7 @@ def render_managed_block(spec: DocSpec, facts: ProjectFacts) -> str:
     specialized = facts.template_id in (
         config.TEMPLATE_DJANGO_PORTFOLIO,
         config.TEMPLATE_DJANGO_REST_API,
-    ) and spec.path not in ("CLAUDE.md", "GEMINI.md")
+    ) and spec.path not in ("CLAUDE.md", "GEMINI.md", AI_GUIDE)
     template = _environment().get_template("specialized.md.j2" if specialized else spec.template)
     body = template.render(
         **_template_context(facts), document=spec.path, doc_title=spec.title
@@ -478,7 +498,7 @@ def plan_docs(root: Path, manifest: Manifest, facts: ProjectFacts) -> DocsPlan:
     """Compute deterministic per-file documentation actions without writing."""
     root = Path(root)
     entries: list[DocPlanEntry] = []
-    for rel in documentation_files_for(True, manifest.dashboard):
+    for rel in documentation_files_for(True, manifest.dashboard, manifest.template_version):
         if rel == WIDGET_GUIDE and not manifest.raw["options"].get("page_version"):
             continue
         spec = DOC_SPECS_BY_PATH[rel]
@@ -572,7 +592,8 @@ def plan_project_docs(root: Path, manifest: Manifest) -> DocsPlan:
     effective = manifest
     if not manifest.ai_docs:
         effective = manifest.with_documentation(
-            documentation_files_for(True, manifest.dashboard), ai_docs=True
+            documentation_files_for(True, manifest.dashboard, manifest.template_version),
+            ai_docs=True,
         )
     from lazy_lanzy.inspection import inspect_project
 

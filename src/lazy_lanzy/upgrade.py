@@ -12,7 +12,7 @@ from jinja2 import DictLoader
 
 from . import __version__, config
 from .crud import REGISTRY, read_registry, render_module
-from .docs_generator import STATUS_CONFLICT, WIDGET_GUIDE, plan_docs
+from .docs_generator import STATUS_CONFLICT, documentation_files_for, plan_docs
 from .errors import GenerationError
 from .generator import scaffold_context, scaffold_environment
 from .inspection import inspect_project, load_manifest
@@ -212,6 +212,7 @@ def plan_upgrade(root, keep=()):
         "0.7.2",
         "0.7.3",
         "0.7.4",
+        "0.7.5",
         "0.6.9",
         "0.6.8",
         "0.6.7",
@@ -234,7 +235,7 @@ def plan_upgrade(root, keep=()):
     legacy = m.template_version == "0.5.0"
     baseline = f"reference_{config.BASELINES[m.template_version]}.json"
     reference = json.loads(files("lazy_lanzy").joinpath(baseline).read_text(encoding="utf8"))
-    if m.dashboard and m.template_version != "0.7.4":
+    if m.dashboard and m.template_version not in {"0.7.4", "0.7.5"}:
         # Delta snapshots contain only templates that changed in that release.
         previous = files("lazy_lanzy").joinpath("reference_073.json")
         recent = files("lazy_lanzy").joinpath("reference_074.json")
@@ -296,7 +297,8 @@ def plan_upgrade(root, keep=()):
                 result.originals[directory] = result.candidates[directory] = b""
         additions = (
             set()
-            if m.template_version in {"0.6.8", "0.6.9", "0.7.0", "0.7.1", "0.7.2", "0.7.3", "0.7.4"}
+            if m.template_version
+            in {"0.6.8", "0.6.9", "0.7.0", "0.7.1", "0.7.2", "0.7.3", "0.7.4", "0.7.5"}
             else set(config.LAYOUT_FILES)
         )
         if m.template_version not in {
@@ -309,6 +311,7 @@ def plan_upgrade(root, keep=()):
             "0.7.2",
             "0.7.3",
             "0.7.4",
+            "0.7.5",
         }:
             additions.update(config.EDITOR_FILES)
         if m.template_version not in {
@@ -322,11 +325,14 @@ def plan_upgrade(root, keep=()):
             "0.7.2",
             "0.7.3",
             "0.7.4",
+            "0.7.5",
         }:
             additions.update(config.WIDGET_FILES)
-        if m.template_version != "0.7.4":
+        if m.template_version not in {"0.7.4", "0.7.5"}:
             additions.update(config.DESIGN_FILES)
-        additions.update(config.UI_FILES)
+        if m.template_version != "0.7.5":
+            additions.update(config.UI_FILES)
+        additions.update(config.CATALOG_FILES)
         if legacy:
             additions.update(NEW)
         for rel in sorted(additions):
@@ -341,7 +347,7 @@ def plan_upgrade(root, keep=()):
         # v0.7.1 changes dashboard infrastructure only. Keep v0.7.0 modules,
         # including user-defined schemas and migration history, entirely local.
         for key, model in modules.items():
-            if m.template_version in {"0.7.0", "0.7.1", "0.7.2", "0.7.3", "0.7.4"}:
+            if m.template_version in {"0.7.0", "0.7.1", "0.7.2", "0.7.3", "0.7.4", "0.7.5"}:
                 continue
             old = render_module(key, model, m.tests_enabled, oldenv, legacy=legacy)
             folder = checked(root, f"apps/{key}/migrations")
@@ -389,8 +395,10 @@ def plan_upgrade(root, keep=()):
     if m.dashboard:
         data["options"].setdefault("preset", "standard")
         data["options"].setdefault("page_version", 1)
-        if m.ai_docs:
-            data["files"]["documentation"] = sorted(set(m.documentation_files) | {WIDGET_GUIDE})
+    if m.ai_docs:
+        data["files"]["documentation"] = sorted(
+            set(m.documentation_files) | set(documentation_files_for(True, m.dashboard))
+        )
     updated = replace(
         m,
         template_version=target,
@@ -433,7 +441,7 @@ def plan_upgrade(root, keep=()):
     )
     for entry in plan_docs(root, updated, facts).entries:
         rel = entry.spec.path
-        if rel == WIDGET_GUIDE and m.ai_docs and rel not in m.documentation_files:
+        if m.ai_docs and rel not in m.documentation_files:
             if entry.new_text is None or entry.old_text is not None:
                 raise GenerationError(f"Review existing {rel} before upgrading.")
             result.compare(rel, None, entry.new_text, ())

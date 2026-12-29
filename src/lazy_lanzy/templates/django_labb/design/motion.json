@@ -1,0 +1,21 @@
+{
+  "preferences": [
+    "system",
+    "reduced",
+    "off"
+  ],
+  "tokens": {
+    "ease-out": "cubic-bezier(.2,0,0,1)",
+    "motion-delay": "300ms",
+    "motion-dialog": "180ms",
+    "motion-drawer": "220ms",
+    "motion-feedback": "180ms",
+    "motion-hover": "120ms",
+    "motion-menu": "140ms",
+    "motion-page": "150ms",
+    "motion-press": "80ms",
+    "motion-rail": "180ms",
+    "motion-reorder": "200ms"
+  },
+  "version": 1
+}

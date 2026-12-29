@@ -2,6 +2,16 @@
 
 All notable changes to Lazy-Lanzy are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses semantic versioning within the `0.x` line.
 
+## [0.7.6] - 2026-12-29
+
+### AI-assisted development
+
+- Inspect registered application features, routes, permission names, UI components, API exposure and guidance locally with `lazy-lanzy ai context --json`.
+- Run `lazy-lanzy ai validate` to detect stale documentation, invalid references, missing policy conventions and design drift. Review warnings for custom routes.
+- Discover 28 Cotton components, reference patterns, theme choices and motion tokens in versioned dashboard catalogs.
+- Start with AGENTS.md and follow the generated Documents exercise. The guide distinguishes schema scaffolding from custom approval and attachment policies.
+- Upgrade v0.7.5 projects without new database migrations. Managed refreshes preserve developer notes.
+
 ## [0.7.5] - 2026-12-29
 
 ### Component library, mobile workflows and motion

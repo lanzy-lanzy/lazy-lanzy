@@ -492,8 +492,10 @@ def _check_files(report: CheckReport, root: Path) -> None:
     if manifest.dashboard:
         template_assets.extend(sorted(config.DASHBOARD_FILES))
         if manifest.template_version == config.GENERATOR_VERSION:
+            template_assets.extend(sorted(config.CATALOG_FILES))
+        if manifest.template_version in {"0.7.5", config.GENERATOR_VERSION}:
             template_assets.extend(sorted(config.UI_FILES))
-        if manifest.template_version in {"0.7.4", config.GENERATOR_VERSION}:
+        if manifest.template_version in {"0.7.4", "0.7.5", config.GENERATOR_VERSION}:
             template_assets.extend(sorted(config.DESIGN_FILES))
         if manifest.template_version in {"0.2.0", "0.2.1", "0.3.0", "0.4.0"}:
             template_assets.remove("config/crud.json")
@@ -1567,7 +1569,9 @@ def _link_problems(root: Path, path: Path, text: str) -> list[str]:
 
 def _check_docs(report: CheckReport, root: Path, facts: ProjectFacts) -> None:
     manifest = report.manifest
-    expected = documentation_files_for(manifest.ai_docs, manifest.dashboard)
+    expected = documentation_files_for(
+        manifest.ai_docs, manifest.dashboard, manifest.template_version
+    )
     if not manifest.raw["options"].get("page_version") and "docs/WIDGET_GUIDE.md" in expected:
         expected.remove("docs/WIDGET_GUIDE.md")
     missing = _missing_files(root, expected)

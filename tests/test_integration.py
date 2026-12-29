@@ -411,6 +411,8 @@ def test_installed_starters(tmp_path, kind, distributions):
     run(cli, "check", "--strict")
     run(cli, "inspect", "--json")
     run(cli, "features", "--json")
+    run(cli, "ai", "context", "--json")
+    run(cli, "ai", "validate", "--json")
     run(cli, "docs", "--dry-run")
     run("uv", "sync")
     manage = ["uv", "run", "python", "manage.py"]

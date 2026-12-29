@@ -134,7 +134,7 @@ def test_init_yes_noninteractive_creates_valid_project(tmp_path: Path) -> None:
     assert result.exit_code == 0, result.output
     flat = _flat(result.output)
     assert "Success: generated Demo App" in flat
-    assert "Files created: 58" in flat
+    assert "Files created: 59" in flat
     assert "uv.lock: not created" in flat
     assert "Next steps" in flat
     assert "uv sync" in flat
@@ -616,12 +616,12 @@ def test_docs_command_enables_ai_docs_on_no_docs_project(
 
     dry = runner.invoke(cli.app, ["docs", "--dry-run", "--path", str(root)])
     assert dry.exit_code == 0, dry.output
-    assert "14 to create, 1 to update" in _flat(dry.output)
+    assert "15 to create, 1 to update" in _flat(dry.output)
     assert not (root / "AGENTS.md").exists()
 
     applied = runner.invoke(cli.app, ["docs", "--path", str(root)])
     assert applied.exit_code == 0, applied.output
-    assert "14 created, 1 updated" in _flat(applied.output)
+    assert "15 created, 1 updated" in _flat(applied.output)
     assert load_manifest(root).ai_docs is True
     assert (root / "AGENTS.md").is_file()
     assert "Start with [AGENTS.md](AGENTS.md)" in (root / "README.md").read_text(encoding="utf-8")

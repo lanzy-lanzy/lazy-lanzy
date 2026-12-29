@@ -1,0 +1,18 @@
+# Cotton component catalog
+
+`design/components.json` lists tags, template paths, props, slots, supported variants and examples.
+See `design/COMPONENTS.md` and run `lazy-lanzy ui preview` in development. Reuse the shared shell.
+Use dashboard.page_header for hierarchy, dashboard.data_table for records and ui.feedback for status.
+Use a responsive grid to pair short related fields.
+
+```html
+<c-ui.grid>
+  <c-ui.field name="subject" label="Subject" />
+  <c-ui.field name="due" kind="date" label="Due date" />
+</c-ui.grid>
+```
+
+Supply unique names, visible labels and useful errors. Reuse ui.overlay for small dialogs and sheets.
+Keep form actions permission-aware and provide a working direct URL. Update catalog entries and copyable examples
+together when a shared component changes. Run `lazy-lanzy ui check` and `lazy-lanzy ai validate`.
+Verify the rendered result with JavaScript on and off.

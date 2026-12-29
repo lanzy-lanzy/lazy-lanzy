@@ -1,0 +1,14 @@
+# Dashboard workflows
+
+Use `design/patterns.json` to locate reference templates. Keep one primary action per task.
+Show permitted data only. Use real totals and clear units. Keep empty, filtered, denied, loading,
+failed and saved states distinct. Give the next allowed action or explain how to recover.
+
+Start with `templates/core/table.html`. Keep search and Add visible. On phones group filters, sort and
+columns in the existing sheet. Retain query state and cross-page selection. Confirm the exact selection
+using `templates/core/confirm.html`. Reject stale operations. Check server permissions even for hidden controls.
+
+Use a dialog for a short detail or simple edit. Keep complex edits and uploads on a linked page.
+Test Back, unsaved changes, Escape and focus return. Check the full-screen widget editor with touch and
+keyboard. Keep analytics separate from operational shortcuts. Test an empty workspace, a populated one and
+a read-only user. See [component choices](COMPONENT_CATALOG.md).

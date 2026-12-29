@@ -1,0 +1,320 @@
+{
+  "components": {
+    "components.breadcrumbs": {
+      "default_slot": false,
+      "path": "templates/cotton/components/breadcrumbs.html",
+      "props": [
+        "section"
+      ],
+      "variants": []
+    },
+    "components.dashboard_sidebar": {
+      "default_slot": false,
+      "path": "templates/cotton/components/dashboard_sidebar.html",
+      "props": [
+        "groups"
+      ],
+      "variants": []
+    },
+    "components.dashboard_topbar": {
+      "default_slot": false,
+      "path": "templates/cotton/components/dashboard_topbar.html",
+      "props": [
+        "section"
+      ],
+      "variants": []
+    },
+    "components.icon": {
+      "default_slot": false,
+      "path": "templates/cotton/components/icon.html",
+      "props": [
+        "name"
+      ],
+      "variants": []
+    },
+    "components.site_footer": {
+      "default_slot": false,
+      "path": "templates/cotton/components/site_footer.html",
+      "props": [],
+      "variants": []
+    },
+    "components.site_header": {
+      "default_slot": false,
+      "path": "templates/cotton/components/site_header.html",
+      "props": [],
+      "variants": []
+    },
+    "components.theme_switcher": {
+      "default_slot": false,
+      "path": "templates/cotton/components/theme_switcher.html",
+      "props": [],
+      "variants": []
+    },
+    "components.user_menu": {
+      "default_slot": false,
+      "path": "templates/cotton/components/user_menu.html",
+      "props": [
+        "username"
+      ],
+      "variants": []
+    },
+    "dashboard.data_table": {
+      "default_slot": true,
+      "examples": [
+        "<c-dashboard.data_table caption=\"Projects\"><tbody><tr><th scope=\"row\">Workspace</th><td>12</td></tr></tbody></c-dashboard.data_table>"
+      ],
+      "path": "templates/cotton/dashboard/data_table.html",
+      "props": [
+        "caption"
+      ],
+      "variants": []
+    },
+    "dashboard.empty_state": {
+      "default_slot": true,
+      "examples": [
+        "<c-dashboard.empty_state>No matches. Clear filters.</c-dashboard.empty_state>",
+        "<c-dashboard.empty_state>No records yet. <a href=\"#examples\">See an example</a></c-dashboard.empty_state>"
+      ],
+      "path": "templates/cotton/dashboard/empty_state.html",
+      "props": [],
+      "variants": []
+    },
+    "dashboard.filter_bar": {
+      "default_slot": true,
+      "examples": [
+        "<c-dashboard.filter_bar><label>Search<input name=\"q\" type=\"search\"></label></c-dashboard.filter_bar>"
+      ],
+      "path": "templates/cotton/dashboard/filter_bar.html",
+      "props": [],
+      "variants": []
+    },
+    "dashboard.loading_state": {
+      "default_slot": false,
+      "examples": [
+        "<c-dashboard.loading_state />"
+      ],
+      "path": "templates/cotton/dashboard/loading_state.html",
+      "props": [],
+      "variants": []
+    },
+    "dashboard.page_header": {
+      "default_slot": true,
+      "examples": [
+        "<c-dashboard.page_header title=\"Projects\" description=\"Shared workspace\" />"
+      ],
+      "path": "templates/cotton/dashboard/page_header.html",
+      "props": [
+        "description",
+        "title"
+      ],
+      "variants": []
+    },
+    "dashboard.panel": {
+      "default_slot": true,
+      "examples": [
+        "<c-dashboard.panel title=\"Preferences\">Choose an option</c-dashboard.panel>"
+      ],
+      "path": "templates/cotton/dashboard/panel.html",
+      "props": [
+        "description",
+        "title"
+      ],
+      "variants": []
+    },
+    "dashboard.stat_card": {
+      "default_slot": false,
+      "examples": [
+        "<c-dashboard.stat_card title=\"Records\" value=\"12\" />"
+      ],
+      "path": "templates/cotton/dashboard/stat_card.html",
+      "props": [
+        "change",
+        "direction",
+        "icon",
+        "title",
+        "value"
+      ],
+      "variants": []
+    },
+    "ui.badge": {
+      "default_slot": true,
+      "examples": [
+        "<c-ui.badge variant=\"active\">Active</c-ui.badge>"
+      ],
+      "path": "templates/cotton/ui/badge.html",
+      "props": [
+        "variant"
+      ],
+      "variants": [
+        "active",
+        "neutral"
+      ]
+    },
+    "ui.bar": {
+      "default_slot": false,
+      "examples": [
+        "<c-ui.bar label=\"Completed\" value=\"7\" maximum=\"10\" />"
+      ],
+      "path": "templates/cotton/ui/bar.html",
+      "props": [
+        "label",
+        "maximum",
+        "value"
+      ],
+      "variants": []
+    },
+    "ui.button": {
+      "default_slot": true,
+      "examples": [
+        "<c-ui.button variant=\"primary\" loading>Save</c-ui.button>"
+      ],
+      "path": "templates/cotton/ui/button.html",
+      "props": [
+        "disabled",
+        "loading",
+        "submit",
+        "variant"
+      ],
+      "variants": [
+        "danger",
+        "primary"
+      ]
+    },
+    "ui.feedback": {
+      "default_slot": true,
+      "examples": [
+        "<c-ui.feedback variant=\"success\" dismiss>Changes saved.</c-ui.feedback>",
+        "<c-ui.feedback variant=\"error\">Changes could not be saved. Try again.</c-ui.feedback>"
+      ],
+      "path": "templates/cotton/ui/feedback.html",
+      "props": [
+        "dismiss",
+        "variant"
+      ],
+      "variants": [
+        "error",
+        "success"
+      ]
+    },
+    "ui.field": {
+      "default_slot": true,
+      "examples": [
+        "<c-ui.field label=\"Search\" name=\"lookup\" kind=\"search\" choices=\"names\"><option value=\"Overview\"></option></c-ui.field>",
+        "<c-ui.field name=\"title\" label=\"Title\" error=\"Enter a title.\" />"
+      ],
+      "path": "templates/cotton/ui/field.html",
+      "props": [
+        "choices",
+        "disabled",
+        "error",
+        "kind",
+        "label",
+        "name"
+      ],
+      "variants": []
+    },
+    "ui.grid": {
+      "default_slot": true,
+      "examples": [
+        "<c-ui.grid variant=\"split\"><strong>Workspace</strong><span>Details</span></c-ui.grid>",
+        "<c-ui.grid><c-ui.field name=\"due\" kind=\"date\" label=\"Due date\" /><c-ui.field name=\"attachment\" kind=\"file\" label=\"Attachment\" /><c-ui.field kind=\"select\" name=\"state\" label=\"Status\"><option>Active</option><option>Inactive</option></c-ui.field></c-ui.grid>"
+      ],
+      "path": "templates/cotton/ui/grid.html",
+      "props": [
+        "variant"
+      ],
+      "variants": [
+        "split"
+      ]
+    },
+    "ui.menu": {
+      "default_slot": true,
+      "examples": [
+        "<c-ui.menu label=\"Options\"><a href=\"#examples\">View examples</a></c-ui.menu>"
+      ],
+      "path": "templates/cotton/ui/menu.html",
+      "props": [
+        "label"
+      ],
+      "variants": []
+    },
+    "ui.navigation": {
+      "default_slot": true,
+      "examples": [
+        "<c-ui.navigation label=\"Sections\"><a aria-current=\"location\" href=\"#library\">Library</a><a href=\"#examples\">Examples</a></c-ui.navigation>",
+        "<c-ui.navigation label=\"Shortcuts\"><a href=\"#library\">Browse components</a><a href=\"#examples\">Try examples</a></c-ui.navigation>"
+      ],
+      "path": "templates/cotton/ui/navigation.html",
+      "props": [
+        "label"
+      ],
+      "variants": []
+    },
+    "ui.overlay": {
+      "default_slot": true,
+      "examples": [
+        "<c-ui.overlay label=\"Review changes\" variant=\"sheet\"><p>Check the selected records before saving.</p></c-ui.overlay>",
+        "<c-ui.overlay label=\"Preferences\" variant=\"drawer\"><c-ui.field name=\"display\" label=\"Display name\" /></c-ui.overlay>",
+        "<c-ui.overlay label=\"Confirm change\"><form method=\"dialog\"><p>Apply this example?</p><c-ui.button submit variant=\"primary\">Confirm</c-ui.button></form></c-ui.overlay>"
+      ],
+      "path": "templates/cotton/ui/overlay.html",
+      "props": [
+        "label",
+        "variant"
+      ],
+      "variants": [
+        "dialog",
+        "drawer",
+        "sheet"
+      ]
+    },
+    "ui.popover": {
+      "default_slot": true,
+      "examples": [
+        "<c-ui.popover label=\"Help\" target=\"field-help\">Use a descriptive name.</c-ui.popover>"
+      ],
+      "path": "templates/cotton/ui/popover.html",
+      "props": [
+        "label",
+        "target"
+      ],
+      "variants": []
+    },
+    "ui.progress": {
+      "default_slot": false,
+      "examples": [
+        "<c-ui.progress label=\"Import\" value=\"60\" />"
+      ],
+      "path": "templates/cotton/ui/progress.html",
+      "props": [
+        "label",
+        "value"
+      ],
+      "variants": []
+    },
+    "ui.summary": {
+      "default_slot": true,
+      "examples": [
+        "<c-ui.summary title=\"Profile\"><p>Account preferences</p></c-ui.summary>",
+        "<c-ui.summary title=\"Community space\"><c-ui.badge variant=\"active\">Active</c-ui.badge></c-ui.summary>"
+      ],
+      "path": "templates/cotton/ui/summary.html",
+      "props": [
+        "title"
+      ],
+      "variants": []
+    },
+    "ui.timeline": {
+      "default_slot": true,
+      "examples": [
+        "<c-ui.timeline label=\"Activity\"><li>Created</li><li>Reviewed</li></c-ui.timeline>"
+      ],
+      "path": "templates/cotton/ui/timeline.html",
+      "props": [
+        "label"
+      ],
+      "variants": []
+    }
+  },
+  "version": 1
+}
