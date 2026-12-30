@@ -9,6 +9,8 @@ from django.db.models.functions import TruncDate
 from django.urls import reverse
 from django.utils import timezone
 
+from apps.core.access import allows
+
 from .navigation import module_icon
 from .tables import day, visible
 
@@ -28,7 +30,7 @@ def report(request, analytics=False, *, module=None, limit=5, recent_rows=True, 
     for key, name in settings.CRUD_MODULES.items():
         if module and key != module:
             continue
-        if not request.user.has_perm(f"{key}.view_{name.lower()}"):
+        if not allows(request.user, key, "view"):
             continue
         label = key.replace("_", " ").title()
         if query.casefold() not in label.casefold():
@@ -49,7 +51,7 @@ def report(request, analytics=False, *, module=None, limit=5, recent_rows=True, 
                     )
         row = qs.aggregate(**stats)
         row.update(label=label, url=reverse(f"{key}:list"), icon=module_icon(key, len(rows)))
-        if request.user.has_perm(f"{key}.add_{name.lower()}"):
+        if allows(request.user, key, "add"):
             row["create"] = reverse(f"{key}:create")
             row["singular"] = model._meta.verbose_name
         if "active" in row:

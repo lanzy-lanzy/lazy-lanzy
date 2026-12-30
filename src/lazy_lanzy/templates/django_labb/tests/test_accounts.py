@@ -115,3 +115,82 @@ def test_csrf_required(credentials):
     assert response.status_code == 302
     assert client.post(reverse("accounts:logout")).status_code == 403
     assert SESSION_KEY in client.session
+
+
+@pytest.fixture(autouse=True)
+def enable_signup(monkeypatch):
+    from django.conf import settings
+
+    monkeypatch.setattr(settings, "PUBLIC_SIGNUP", True)
+
+
+def test_public_signup_disabled(client, settings):
+    settings.PUBLIC_SIGNUP = False
+    url = reverse('accounts:register')
+    assert client.post(url).status_code == client.get(url).status_code == 404
+    assert url not in client.get(reverse('accounts:login')).content.decode()
+
+
+def test_login_limits_and_redaction(client, caplog):
+    from django.core.cache import cache
+
+    cache.clear()
+    try:
+        login = reverse("accounts:login")
+        for attempt in range(11):
+            response = client.post(
+                login, {"username": "private-login", "password": "private-password"},
+                HTTP_X_FORWARDED_FOR=f"192.0.2.{attempt}",
+            )
+            assert response.status_code == (200 if attempt < 10 else 429)
+        assert response["Retry-After"] == "300"
+        assert "login_failed" in caplog.text and "login_throttled" in caplog.text
+        assert "private-password" not in caplog.text and "private-login" not in caplog.text
+    finally:
+        cache.clear()
+
+
+def test_admin_self_protection(client, django_user_model):
+    user = django_user_model.objects.create_superuser(username="single")
+    client.force_login(user)
+    for action in ("delete", "change"):
+        path = reverse(f"admin:auth_user_{action}", args=[user.pk])
+        assert client.post(path, {"post": "yes"}).status_code == 403
+    assert client.post(reverse("admin:auth_user_changelist"), {
+        "action": "delete_selected", "_selected_action": user.pk, "post": "yes"
+    }).status_code == 403
+    user.refresh_from_db()
+    assert user.is_active and user.is_staff and user.is_superuser
+
+
+def test_proxy_header_requires_known_peer(client, settings):
+    settings.SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    settings.TRUSTED_PROXY_IPS = ["192.0.2.1"]
+    for address, secure in (("192.0.2.1", True), ("192.0.2.2", False)):
+        result = client.get("/health/", REMOTE_ADDR=address, HTTP_X_FORWARDED_PROTO="https")
+        assert result.wsgi_request.is_secure() is secure
+
+
+def test_owner_scope_and_assignment(django_user_model):
+    from django import forms
+    from django.contrib.auth.models import Permission
+
+    from apps.accounts.models import DashboardLayout
+    from apps.core.access import scope_form, visible
+
+    class LayoutForm(forms.ModelForm):
+        class Meta:
+            model = DashboardLayout
+            fields = ("page", "owner")
+
+    user = django_user_model.objects.create_user("ordinary")
+    other = django_user_model.objects.create_superuser("privileged")
+    user.user_permissions.add(Permission.objects.get(codename="view_dashboardlayout"))
+    own = DashboardLayout.objects.create(page="home", scope="mine", owner=user, layout={})
+    DashboardLayout.objects.create(page="home", scope="other", owner=other, layout={})
+    assert list(visible(user, DashboardLayout)) == [own]
+    assert visible(other, DashboardLayout).count() == 2
+    for instance in (own, None):
+        form = LayoutForm({"page": "home", "owner": other.pk}, instance=instance)
+        scope_form(user, form)
+        assert form.is_valid() and form.save(commit=False).owner == user

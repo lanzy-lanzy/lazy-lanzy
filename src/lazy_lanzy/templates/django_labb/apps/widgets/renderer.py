@@ -14,6 +14,7 @@ from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils.safestring import mark_safe
 
+from apps.core.access import allows
 from apps.core.reports import report
 from apps.core.tables import Table, visible
 
@@ -70,7 +71,7 @@ def records(request, key, model, prefix, limit):
         batch_url=table.base + "?" + local.GET.urlencode(),
         request=local,
         singular=model._meta.verbose_name,
-        can_add=request.user.has_perm(f"{key}.add_{model._meta.model_name}"),
+        can_add=allows(request.user, key, "add"),
     )
     return context
 
@@ -80,7 +81,7 @@ def compose(request, name, page=None):
         page = definition(name)
     analytics = name == "analytics"
     modules = settings.CRUD_MODULES
-    allowed = {k: v for k, v in modules.items() if request.user.has_perm(f"{k}.view_{v.lower()}")}
+    allowed = {k: v for k, v in modules.items() if allows(request.user, k, "view")}
 
     @cache
     def metrics(key, limit, recent, trend):
@@ -111,7 +112,7 @@ def compose(request, name, page=None):
             if key and k != key:
                 continue
             links.append((reverse(f"{k}:list"), k.replace("_", " ").title(), False))
-            if request.user.has_perm(f"{k}.add_{model.lower()}"):
+            if allows(request.user, k, "add"):
                 links.append((reverse(f"{k}:create"), f"Add {model}", True))
         return {"links": links} if links else None
 

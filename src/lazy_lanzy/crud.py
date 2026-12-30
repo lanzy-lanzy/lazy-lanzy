@@ -111,6 +111,7 @@ def add_crud(root: Path, key: str, model: str | None, dry_run: bool, *, schema=N
         "0.7.3",
         "0.7.4",
         "0.7.5",
+        "0.7.6",
         GENERATOR_VERSION,
     }
     if schema and not supports_schema:
@@ -124,6 +125,15 @@ def add_crud(root: Path, key: str, model: str | None, dry_run: bool, *, schema=N
             raise GenerationError("Run lazy-lanzy upgrade before adding modules.")
         ref = resources("lazy_lanzy").joinpath(f"reference_{baseline}.json")
         env = env.overlay(loader=DictLoader(json.loads(ref.read_text(encoding="utf8"))))
+    if definition and manifest.template_version != GENERATOR_VERSION:
+        from jinja2 import ChoiceLoader
+
+        previous = resources("lazy_lanzy").joinpath("reference_076.json")
+        env = env.overlay(
+            loader=ChoiceLoader(
+                [DictLoader(json.loads(previous.read_text(encoding="utf8"))), env.loader]
+            )
+        )
     files = render_module(key, model, manifest.tests_enabled, env, schema=definition)
     modules[key] = model
     data = manifest.raw
@@ -140,16 +150,20 @@ def add_crud(root: Path, key: str, model: str | None, dry_run: bool, *, schema=N
     return [*files, REGISTRY, MANIFEST_FILENAME]
 
 
-def render_module(key, model, tests_enabled, env, *, legacy=False, schema=None):
-    app = f"apps/{key}"
-    test = f"tests/test_crud_{key}.py"
-    context = dict(
+def module_context(key, model, schema):
+    return dict(
         **context_for(schema),
         key=key,
         model=model,
         title=key.replace("_", " ").title(),
         label=re.sub(r"(?<!^)(?=[A-Z])", " ", model).lower(),
     )
+
+
+def render_module(key, model, tests_enabled, env, *, legacy=False, schema=None):
+    app = f"apps/{key}"
+    test = f"tests/test_crud_{key}.py"
+    context = module_context(key, model, schema)
     files = {f"{app}/__init__.py": "", f"{app}/migrations/__init__.py": ""}
     if schema:
         files[f"{app}/table_config.py"] = context["config_source"]

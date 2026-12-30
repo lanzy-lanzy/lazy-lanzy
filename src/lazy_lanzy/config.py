@@ -32,6 +32,7 @@ COMPATIBLE_TEMPLATE_VERSIONS: frozenset[str] = frozenset(
         "0.7.3",
         "0.7.4",
         "0.7.5",
+        "0.7.6",
         GENERATOR_VERSION,
     }
 )
@@ -44,11 +45,12 @@ TEMPLATE_DJANGO_PORTFOLIO = "django-portfolio"
 TEMPLATE_DJANGO_REST_API = "django-rest-api"
 DEFAULT_TEMPLATE = TEMPLATE_DJANGO_LABB
 TEMPLATE_VERSIONS = {
-    TEMPLATE_DJANGO_LABB: "0.7.6",
-    TEMPLATE_DJANGO_PORTFOLIO: "0.7.6",
-    TEMPLATE_DJANGO_REST_API: "0.7.6",
+    TEMPLATE_DJANGO_LABB: "0.7.7",
+    TEMPLATE_DJANGO_PORTFOLIO: "0.7.7",
+    TEMPLATE_DJANGO_REST_API: "0.7.7",
 }
 BASELINES = {
+    "0.7.6": "076",
     "0.7.5": "071",  # No existing scaffold files change in 0.7.6.
     "0.7.4": "074",
     "0.7.3": "073",

@@ -11,7 +11,7 @@
             <a class="account-primary" href="{% url 'core:home' %}">Open dashboard</a>
             {% else %}
             <a class="account-primary" href="{% url 'accounts:login' %}">Sign in</a>
-            <div class="account-links"><a href="{% url 'accounts:register' %}">Create an account</a></div>
+{% if request.public_signup %}            <div class="account-links"><a href="{% url 'accounts:register' %}">Create an account</a></div>{% endif %}
             {% endif %}
         </div>
     </div>

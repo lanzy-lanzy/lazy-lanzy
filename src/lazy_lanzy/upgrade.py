@@ -11,13 +11,13 @@ from tempfile import TemporaryDirectory
 from jinja2 import DictLoader
 
 from . import __version__, config
-from .crud import REGISTRY, read_registry, render_module
+from .crud import REGISTRY, module_context, read_registry, render_module
 from .docs_generator import STATUS_CONFLICT, documentation_files_for, plan_docs
 from .errors import GenerationError
 from .generator import scaffold_context, scaffold_environment
 from .inspection import inspect_project, load_manifest
 from .registry import registry
-from .schema import STANDARD
+from .schema import STANDARD, validate
 
 MANIFEST = config.MANIFEST_FILENAME
 NEW = (
@@ -213,6 +213,7 @@ def plan_upgrade(root, keep=()):
         "0.7.3",
         "0.7.4",
         "0.7.5",
+        "0.7.6",
         "0.6.9",
         "0.6.8",
         "0.6.7",
@@ -231,11 +232,12 @@ def plan_upgrade(root, keep=()):
         database=m.database,
     )
     context = scaffold_context(options, registry.get(m.template_id))
+    context["public_landing"] = "public-landing" in m.raw.get("components", {}).get("resolved", [])
     env = scaffold_environment()
     legacy = m.template_version == "0.5.0"
     baseline = f"reference_{config.BASELINES[m.template_version]}.json"
     reference = json.loads(files("lazy_lanzy").joinpath(baseline).read_text(encoding="utf8"))
-    if m.dashboard and m.template_version not in {"0.7.4", "0.7.5"}:
+    if m.dashboard and m.template_version not in {"0.7.4", "0.7.5", "0.7.6"}:
         # Delta snapshots contain only templates that changed in that release.
         previous = files("lazy_lanzy").joinpath("reference_073.json")
         recent = files("lazy_lanzy").joinpath("reference_074.json")
@@ -244,15 +246,24 @@ def plan_upgrade(root, keep=()):
             **json.loads(previous.read_text(encoding="utf8")),
             **reference,
         }
+    security = files("lazy_lanzy").joinpath("reference_076.json")
+    reference = {**json.loads(security.read_text(encoding="utf8")), **reference}
     oldenv = env.overlay(loader=DictLoader(reference))
     oldcontext = dict(
         context, template_version=m.template_version, generator_version=m.template_version
     )
     data = m.raw
     paths = set(m.scaffold_files)
-    if m.template_id != config.DEFAULT_TEMPLATE:
-        prefix = m.template_id.replace("-", "_") + "/"
+    prefix = m.template_id.replace("-", "_") + "/"
+    for rel in ["config/security.py"] + (["apps/core/access.py"] if m.dashboard else []):
+        result.compare(rel, None, env.get_template(prefix + rel).render(context), keep)
+        paths.add(rel)
+    if not m.dashboard:
         for key in sorted(reference):
+            if m.template_id == config.DEFAULT_TEMPLATE and not key.startswith(
+                (prefix + "config/settings/", prefix + ".env.example")
+            ):
+                continue
             if key.startswith(prefix) and (rel := key.removeprefix(prefix)) in paths:
                 old = oldenv.get_template(key).render(oldcontext)
                 result.compare(rel, old, env.get_template(key).render(context), keep)
@@ -298,7 +309,7 @@ def plan_upgrade(root, keep=()):
         additions = (
             set()
             if m.template_version
-            in {"0.6.8", "0.6.9", "0.7.0", "0.7.1", "0.7.2", "0.7.3", "0.7.4", "0.7.5"}
+            in {"0.6.8", "0.6.9", "0.7.0", "0.7.1", "0.7.2", "0.7.3", "0.7.4", "0.7.5", "0.7.6"}
             else set(config.LAYOUT_FILES)
         )
         if m.template_version not in {
@@ -312,6 +323,7 @@ def plan_upgrade(root, keep=()):
             "0.7.3",
             "0.7.4",
             "0.7.5",
+            "0.7.6",
         }:
             additions.update(config.EDITOR_FILES)
         if m.template_version not in {
@@ -326,13 +338,15 @@ def plan_upgrade(root, keep=()):
             "0.7.3",
             "0.7.4",
             "0.7.5",
+            "0.7.6",
         }:
             additions.update(config.WIDGET_FILES)
-        if m.template_version not in {"0.7.4", "0.7.5"}:
+        if m.template_version not in {"0.7.4", "0.7.5", "0.7.6"}:
             additions.update(config.DESIGN_FILES)
-        if m.template_version != "0.7.5":
+        if m.template_version not in {"0.7.5", "0.7.6"}:
             additions.update(config.UI_FILES)
-        additions.update(config.CATALOG_FILES)
+        if m.template_version != "0.7.6":
+            additions.update(config.CATALOG_FILES)
         if legacy:
             additions.update(NEW)
         for rel in sorted(additions):
@@ -344,10 +358,32 @@ def plan_upgrade(root, keep=()):
             )
             result.compare(rel, None, body, keep)
             paths.add(rel)
-        # v0.7.1 changes dashboard infrastructure only. Keep v0.7.0 modules,
-        # including user-defined schemas and migration history, entirely local.
+        # Compare only the affected module templates. Preserve local migration history.
         for key, model in modules.items():
-            if m.template_version in {"0.7.0", "0.7.1", "0.7.2", "0.7.3", "0.7.4", "0.7.5"}:
+            if m.template_version in {
+                "0.7.0",
+                "0.7.1",
+                "0.7.2",
+                "0.7.3",
+                "0.7.4",
+                "0.7.5",
+                "0.7.6",
+            }:
+                custom = data.get("modules", {}).get(key, {}).get("schema")
+                values = module_context(key, model, validate(custom) if custom else STANDARD)
+                updates = [(f"apps/{key}/views.py", "views")]
+                for page in ("list", "detail"):
+                    updates.append((f"apps/{key}/templates/{key}/{page}.html", f"{page}.html"))
+                if m.tests_enabled and not custom:
+                    updates.append((f"tests/test_crud_{key}.py", "tests"))
+                for rel, template in updates:
+                    name = f"crud/{template}.j2"
+                    result.compare(
+                        rel,
+                        oldenv.get_template(name).render(values),
+                        env.get_template(name).render(values),
+                        keep,
+                    )
                 continue
             old = render_module(key, model, m.tests_enabled, oldenv, legacy=legacy)
             folder = checked(root, f"apps/{key}/migrations")

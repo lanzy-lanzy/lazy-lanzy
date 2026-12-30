@@ -31,9 +31,9 @@ def test_generate_full_project_manifest_and_assets(generated: generator.Generati
     root = generated.destination
     assert root == generated.destination
     assert generated.lock.status == "skipped"
-    assert len(generated.scaffold_files) == 42
+    assert len(generated.scaffold_files) == 43
     assert len(generated.docs_files) == 16
-    assert len(generated.created_files) == 59
+    assert len(generated.created_files) == 60
 
     manifest = load_manifest(root)
     assert manifest.project_name == "demo-site"
@@ -45,7 +45,7 @@ def test_generate_full_project_manifest_and_assets(generated: generator.Generati
     assert manifest.database == "sqlite"
     assert manifest.ai_docs is True
     assert manifest.tests_enabled is True
-    assert len(manifest.scaffold_files) == 42
+    assert len(manifest.scaffold_files) == 43
     assert len(manifest.documentation_files) == 16
     raw = json.loads((root / ".lazy-lanzy.json").read_text(encoding="utf-8"))
     assert raw["generator"]["name"] == "lazy-lanzy"
@@ -118,10 +118,10 @@ def test_generate_full_project_manifest_and_assets(generated: generator.Generati
 @pytest.mark.parametrize(
     ("ai_docs", "tests_enabled", "scaffold_count", "docs_count"),
     [
-        (True, True, 42, 16),
-        (True, False, 37, 16),
-        (False, True, 42, 1),
-        (False, False, 37, 1),
+        (True, True, 43, 16),
+        (True, False, 38, 16),
+        (False, True, 43, 1),
+        (False, False, 38, 1),
     ],
 )
 def test_generate_option_variants_pass_validation(
@@ -448,7 +448,7 @@ def test_generate_with_lock_success_reports_created(
     result = generate_project(make_options(output_dir=tmp_path, lock=True))
     assert result.lock.status == "created"
     assert (result.destination / "uv.lock").read_text(encoding="utf-8") == "version = 1\n"
-    assert len(result.created_files) == 60
+    assert len(result.created_files) == 61
     report = check_project(result.destination, load_manifest(result.destination))
     assert report.ok is True
 

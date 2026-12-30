@@ -97,7 +97,7 @@ def _included_template_files(
             | config.LAYOUT_FILES
             | config.AUTH_FILES
             | config.ROLE_FILES
-            | {"tests/test_accounts.py", "tests/test_roles.py"}
+            | {"apps/core/access.py", "tests/test_accounts.py", "tests/test_roles.py"}
         )
         files = [rel for rel in files if rel.as_posix() not in dashboard_files]
     files = [rel for rel in files if rel.as_posix() not in SIGNIN_FILES]
@@ -162,6 +162,10 @@ def scaffold_context(options: config.InitOptions, spec: TemplateSpec) -> dict[st
         "standalone_auth": options.standalone_auth,
         "public_landing": options.setup.public_landing,
         "layouts": options.setup.layouts,
+        "security_runtime": Path(__file__)
+        .with_name("security_runtime.py")
+        .read_text(encoding="utf8")
+        .rstrip(),
         "widget_contract": Path(widget_schema.__file__).read_text(encoding="utf8").rstrip(),
         "page_schema": json.dumps(widget_schema.schema(), indent=2),
         "page_defaults": {

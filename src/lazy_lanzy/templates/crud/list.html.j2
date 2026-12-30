@@ -1,5 +1,5 @@
 {% extends "layouts/dashboard.html" %}
 {% block content %}
 <c-dashboard.page_header title="[[ title ]]" description="Browse and manage [[ title|lower ]]" />
-{% include 'core/table.html' with title="[[ title ]]" singular="[[ label ]]" can_add=perms.[[ key ]].add_[[ model|lower ]] %}
+{% include 'core/table.html' with title="[[ title ]]" singular="[[ label ]]" can_add=table.can_add %}
 {% endblock %}

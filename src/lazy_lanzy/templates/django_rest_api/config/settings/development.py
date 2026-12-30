@@ -20,3 +20,6 @@ ALLOWED_HOSTS = [
 ]
 
 EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+
+PUBLIC_SIGNUP = os.environ.get("DJANGO_PUBLIC_SIGNUP", "").strip().lower() in {"1", "true", "yes"}
+MIDDLEWARE = ["config.security.RequestGuard", *MIDDLEWARE]  # noqa: F405

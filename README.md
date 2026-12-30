@@ -7,7 +7,25 @@ uv tool install lazy-lanzy
 lazy-lanzy init studio
 ```
 
-**New in v0.7.6** — Give coding agents a local map of your application. Start in `AGENTS.md` and
+**New in v0.7.7** — Check access rules and production settings from the application directory.
+
+```sh
+lazy-lanzy security check
+lazy-lanzy security permissions
+lazy-lanzy security check --production
+lazy-lanzy security report --production --json
+```
+
+The CLI reads scaffold files without running your project. Production checks use exported environment
+variables. Missing required inputs or blocking failures give a nonzero exit code. Reports separate
+recommendations from unavailable checks and omit setting values. They cannot certify deployed security.
+Run `uv run python manage.py check --deploy --settings=config.settings.production` in your deployment environment.
+
+**Upgrading** closes public registration, limits Django admin to staff superusers and makes REST items
+private to their owners. Review the [upgrade steps](https://github.com/lanzy-lanzy/lazy-lanzy/blob/v0.7.7/docs/upgrades.md)
+before enabling public signup or deploying behind a proxy.
+
+Give coding agents a local map of your application. Start in `AGENTS.md` and
 `docs/AI_DEVELOPMENT.md`. Claude and Gemini use the same instructions. No account or cloud service is needed.
 
 ```sh
@@ -43,8 +61,8 @@ lazy-lanzy ui preview --port 8000
 
 Sign in at `http://127.0.0.1:8000/components/`. The explorer is development-only. See `design/COMPONENTS.md` for properties, slots and interaction patterns. Use `ui check --json` for static checks of missing assets, unsupported literal variants, inline colors, icon labels and token drift. Also test keyboard, touch and reduced motion in a browser.
 
-![Mobile record list](https://raw.githubusercontent.com/lanzy-lanzy/lazy-lanzy/v0.7.6/docs/assets/mobile-crud.png)
-![Filter and sort sheet](https://raw.githubusercontent.com/lanzy-lanzy/lazy-lanzy/v0.7.6/docs/assets/mobile-filters.png)
+![Mobile record list](https://raw.githubusercontent.com/lanzy-lanzy/lazy-lanzy/v0.7.7/docs/assets/mobile-crud.png)
+![Filter and sort sheet](https://raw.githubusercontent.com/lanzy-lanzy/lazy-lanzy/v0.7.7/docs/assets/mobile-filters.png)
 
 Open Search with Ctrl+K or Cmd+K. Jump to a permitted page, create a record or revisit a recent change. New dashboards keep daily work on Overview and trends in Analytics. Start with `lazy-lanzy init studio --module projects --yes` or [choose components](#select-components).
 
@@ -58,7 +76,7 @@ You can also use `pip install lazy-lanzy` or try `uvx lazy-lanzy@latest --help`.
 
 ## Accessibility and query budgets
 
-Use Tab to reach a widget handle. Arrow keys adjust the layout, Home and End move to a limit, and Escape cancels dragging. Named action buttons and status announcements identify the affected widget. See [measured query budgets](https://github.com/lanzy-lanzy/lazy-lanzy/blob/v0.7.6/docs/performance.md) for regression tests and scope.
+Use Tab to reach a widget handle. Arrow keys adjust the layout, Home and End move to a limit, and Escape cancels dragging. Named action buttons and status announcements identify the affected widget. See [measured query budgets](https://github.com/lanzy-lanzy/lazy-lanzy/blob/v0.7.7/docs/performance.md) for regression tests and scope.
 
 ## Dashboard design
 
@@ -66,7 +84,7 @@ Each generated dashboard includes a versioned design source in `design/tokens.js
 
 Search lists authorized destinations and create actions. Type to filter, navigate with arrow keys, press Enter to open a result or Escape to return. Module shortcuts on Overview follow local usage for that account and browser. Set `DASHBOARD_MODULE_ICONS` in Django settings to override module icons. Existing page definitions and personal layouts survive upgrades.
 
-![Search pages and actions](https://raw.githubusercontent.com/lanzy-lanzy/lazy-lanzy/v0.7.6/docs/assets/search.png)
+![Search pages and actions](https://raw.githubusercontent.com/lanzy-lanzy/lazy-lanzy/v0.7.7/docs/assets/search.png)
 
 ## Personal dashboards
 
@@ -87,7 +105,7 @@ Drag a dotted grip in the list or preview onto another widget to move it to that
 
 Tab to a handle or use the expanded widget’s Move up, Move down and numeric width controls. All changes stay in the draft until you save.
 
-![Editing a dashboard with a live preview](https://raw.githubusercontent.com/lanzy-lanzy/lazy-lanzy/v0.7.6/docs/assets/editor.png)
+![Editing a dashboard with a live preview](https://raw.githubusercontent.com/lanzy-lanzy/lazy-lanzy/v0.7.7/docs/assets/editor.png)
 
 The browser and CLI share `config/pages/*.json`. Use a persistent writable volume for that directory or set `DJANGO_WIDGET_READ_ONLY=1` for preview only. See the generated `docs/WIDGET_GUIDE.md` for deployment and recovery.
 
@@ -113,15 +131,15 @@ Open [the local dashboard](http://127.0.0.1:8000/) and sign in. Add records thro
 
 ## Generated previews
 
-![Widget catalog from the CLI](https://raw.githubusercontent.com/lanzy-lanzy/lazy-lanzy/v0.7.6/docs/assets/cli.png)
+![Widget catalog from the CLI](https://raw.githubusercontent.com/lanzy-lanzy/lazy-lanzy/v0.7.7/docs/assets/cli.png)
 
-![Standard dashboard with example project records](https://raw.githubusercontent.com/lanzy-lanzy/lazy-lanzy/v0.7.6/docs/assets/dashboard.png)
+![Standard dashboard with example project records](https://raw.githubusercontent.com/lanzy-lanzy/lazy-lanzy/v0.7.7/docs/assets/dashboard.png)
 
-![Blank dashboard for an administrator](https://raw.githubusercontent.com/lanzy-lanzy/lazy-lanzy/v0.7.6/docs/assets/blank.png)
+![Blank dashboard for an administrator](https://raw.githubusercontent.com/lanzy-lanzy/lazy-lanzy/v0.7.7/docs/assets/blank.png)
 
-![Portfolio after running seed_portfolio](https://raw.githubusercontent.com/lanzy-lanzy/lazy-lanzy/v0.7.6/docs/assets/folio.png)
+![Portfolio after running seed_portfolio](https://raw.githubusercontent.com/lanzy-lanzy/lazy-lanzy/v0.7.7/docs/assets/folio.png)
 
-![REST API documentation](https://raw.githubusercontent.com/lanzy-lanzy/lazy-lanzy/v0.7.6/docs/assets/api.png)
+![REST API documentation](https://raw.githubusercontent.com/lanzy-lanzy/lazy-lanzy/v0.7.7/docs/assets/api.png)
 
 ## Commands
 
@@ -135,7 +153,7 @@ Open [the local dashboard](http://127.0.0.1:8000/) and sign in. Add records thro
 | `lazy-lanzy add crud` | Adds an editable Django app, permission checks, dashboard views and navigation (`django-labb` dashboards). |
 | `lazy-lanzy templates` | Lists all available templates (`django-labb`, `django-portfolio`, `django-rest-api`) separately from clearly marked roadmap presets. |
 
-### Available templates (v0.7.6)
+### Available templates (v0.7.7)
 
 ```powershell
 # Full-stack Django + labb (default)
@@ -148,7 +166,7 @@ lazy-lanzy init my-portfolio --template django-portfolio --yes
 lazy-lanzy init my-api --template django-rest-api --yes
 ```
 
-#### `django-labb` (v0.7.6):
+#### `django-labb` (v0.7.7):
 
 - **Django 5.2 LTS** with Django Templates, split settings (`base`, `development`, `production`), SQLite, and `uv`.
 - **labb 0.5** (`labbui`) component library and **django-cotton 2.10** components: real `<c-lb.*>` components and project components under `templates/cotton/components/`.
@@ -158,7 +176,7 @@ lazy-lanzy init my-api --template django-rest-api --yes
 - **Tests and lint (optional, enabled by default):** pytest + pytest-django suite and Ruff configuration in the generated `pyproject.toml`.
 - **AI-facing documentation (optional, enabled by default):** `AGENTS.md` is the main cross-agent instruction file; `GEMINI.md` and `CLAUDE.md` point to it; `ARCHITECTURE.md`, `DEVELOPMENT.md`, `CONTRIBUTING.md`, and eight core references plus dashboard and widget guides when enabled under `docs/` are generated from the actual scaffold and available metadata, based only on facts the generator and inspection can verify. Every generated Markdown file separates a **managed block** (refreshed by `lazy-lanzy docs`) from a **user-maintained block** (never overwritten).
 
-Planned presets (`django-basic`, `django-enterprise`, `django-htmx`, `fastapi`, `python-cli`, `python-library`) are registered only as clearly marked **roadmap** entries. They are not advertised as working and cannot be selected in 0.7.6; `lazy-lanzy templates` shows the distinction. Future commands such as `add authentication`, `add audit-logs`, and `docs sync` are roadmap ideas only — they do not exist in this release.
+Planned presets (`django-basic`, `django-enterprise`, `django-htmx`, `fastapi`, `python-cli`, `python-library`) are registered only as clearly marked **roadmap** entries. They are not advertised as working and cannot be selected in 0.7.7; `lazy-lanzy templates` shows the distinction. Future commands such as `add authentication`, `add audit-logs`, and `docs sync` are roadmap ideas only — they do not exist in this release.
 
 ## Select components
 
@@ -204,7 +222,7 @@ The preview commands do not create files, install dependencies or run lock comma
 | `portfolio` or `contact-inbox` | Standalone Django Portfolio. |
 | `rest-api`, `jwt` or `openapi` | Standalone Django REST API. |
 
-Choose one starter per project. Portfolio, REST API and the labb dashboard each own project routes and settings. Cross-starter combinations are rejected in v0.7.6. Existing --template, --dashboard, --module, --docs and --tests flags remain supported. Conflicting requests such as --component dashboard with --no-dashboard fail before generation.
+Choose one starter per project. Portfolio, REST API and the labb dashboard each own project routes and settings. Cross-starter combinations are rejected in v0.7.7. Existing --template, --dashboard, --module, --docs and --tests flags remain supported. Conflicting requests such as --component dashboard with --no-dashboard fail before generation.
 
 ## Interactive project setup
 
@@ -253,7 +271,7 @@ Set `LAZY_LANZY_BROWSER=1` and `LAZY_LANZY_INTEGRATION=1` and run `uv run pytest
 
 ## Dashboard accounts
 
-Run `uv run python manage.py migrate`, then visit `/register/` to create a normal account or `/login/` to sign in with a username. Use the account menu to sign out. Django admin access remains staff-only. Registration is open, so restrict enrollment and apply permissions before using private data.
+Run `uv run python manage.py migrate` and `uv run python manage.py createsuperuser`, then sign in at `/login/`. Registration at `/register/` is disabled by default. Set `DJANGO_PUBLIC_SIGNUP=true` only for intentional public enrollment. Django admin requires an active staff superuser.
 
 ### Roles and permissions
 
@@ -275,7 +293,7 @@ By default `/`, `/analytics/` and `/settings/` require sign-in. Set `DJANGO_PUBL
 
 ### Custom fields in v0.7.0
 
-Save [tickets.json](https://github.com/lanzy-lanzy/lazy-lanzy/blob/v0.7.6/src/lazy_lanzy/examples/tickets.json) in your dashboard project. The schema creates an editable form, detail page, searchable table, permission checks, migrations and optional tests.
+Save [tickets.json](https://github.com/lanzy-lanzy/lazy-lanzy/blob/v0.7.7/src/lazy_lanzy/examples/tickets.json) in your dashboard project. The schema creates an editable form, detail page, searchable table, permission checks, migrations and optional tests.
 
 ~~~powershell
 lazy-lanzy add crud tickets --schema tickets.json --dry-run
@@ -285,7 +303,7 @@ lazy-lanzy docs
 lazy-lanzy check --strict
 ~~~
 
-Filter by priority and due date. Only subject and priority can be exported, with both View and Export. Use [the schema guide](https://github.com/lanzy-lanzy/lazy-lanzy/blob/v0.7.6/docs/schema.md) for supported types and status mapping. After generation, edit Django code and add migrations. The JSON is generation input only.
+Filter by priority and due date. Only subject and priority can be exported, with both View and Export. Use [the schema guide](https://github.com/lanzy-lanzy/lazy-lanzy/blob/v0.7.7/docs/schema.md) for supported types and status mapping. After generation, edit Django code and add migrations. The JSON is generation input only.
 
 ### Standard fields
 
@@ -307,7 +325,7 @@ Each module creates an app under `apps/` with a model, initial migration, admin 
 
 Products appear at `/products/` or `/dashboard/products/` in public landing mode. Search matches name and description. Status filters and pagination keep the current query. Use the named routes `products:list`, `products:detail`, `products:create`, `products:edit` and `products:delete`.
 
-Sign in as a superuser. In Django admin create a separate group, grant `products.view_product` and any of `products.add_product`, `products.change_product` and `products.delete_product`, then add users to it. Keep the reserved dashboard groups unchanged. Accounts with custom groups are managed through Django admin. Refresh the dashboard to update navigation. Every page requires View and each write also requires its own permission. These permissions apply to all records in the module. Scope querysets separately for per-owner or tenant access.
+Sign in as a superuser. In Django admin create a separate group, grant `products.view_product` and any of `products.add_product`, `products.change_product` and `products.delete_product`, then add users to it. Keep the reserved dashboard groups unchanged. Accounts with custom groups are managed through Django admin. Refresh the dashboard to update navigation. Every page requires View and each write also requires its own permission. By default these grants cover the module. Define `RECORD_SCOPES` in settings for narrower visibility. An `owner` foreign key to the user model automatically limits ordinary users to their own rows.
 
 ## Sidebar and dialogs
 
@@ -329,7 +347,7 @@ After adding modules run `lazy-lanzy docs`, `lazy-lanzy check --strict` and `uv 
 
 ## Upgrade an existing project
 
-Back up your project and database, then run `lazy-lanzy upgrade --check` and `lazy-lanzy upgrade --diff` in the project directory. Review conflicts before `lazy-lanzy upgrade --apply`. Upgrades preserve v0.6.5 and v0.6.6 page definitions and presets. Earlier dashboards receive standard pages. Keep your own page definitions under version control. See the [upgrade guide](https://github.com/lanzy-lanzy/lazy-lanzy/blob/v0.7.6/docs/upgrades.md) for migration and rollback steps.
+Back up your project and database, then run `lazy-lanzy upgrade --check` and `lazy-lanzy upgrade --diff` in the project directory. Review conflicts before `lazy-lanzy upgrade --apply`. Upgrades preserve v0.6.5 and v0.6.6 page definitions and presets. Earlier dashboards receive standard pages. Keep your own page definitions under version control. See the [upgrade guide](https://github.com/lanzy-lanzy/lazy-lanzy/blob/v0.7.7/docs/upgrades.md) for migration and rollback steps.
 
 ## Requirements
 
@@ -403,7 +421,7 @@ lazy-lanzy init [PROJECT_NAME] [OPTIONS]
 | `--template`, `-t` | Template preset ID | `django-labb` |
 | `--output-dir`, `-o` | Directory that will contain the new project folder | Current directory |
 | `--python-version` | Generated project's Python version: `3.11`, `3.12`, `3.13`, or `3.14` | `3.12` |
-| `--database` | Database backend; v0.7.6 supports only `sqlite` | `sqlite` |
+| `--database` | Database backend; v0.7.7 supports only `sqlite` | `sqlite` |
 | `--dashboard` / `--no-dashboard` | Add a protected dashboard, account flows and appearance controls | Disabled |
 | `--preset` | Enable the dashboard with `standard` or `blank` content, independent of the theme | `standard` |
 | `--dashboard-theme` | Enable the dashboard with `minimalist`, `glass` or experimental `neumorphic` | `minimalist` |
@@ -484,7 +502,7 @@ Shows available templates with version, supported Python versions/database, desc
 
 ### Global options
 
-`--help` shows command help for the root command and every subcommand. `--version` prints the installed version (for example `lazy-lanzy 0.7.6`). Shell completion is available via `--install-completion` and `--show-completion`.
+`--help` shows command help for the root command and every subcommand. `--version` prints the installed version (for example `lazy-lanzy 0.7.7`). Shell completion is available via `--install-completion` and `--show-completion`.
 
 Output controls supported globally and across commands:
 

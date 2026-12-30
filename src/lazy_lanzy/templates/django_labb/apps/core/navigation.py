@@ -8,6 +8,7 @@ from django.shortcuts import redirect, render
 from django.urls import reverse
 
 from apps.accounts.roles import ANALYTICS, MANAGE
+from apps.core.access import allows
 from apps.widgets.contract import SLUG
 
 # Override individual keys with DASHBOARD_MODULE_ICONS in Django settings.
@@ -103,7 +104,10 @@ def dashboard_page(request, template, **context):
         for item in [*group["items"], *(extras if group.get("label") == "Workspace" else [])]:
             if item.get("staff") and not request.user.is_staff:
                 continue
-            if "permission" in item and not request.user.has_perm(item["permission"]):
+            if item.get("namespace") in settings.CRUD_MODULES:
+                if not allows(request.user, item["namespace"]):
+                    continue
+            elif "permission" in item and not request.user.has_perm(item["permission"]):
                 continue
             slug = item.get("slug")
             url = reverse(item["url_name"], args=[slug] if slug else None)
@@ -112,7 +116,7 @@ def dashboard_page(request, template, **context):
             if key in settings.CRUD_MODULES:
                 link["icon"] = module_icon(key, len(items))
                 model = settings.CRUD_MODULES[key]
-                if request.user.has_perm(f"{key}.add_{model.lower()}"):
+                if allows(request.user, key, "add"):
                     link["create"] = reverse(f"{key}:create")
                     link["action"] = "Add " + re.sub(r"(?<!^)(?=[A-Z])", " ", model).lower()
             priority = (

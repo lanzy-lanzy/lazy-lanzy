@@ -20,6 +20,7 @@ from django.utils import timezone
 
 from apps.accounts.roles import MANAGE, member_access
 
+from .access import allows, visible
 from .navigation import dashboard_page, modal_or_redirect
 
 FILTERS = ("q", "status", "start", "end")
@@ -32,13 +33,6 @@ def state(request, extra=(), **changes):
     values = {k: request.GET.get(k) for k in (*PARAMS, *extra)}
     values.update(changes)
     return urlencode({k: v for k, v in values.items() if v})
-
-
-def visible(user, model):
-    """Apply any additional project record restrictions here for all surfaces."""
-    if not user.has_perm(f"{model._meta.app_label}.view_{model._meta.model_name}"):
-        return model.objects.none()
-    return model.objects.all()
 
 
 def day(value):
@@ -119,9 +113,12 @@ class Table:
                 self.size = int(size)
         self.actions = {}
         for action in ("change", "delete", "export"):
-            grant = f"{self.key}.{action}_{model._meta.model_name}"
-            self.actions[action] = action == "change" if users else request.user.has_perm(grant)
+            self.actions[action] = (
+                action == "change" and request.user.has_perm(MANAGE)
+                if users else allows(request.user, self.key, action)
+            )
 
+        self.can_add = not users and allows(request.user, self.key, "add")
         self.can_edit = self.actions["change"]
         if not self.active:
             self.actions["change"] = False
@@ -153,7 +150,7 @@ class Table:
 
     def queryset(self):
         if self.users:
-            qs = self.model.objects.prefetch_related(
+            qs = visible(self.request.user, self.model).prefetch_related(
                 "groups__permissions__content_type", "user_permissions"
             )
             if self.query:
@@ -248,15 +245,24 @@ class Table:
         messages.error(self.request, "Selection changed or expired. Nothing applied. Review again.")
         return redirect(self.back)
 
+    @transaction.atomic
     def submit(self):
         post = self.request.POST
         action = post.get("action")
+        actor = get_user_model().objects.select_for_update().filter(
+            pk=self.request.user.pk, is_active=True
+        ).first()
+        if not actor or not (actor.has_perm(MANAGE) if self.users else allows(actor, self.key)):
+            raise PermissionDenied
+        self.request.user = actor
         if action == "select":
             if not any(self.actions.values()):
                 raise PermissionDenied
             return self.selection()
         grant = "change" if action in ("activate", "deactivate") else action
         if not self.actions.get(grant) or action == "change":
+            raise PermissionDenied
+        if not self.users and not allows(actor, self.key, grant):
             raise PermissionDenied
         if action == "export" and post.get("range") in ("page", "filtered"):
             rows = self.queryset()
@@ -282,48 +288,40 @@ class Table:
         versions = dict(expected)
         if not versions or len(versions) != len(expected):
             return self.conflict()
-        with transaction.atomic():
-            actor = get_user_model().objects.filter(pk=self.request.user.pk).first()
-            permission = (
-                MANAGE if self.users else f"{self.key}.{grant}_{self.model._meta.model_name}"
+        rows = list(self.queryset().filter(pk__in=versions).select_for_update())
+        if len(rows) != len(versions) or any(
+            not self.eligible(obj) or fingerprint(obj, self.users) != versions[obj.pk]
+            for obj in rows
+        ):
+            return dashboard_page(
+                self.request,
+                "core/confirm.html",
+                table=self,
+                stale=True,
+                originals=[obj for obj in rows if self.eligible(obj)],
             )
-            if not actor or not actor.has_perm(permission):
-                raise PermissionDenied
-            self.request.user = actor
-            rows = list(self.queryset().filter(pk__in=versions).select_for_update())
-            if len(rows) != len(versions) or any(
-                not self.eligible(obj) or fingerprint(obj, self.users) != versions[obj.pk]
-                for obj in rows
-            ):
-                return dashboard_page(
-                    self.request,
-                    "core/confirm.html",
-                    table=self,
-                    stale=True,
-                    originals=[obj for obj in rows if self.eligible(obj)],
-                )
-            if action == "export":
-                return self.export(rows)
-            if not post.get("confirm"):
-                token = signing.dumps(
-                    [action, expected], salt=self.salt + ":confirm", compress=True
-                )
-                return dashboard_page(
-                    self.request,
-                    "core/confirm.html",
-                    table=self,
-                    action=action,
-                    count=len(rows),
-                    originals=rows,
-                    token=token,
-                )
-            if action == "delete":
-                self.model.objects.filter(pk__in=versions).delete()
-            else:
-                changes = {self.active: action == "activate"}
-                if not self.users:
-                    changes["updated_at"] = timezone.now()
-                self.model.objects.filter(pk__in=versions).update(**changes)
+        if action == "export":
+            return self.export(rows)
+        if not post.get("confirm"):
+            token = signing.dumps(
+                [action, expected], salt=self.salt + ":confirm", compress=True
+            )
+            return dashboard_page(
+                self.request,
+                "core/confirm.html",
+                table=self,
+                action=action,
+                count=len(rows),
+                originals=rows,
+                token=token,
+            )
+        if action == "delete":
+            visible(actor, self.model).filter(pk__in=versions).delete()
+        else:
+            changes = {self.active: action == "activate"}
+            if not self.users:
+                changes["updated_at"] = timezone.now()
+            visible(actor, self.model).filter(pk__in=versions).update(**changes)
         messages.success(self.request, f"{action.title()} completed for {len(rows)} records.")
         return modal_or_redirect(self.request, self.back)
 

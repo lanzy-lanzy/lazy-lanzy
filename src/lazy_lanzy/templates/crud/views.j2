@@ -1,9 +1,11 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required, permission_required
+from django.db import transaction
 from django.shortcuts import get_object_or_404
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods
 
+from apps.core.access import grants_for, scope_form
 from apps.core.navigation import dashboard_page, modal_or_redirect
 from apps.core.tables import Table, visible
 
@@ -15,7 +17,7 @@ MODEL = "[[ key ]].{}_[[ model|lower ]]"
 
 
 def protected(action="view"):
-    grants = {MODEL.format("view"), MODEL.format(action)}
+    grants = grants_for(MODEL, action)
 
     def decorate(view):
         checked = permission_required(grants, raise_exception=True)(view)
@@ -38,7 +40,10 @@ def index(request):
 
 
 def _record(request, pk):
-    return get_object_or_404(visible(request.user, models.[[ model ]]), pk=pk)
+    rows = visible(request.user, models.[[ model ]])
+    if request.method == "POST":
+        rows = rows.select_for_update()
+    return get_object_or_404(rows, pk=pk)
 
 
 @protected()
@@ -54,6 +59,7 @@ def detail(request, pk):
 def _save(request, record=None):
     data = request.POST if request.method == "POST" else None
     form = RecordForm(data, instance=record)
+    scope_form(request.user, form)
     if form.is_valid():
         saved = form.save()
         table = Table(request, models.[[ model ]])
@@ -72,18 +78,21 @@ def _save(request, record=None):
 
 @protected("add")
 @require_http_methods(["GET", "POST"])
+@transaction.atomic
 def create(request):
     return _save(request)
 
 
 @protected("change")
 @require_http_methods(["GET", "POST"])
+@transaction.atomic
 def edit(request, pk):
     return _save(request, _record(request, pk))
 
 
 @protected("delete")
 @require_http_methods(["GET", "POST"])
+@transaction.atomic
 def delete(request, pk):
     record = _record(request, pk)
     if request.method == "POST":

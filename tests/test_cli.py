@@ -134,7 +134,7 @@ def test_init_yes_noninteractive_creates_valid_project(tmp_path: Path) -> None:
     assert result.exit_code == 0, result.output
     flat = _flat(result.output)
     assert "Success: generated Demo App" in flat
-    assert "Files created: 59" in flat
+    assert "Files created: 60" in flat
     assert "uv.lock: not created" in flat
     assert "Next steps" in flat
     assert "uv sync" in flat

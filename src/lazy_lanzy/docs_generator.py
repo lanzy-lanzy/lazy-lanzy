@@ -196,7 +196,10 @@ def documentation_files_for(
             path
             for path in ALL_DOC_PATHS
             if (dashboard or path not in (DASHBOARD_GUIDE, WIDGET_GUIDE, *DESIGN_GUIDES))
-            and (version == config.GENERATOR_VERSION or path not in (AI_GUIDE, *DESIGN_GUIDES))
+            and (
+                version in ("0.7.6", config.GENERATOR_VERSION)
+                or path not in (AI_GUIDE, *DESIGN_GUIDES)
+            )
         ]
     return ["README.md"]
 

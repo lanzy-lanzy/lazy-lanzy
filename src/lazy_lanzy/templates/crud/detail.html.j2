@@ -15,8 +15,8 @@
     <div class="record-actions">
         {% if in_modal %}<a up-dismiss href="{{ table.back }}">Close</a>
         {% else %}<a href="{{ table.back }}">Back to [[ title|lower ]]</a>{% endif %}
-        {% if perms.[[ key ]].change_[[ model|lower ]] %}<a {% if in_modal %}up-follow up-target="#record-layer" up-cache="false"{% else %}up-follow up-layer="new" up-mode="modal" up-target="#record-layer" up-history="false" up-cache="false" up-on-accepted="up.reload('#dashboard-main', {layer: 'root', cache: false})"{% endif %} class="dash-action" href="{% url '[[ key ]]:edit' record.pk %}?{{ request.GET.urlencode }}"><c-components.icon name="edit" />Edit</a>{% endif %}
-        {% if perms.[[ key ]].delete_[[ model|lower ]] %}<a {% if in_modal %}up-follow up-target="#record-layer" up-cache="false"{% else %}up-follow up-layer="new" up-mode="modal" up-target="#record-layer" up-history="false" up-cache="false" up-on-accepted="location.assign(this.dataset.back)" data-back="{{ table.back }}"{% endif %} class="dash-action danger" href="{% url '[[ key ]]:delete' record.pk %}?{{ request.GET.urlencode }}"><c-components.icon name="trash" />Delete</a>{% endif %}
+        {% if table.can_edit %}<a {% if in_modal %}up-follow up-target="#record-layer" up-cache="false"{% else %}up-follow up-layer="new" up-mode="modal" up-target="#record-layer" up-history="false" up-cache="false" up-on-accepted="up.reload('#dashboard-main', {layer: 'root', cache: false})"{% endif %} class="dash-action" href="{% url '[[ key ]]:edit' record.pk %}?{{ request.GET.urlencode }}"><c-components.icon name="edit" />Edit</a>{% endif %}
+        {% if table.actions.delete %}<a {% if in_modal %}up-follow up-target="#record-layer" up-cache="false"{% else %}up-follow up-layer="new" up-mode="modal" up-target="#record-layer" up-history="false" up-cache="false" up-on-accepted="location.assign(this.dataset.back)" data-back="{{ table.back }}"{% endif %} class="dash-action danger" href="{% url '[[ key ]]:delete' record.pk %}?{{ request.GET.urlencode }}"><c-components.icon name="trash" />Delete</a>{% endif %}
     </div>
 </section>
 {% endblock %}

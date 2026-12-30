@@ -5,4 +5,4 @@
 <p>Access your workspace.</p>
 {% include "accounts/form.html" with action="Sign in" %}
 {% endblock %}
-{% block links %}New here? <a href="{% url 'accounts:register' %}">Create an account</a>{% endblock %}
+{% block links %}{% if request.public_signup %}New here? <a href="{% url 'accounts:register' %}">Create an account</a>{% endif %}{% endblock %}

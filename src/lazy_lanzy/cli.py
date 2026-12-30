@@ -24,7 +24,7 @@ from typing import TYPE_CHECKING, Annotated
 import typer
 from rich.markup import escape
 
-from lazy_lanzy import __version__, ai, config, diagnostics, ui_commands
+from lazy_lanzy import __version__, ai, config, diagnostics, security, ui_commands
 from lazy_lanzy.errors import LazyLanzyError, UsageError
 from lazy_lanzy.ui import (
     GO_BACK,
@@ -73,6 +73,7 @@ add = typer.Typer(help="Extend a generated dashboard.", invoke_without_command=T
 app.add_typer(add, name="add")
 app.add_typer(ui_commands.app, name="ui")
 app.add_typer(ai.app, name="ai")
+app.add_typer(security.app, name="security")
 app.command()(diagnostics.doctor)
 app.command()(diagnostics.inspect)
 app.command()(diagnostics.features)

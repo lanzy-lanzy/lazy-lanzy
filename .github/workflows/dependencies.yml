@@ -1,0 +1,42 @@
+name: Dependency review
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "22 4 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        starter: [cli, django-labb, django-portfolio, django-rest-api]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+        with:
+          python-version: "3.12"
+      - name: Resolve starter dependencies
+        if: matrix.starter != 'cli'
+        run: |
+          uv run --locked lazy-lanzy init reviewapp --template "${{ matrix.starter }}" --yes
+          cd reviewapp
+          uv lock
+      - name: Check for dependency updates and known vulnerabilities
+        run: |
+          if [ -d reviewapp ]; then cd reviewapp; fi
+          uv tree --locked --outdated
+          uv export --locked --no-emit-project --no-hashes -o requirements.txt
+          uvx pip-audit --no-deps --disable-pip -r requirements.txt
+      - name: Review frontend dependencies
+        if: always() && matrix.starter != 'cli'
+        run: |
+          cd reviewapp
+          if [ -f package.json ]; then
+            npm install --ignore-scripts --package-lock-only
+            npm audit
+          fi

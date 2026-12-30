@@ -244,3 +244,47 @@ def test_table_query_budget(client, member, django_assert_num_queries, size):
     req.user.get_all_permissions()
     with django_assert_num_queries(2):
         assert len(Table(req, Record).context()["rows"]) == size
+
+
+def test_shared_scope_and_revoked_selection(client, member, settings, rf):
+    from django import forms
+
+    from apps.core.access import scope_form
+    from apps.core.reports import report
+
+    grant(member, "view", "change", "delete", "export")
+    allowed = Record.objects.create(name="Visible")
+    other = Record.objects.create(name="HiddenRow")
+    path = url("list")
+    tokens = client.post(path, {"action": "select"}).json()["tokens"]
+    preview = client.post(path, {"action": "delete", "pick": list(tokens.values())})
+    post = {"action": "delete", "confirm": preview.context["token"]}
+    settings.RECORD_SCOPES = {
+        Record._meta.label_lower: lambda user, rows: rows.filter(pk=allowed.pk)
+    }
+    assert b"HiddenRow" not in client.get(path, {"q": "Hidden"}).content
+    assert b"HiddenRow" not in client.get(reverse("core:home")).content
+    request = rf.get("/")
+    request.user = member
+    assert report(request, module="[[ key ]]")["total"] == 1
+
+    class Related(forms.ModelForm):
+        related = forms.ModelChoiceField(Record.objects.all())
+
+        class Meta:
+            model = Record
+            fields = ()
+
+    form = Related({"related": other.pk})
+    scope_form(member, form)
+    assert not form.is_valid()
+    assert client.get(url("detail", other.pk)).status_code == 404
+    for action in ("edit", "delete"):
+        assert client.post(url(action, other.pk), {"name": "Changed"}).status_code == 404
+    csv = client.post(path, {"action": "export", "range": "filtered", "fields": ["name"]})
+    assert b"Visible" in csv.content and b"HiddenRow" not in csv.content
+    stale = client.post(path, post)
+    assert stale.context["stale"] and b"HiddenRow" not in stale.content
+    member.user_permissions.clear()
+    assert client.post(path, post).status_code == 403
+    assert set(Record.objects.values_list("name", flat=True)) == {"Visible", "HiddenRow"}

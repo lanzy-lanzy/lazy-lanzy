@@ -12,6 +12,7 @@ from django.urls import reverse
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST
 
+from apps.core.access import visible
 from apps.core.navigation import dashboard_page, modal_or_redirect
 from apps.core.tables import Table
 
@@ -35,7 +36,12 @@ def users(request):
 @require_POST
 @transaction.atomic
 def update_user(request, pk):
-    member = get_object_or_404(get_user_model().objects.select_for_update(), pk=pk)
+    model = get_user_model()
+    actor = get_object_or_404(model.objects.select_for_update(), pk=request.user.pk)
+    if not actor.has_perm(MANAGE):
+        raise PermissionDenied
+    request.user = actor
+    member = get_object_or_404(visible(actor, model).select_for_update(), pk=pk)
     _, choices = member_access(request.user, member)
     if not choices:
         raise PermissionDenied

@@ -3,6 +3,7 @@
 import json
 import os
 from importlib.resources import files
+from pathlib import Path
 
 import pytest
 from jinja2 import DictLoader
@@ -316,7 +317,14 @@ def test_builder_upgrade_keeps_schema_modules(tmp_path):
     assert "config/settings/base.py" in plan.updates
     assert all("migrations/" not in path for path in plan.updates)
     plan.apply()
-    assert snapshot(module) == before
+    after = snapshot(module)
+    assert b"scope_form" in after.pop(Path("views.py"))
+    before.pop(Path("views.py"))
+    for page, flag in (("list", b"table.can_add"), ("detail", b"table.can_edit")):
+        rel = Path(f"templates/tickets/{page}.html")
+        assert flag in after.pop(rel)
+        before.pop(rel)
+    assert after == before
     assert snapshot(root / "config/pages") == pages
     assert not plan_upgrade(root).updates
     assert 'DASHBOARD_LAYOUTS = "personal"' in (root / "config/settings/base.py").read_text()

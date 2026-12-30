@@ -15,6 +15,7 @@ from django.views.decorators.http import require_http_methods
 
 from apps.accounts.models import DashboardLayout
 from apps.accounts.roles import ANALYTICS, ROLES
+from apps.core.access import allows
 from apps.core.navigation import dashboard_page
 
 from . import renderer
@@ -26,7 +27,7 @@ ORDER = ("Manager", "Analyst", "Viewer")
 
 def permitted(user):
     return {
-        k: v for k, v in settings.CRUD_MODULES.items() if user.has_perm(f"{k}.view_{v.lower()}")
+        k: v for k, v in settings.CRUD_MODULES.items() if allows(user, k, "view")
     }
 
 

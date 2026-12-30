@@ -277,7 +277,7 @@ assert b"Workspace overview" in client.get("/dashboard/").content
         process = subprocess.Popen(
             [str(venv_python), "manage.py", "runserver", f"127.0.0.1:{port}", "--noreload"],
             cwd=root,
-            env=_env_with({"PYTHONUNBUFFERED": "1"}),
+            env=_env_with({"PYTHONUNBUFFERED": "1", "DJANGO_PUBLIC_SIGNUP": "1"}),
             stdout=stream,
             stderr=subprocess.STDOUT,
             creationflags=creationflags,

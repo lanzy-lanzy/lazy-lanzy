@@ -11,36 +11,31 @@ import os
 
 from django.core.exceptions import ImproperlyConfigured
 
+from config.security import entries, production_errors
+
 from .base import *  # noqa: F403
 
 DEBUG = False
 
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "").strip()
-if (
-    len(SECRET_KEY) < 50
-    or SECRET_KEY.startswith("django-insecure-")
-    or SECRET_KEY == "replace-with-a-long-random-secret"
-):
-    raise ImproperlyConfigured(
-        "DJANGO_SECRET_KEY must be set to a strong, unique value of at least 50 characters "
-        "in production (do not use the development prefix or the .env.example placeholder)."
-    )
+for error in production_errors(os.environ):
+    raise ImproperlyConfigured(f"Missing or unsafe production setting: {error}")
 
-ALLOWED_HOSTS = [
-    host.strip()
-    for host in os.environ.get("DJANGO_ALLOWED_HOSTS", "").split(",")
-    if host.strip()
-]
-if not ALLOWED_HOSTS:
-    raise ImproperlyConfigured(
-        "DJANGO_ALLOWED_HOSTS must list at least one hostname in production."
-    )
+ALLOWED_HOSTS = entries(os.environ, "DJANGO_ALLOWED_HOSTS")
+CSRF_TRUSTED_ORIGINS = entries(os.environ, "DJANGO_CSRF_TRUSTED_ORIGINS")
+TRUSTED_PROXY_IPS = entries(os.environ, "DJANGO_TRUSTED_PROXY_IPS")
 
-CSRF_TRUSTED_ORIGINS = [
-    origin.strip()
-    for origin in os.environ.get("DJANGO_CSRF_TRUSTED_ORIGINS", "").split(",")
-    if origin.strip()
-]
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {"safe": {"()": "config.security.SafeFormatter"}},
+    "handlers": {"safe": {"class": "logging.StreamHandler", "formatter": "safe"}},
+    "loggers": {
+        name: {"handlers": ["safe"], "level": level, "propagate": False}
+        for name, level in (("django", "WARNING"), ("django.server", "WARNING"),
+                            ("apps", "WARNING"), ("application.security", "INFO"))
+    },
+}
 
 # HTTPS and cookie hardening. Terminate TLS at the proxy or load balancer.
 SECURE_SSL_REDIRECT = True
@@ -65,3 +60,6 @@ EMAIL_HOST_PASSWORD = os.environ.get("DJANGO_EMAIL_PASSWORD", "")
 DEFAULT_FROM_EMAIL = os.environ.get("DJANGO_FROM_EMAIL", "noreply@example.com")
 EMAIL_TIMEOUT = 10
 [% endif %]
+
+PUBLIC_SIGNUP = os.environ.get("DJANGO_PUBLIC_SIGNUP", "").strip().lower() in {"1", "true", "yes"}
+MIDDLEWARE = ["config.security.RequestGuard", *MIDDLEWARE]  # noqa: F405

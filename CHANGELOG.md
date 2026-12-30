@@ -2,6 +2,17 @@
 
 All notable changes to Lazy-Lanzy are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses semantic versioning within the `0.x` line.
 
+## [0.7.7] - 2026-12-30
+
+### Security and application hardening
+
+- Review expected grants, browser protections and production inputs with `lazy-lanzy security check`, `security check --production`, `security permissions` and `security report --json`.
+- Apply one record scope across dashboard actions, related choices, reports, widgets and CSV. Recheck grants and the entire signed selection before bulk changes.
+- Public signup now requires `DJANGO_PUBLIC_SIGNUP=true`. REST items require authentication and ownership. Django admin requires a staff superuser and blocks self-removal.
+- Throttle login attempts, redact production event logs and validate hosts, origins, secrets and trusted proxy IPs. Add scheduled dependency reviews and update workflow runtimes.
+
+Back up first. Review `lazy-lanzy upgrade --diff` and reconcile local policy changes before applying. No database migration is required for an unchanged 0.7.6 application. A TLS proxy now needs `DJANGO_TRUSTED_PROXY_IPS` when `DJANGO_BEHIND_TLS_PROXY=true`.
+
 ## [0.7.6] - 2026-12-29
 
 ### AI-assisted development

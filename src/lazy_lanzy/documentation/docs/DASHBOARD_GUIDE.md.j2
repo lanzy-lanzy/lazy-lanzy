@@ -4,7 +4,7 @@
 
 [% if authentication %]## Dashboard accounts
 
-Run `uv run python manage.py migrate`, then visit `/register/` to create a normal account or `/login/` to sign in with a username. Use the account menu to sign out. Django admin access remains staff-only. Registration is open, so restrict enrollment and apply permissions before using private data.
+Run `uv run python manage.py migrate` and `uv run python manage.py createsuperuser`, then sign in at `/login/`. Registration at `/register/` is disabled by default. Set `DJANGO_PUBLIC_SIGNUP=true` only for intentional public enrollment. Django admin requires an active staff superuser.
 
 [% if roles %]### Roles and permissions
 
@@ -38,7 +38,7 @@ Each module creates an app under `apps/` with a model, initial migration, admin 
 
 Products appear at `/products/` or `/dashboard/products/` in public landing mode. Search matches name and description. Status filters and pagination keep the current query. Use the named routes `products:list`, `products:detail`, `products:create`, `products:edit` and `products:delete`.
 
-Sign in as a superuser. In Django admin create a separate group, grant `products.view_product` and any of `products.add_product`, `products.change_product` and `products.delete_product`, then add users to it. Keep the reserved dashboard groups unchanged. Accounts with custom groups are managed through Django admin. Refresh the dashboard to update navigation. Every page requires View and each write also requires its own permission. These permissions apply to all records in the module. Scope querysets separately for per-owner or tenant access.
+Sign in as a superuser. In Django admin create a separate group, grant `products.view_product` and any of `products.add_product`, `products.change_product` and `products.delete_product`, then add users to it. Keep the reserved dashboard groups unchanged. Accounts with custom groups are managed through Django admin. Refresh the dashboard to update navigation. Every page requires View and each write also requires its own permission. By default these grants cover the module. Define `RECORD_SCOPES` in settings for narrower visibility. An `owner` foreign key to the user model automatically limits ordinary users to their own rows.
 
 [% endif %]Request recovery at `/password-reset/`. In development the link appears in the runserver terminal. Production uses an SMTP relay with STARTTLS. Set `DJANGO_EMAIL_HOST`, `DJANGO_EMAIL_PORT`, `DJANGO_EMAIL_USER`, `DJANGO_EMAIL_PASSWORD` and `DJANGO_FROM_EMAIL` in the server environment. Never commit real credentials.
 
@@ -116,7 +116,7 @@ Under `config.settings.development`, visit `/components/` to try the dialog, dro
 [% endif %]
 ## Appearance and navigation
 
-[% if template_version in ("0.7.4", "0.7.5", "0.7.6") %]Use Search or Ctrl+K / Cmd+K to find allowed pages and create actions. Arrow keys select, Enter opens, Escape returns focus. Customize groups personal layouts, role defaults and shared editing by permission. The new Overview preset shows shortcuts and recent records. Analytics compares existing records, not historical snapshots. Existing saved pages retain their definitions on upgrade.
+[% if template_version in ("0.7.4", "0.7.5", "0.7.6", "0.7.7") %]Use Search or Ctrl+K / Cmd+K to find allowed pages and create actions. Arrow keys select, Enter opens, Escape returns focus. Customize groups personal layouts, role defaults and shared editing by permission. The new Overview preset shows shortcuts and recent records. Analytics compares existing records, not historical snapshots. Existing saved pages retain their definitions on upgrade.
 
 The Getting started checklist is visible only to superusers on the empty default Overview. Dismissal and module usage order are local to this browser, project and account. The sidebar retains its configured order. Set DASHBOARD_MODULE_ICONS in your Django settings to a mapping such as {"projects": "folder", "tickets": "tag"}. Choices include folder, layers, receipt, bag, grid, book, calendar and tag. Keep the server permission checks on every target.
 

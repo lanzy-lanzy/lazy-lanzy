@@ -105,8 +105,11 @@ def check_module(root, key, model, declared, issues):
         for part in (
             "permission_required(grants",
             "login_required(checked)",
-            "MODEL.format('view')",
-            "MODEL.format(action)",
+            *(
+                ("grants_for(MODEL, action)",)
+                if "grants_for" in guard
+                else ("MODEL.format('view')", "MODEL.format(action)")
+            ),
         )
     ):
         issues.add(f"{key}: missing or changed module access policy")
@@ -156,7 +159,12 @@ def check_access(root, issues):
             issues.add(f"{rel}: review shared layout access policy")
     tables = ast.unparse(ast.parse(read(root, "apps/core/tables.py")))
     if not all(
-        term in tables for term in ("user.has_perm(", "request.user.has_perm(grant)", "'export'")
+        term in tables
+        for term in (
+            ("visible(self.request.user,", "allows(actor, self.key, grant)", "'export'")
+            if "allows(" in tables
+            else ("user.has_perm(", "request.user.has_perm(grant)", "'export'")
+        )
     ):
         issues.add("apps/core/tables.py: review visibility and export policy")
 
@@ -386,7 +394,7 @@ def inspect(root, validate=False):
             not all(
                 term in views
                 for term in (
-                    "IsAuthenticatedOrReadOnly",
+                    "IsAuthenticated",
                     "IsOwnerOrReadOnly",
                     "owner=self.request.user",
                 )

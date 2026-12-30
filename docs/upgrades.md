@@ -1,8 +1,23 @@
 # Upgrading generated applications
 
-## Upgrade from 0.5.0, 0.6.0 through 0.7.5, or 0.6.2.post1
+## Upgrade from 0.5.0, 0.6.0 through 0.7.6, or 0.6.2.post1
 
-Commit local changes and back up the database. Run these commands from the application root with Lazy-Lanzy 0.7.6 installed.
+Commit local changes and back up the database. Run these commands from the application root with Lazy-Lanzy 0.7.7 installed.
+
+## Security and application hardening
+
+- Review expected grants, browser protections and production inputs with `lazy-lanzy security check`, `security check --production`, `security permissions` and `security report --json`.
+- Apply one record scope across dashboard actions, related choices, reports, widgets and CSV. Recheck grants and the entire signed selection before bulk changes.
+- Public signup now requires `DJANGO_PUBLIC_SIGNUP=true`. REST items require authentication and ownership. Django admin requires a staff superuser and blocks self-removal.
+- Throttle login attempts, redact production event logs and validate hosts, origins, secrets and trusted proxy IPs. Add scheduled dependency reviews and update workflow runtimes.
+
+Back up first. Review `lazy-lanzy upgrade --diff` and reconcile local policy changes before applying. No database migration is required for an unchanged 0.7.6 application. A TLS proxy now needs `DJANGO_TRUSTED_PROXY_IPS` when `DJANGO_BEHIND_TLS_PROXY=true`.
+
+Check expected permissions with `lazy-lanzy security permissions`. Preserve the shared access checks in
+custom views and review managed file conflicts before `lazy-lanzy upgrade --apply`. Confirm login,
+password recovery, API clients, CSV and admin access with test accounts. Enable enrollment only if
+needed. Run `lazy-lanzy security check --production` with the real process environment.
+
 
 From v0.7.5, preview `lazy-lanzy upgrade --check` and `lazy-lanzy upgrade --diff`.
 The upgrade adds versioned design catalogs to dashboards and refreshes managed guidance where enabled.

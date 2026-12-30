@@ -77,7 +77,10 @@ def test_jwt_register_login_me_and_items_crud() -> None:
     forbidden = bob_client.patch(
         f"/api/v1/items/{item_id}/", {"name": "Hijacked"}, format="json"
     )
-    assert forbidden.status_code == 403
+    assert forbidden.status_code == 404
+    assert bob_client.get(f"/api/v1/items/{item_id}/").status_code == 404
+    assert bob_client.get("/api/v1/items/?search=Launch").json()["count"] == 0
+    assert APIClient().get("/api/v1/items/").status_code == 401
     assert "error" in forbidden.json()
 
     # Owner can update and delete
@@ -87,3 +90,13 @@ def test_jwt_register_login_me_and_items_crud() -> None:
 
     deleted = client.delete(f"/api/v1/items/{item_id}/")
     assert deleted.status_code == 204
+
+
+@pytest.fixture(autouse=True)
+def enable_signup(settings):
+    settings.PUBLIC_SIGNUP = True
+
+
+def test_signup_disabled(client, settings):
+    settings.PUBLIC_SIGNUP = False
+    assert client.post('/api/v1/auth/register/').status_code == 404

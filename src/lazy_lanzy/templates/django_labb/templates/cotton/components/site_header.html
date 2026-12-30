@@ -19,7 +19,7 @@
                     <a class="btn btn-sm btn-primary" href="{% url 'login' %}">Sign in</a>
                 {% endif %}
 [% else %]                <c-lb.button as="a" href="{% url 'core:health' %}" btnStyle="ghost" size="sm">Health</c-lb.button>
-[% if dashboard %]                {% if request.user.is_staff %}
+[% if dashboard %]                {% if request.user.is_staff and request.user.is_superuser %}
 [% endif %]                <c-lb.button as="a" href="{% url 'admin:index' %}" btnStyle="outline" size="sm">Admin</c-lb.button>
 [% if dashboard %]                {% endif %}
 [% endif %][% endif %]            </c-lb.navbar.end>
