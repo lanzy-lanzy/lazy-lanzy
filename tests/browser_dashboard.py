@@ -152,7 +152,10 @@ def verify(browser, url, initial):
     expect(owner.locator("[data-checklist]")).to_be_hidden()
     owner.locator(".customize summary").click()
     owner.get_by_role("link", name="Personalize").click()
-    owner.locator("#edit-title").fill("Personal view")
+    # The deferred editor script populates this initially empty field and binds input.
+    title = owner.locator("#edit-title")
+    expect(title).to_have_value("Workspace overview", timeout=15000)
+    title.fill("Personal view")
     owner.locator("#edit-save").click()
     owner.wait_for_url(url + "/")
     expect(owner.locator("h1")).to_have_text("Personal view")
