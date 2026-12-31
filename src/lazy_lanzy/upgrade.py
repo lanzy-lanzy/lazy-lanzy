@@ -83,7 +83,7 @@ class Upgrade:
 
     def describe(self, diff=False):
         lines = [
-            f"Target {__version__} · {len(self.updates)} pending · {len(self.conflicts)} conflicts"
+            f"Target {config.SCAFFOLD_VERSION} · {len(self.updates)} pending · {len(self.conflicts)} conflicts"
         ]
         for rel in [*self.conflicts, *self.updates]:
             if rel in self.conflicts:
@@ -107,7 +107,7 @@ class Upgrade:
         return "\n".join(lines)
 
     def guide(self):
-        return f"""# Upgrade to {__version__}
+        return f"""# Upgrade to {config.SCAFFOLD_VERSION}
 
 {self.describe()}
 

@@ -337,7 +337,7 @@ def inspect(root, validate=False):
         for v in (m.template_version, m.generator_version)
     ):
         raise ValueError
-    if m.template_version != config.GENERATOR_VERSION:
+    if m.template_version != config.TEMPLATE_VERSIONS.get(m.template_id):
         issues.add("Previous template version. Review lazy-lanzy upgrade --check.")
     allowed = set(expected_scaffold_files(m.tests_enabled, m.dashboard, m.template_id))
     if not m.dashboard and "authentication" in state["installed"]:

@@ -293,6 +293,15 @@ def _install_and_smoke(artifact: Path, work_root: Path, label: str) -> None:
     version = _assert_ok(_run([str(cli_exe), "--version"], cwd=unrelated), f"{label} --version")
     assert version.strip() == f"lazy-lanzy {__version__}"
 
+    listing = _assert_ok(_run([str(cli_exe), "shortcuts"], cwd=unrelated), f"{label} shortcuts")
+    for alias in ("uvd", "uvm", "uvmi", "uvsu", "uvr"):
+        executable = cli_exe.with_name(alias + cli_exe.suffix)
+        assert executable.is_file()
+        assert alias in listing
+    assert "makemigrations" in _assert_ok(
+        _run([str(cli_exe.with_name("uvd" + cli_exe.suffix))], cwd=unrelated), f"{label} uvd"
+    )
+
     installed = _assert_ok(
         _run(
             [

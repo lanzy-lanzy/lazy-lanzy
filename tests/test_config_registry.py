@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from lazy_lanzy import __version__
+from lazy_lanzy import config
 from lazy_lanzy.config import (
     InitOptions,
     ProjectName,
@@ -103,7 +103,7 @@ def test_default_registry_has_one_available_template() -> None:
         "django-rest-api",
     ]
     spec = registry.get("django-labb")
-    assert spec.version == __version__
+    assert spec.version == config.SCAFFOLD_VERSION
     assert spec.python_versions == ("3.11", "3.12", "3.13", "3.14")
     assert spec.default_python == "3.12"
     assert spec.databases == ("sqlite",)

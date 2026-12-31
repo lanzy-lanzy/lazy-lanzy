@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner
 
-from lazy_lanzy import __version__, cli, generator
+from lazy_lanzy import __version__, cli, config, generator
 from lazy_lanzy.config import InitOptions
 from lazy_lanzy.docs_generator import USER_END
 from lazy_lanzy.generator import InstallOutcome, InstallStepOutcome, LockOutcome
@@ -96,7 +96,7 @@ def test_templates_command_separates_available_from_roadmap() -> None:
     flat = _flat(result.output)
     assert "Available templates" in flat
     assert "django-labb" in flat
-    assert __version__ in flat
+    assert config.SCAFFOLD_VERSION in flat
     assert "uv-lock" in flat
     assert "requires network" in flat
     assert "Roadmap - planned presets, NOT available in this release" in flat
@@ -122,7 +122,7 @@ def test_templates_command_json_output() -> None:
         "django-portfolio",
         "django-rest-api",
     ]
-    assert payload["available"][0]["version"] == __version__
+    assert payload["available"][0]["version"] == config.SCAFFOLD_VERSION
     assert payload["available"][0]["status"] == "available"
     planned_ids = {item["id"] for item in payload["planned"]}
     assert {"django-basic", "django-htmx", "fastapi", "python-cli"} <= planned_ids

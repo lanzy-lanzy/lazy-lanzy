@@ -491,13 +491,13 @@ def _check_files(report: CheckReport, root: Path) -> None:
     ]
     if manifest.dashboard:
         template_assets.extend(sorted(config.DASHBOARD_FILES))
-        if manifest.template_version == config.GENERATOR_VERSION:
+        if manifest.template_version == config.SCAFFOLD_VERSION:
             template_assets.append("apps/core/access.py")
-        if manifest.template_version in {"0.7.6", config.GENERATOR_VERSION}:
+        if manifest.template_version in {"0.7.6", config.SCAFFOLD_VERSION}:
             template_assets.extend(sorted(config.CATALOG_FILES))
-        if manifest.template_version in {"0.7.5", "0.7.6", config.GENERATOR_VERSION}:
+        if manifest.template_version in {"0.7.5", "0.7.6", config.SCAFFOLD_VERSION}:
             template_assets.extend(sorted(config.UI_FILES))
-        if manifest.template_version in {"0.7.4", "0.7.5", "0.7.6", config.GENERATOR_VERSION}:
+        if manifest.template_version in {"0.7.4", "0.7.5", "0.7.6", config.SCAFFOLD_VERSION}:
             template_assets.extend(sorted(config.DESIGN_FILES))
         if manifest.template_version in {"0.2.0", "0.2.1", "0.3.0", "0.4.0"}:
             template_assets.remove("config/crud.json")

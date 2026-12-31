@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from lazy_lanzy import __version__, generator
+from lazy_lanzy import __version__, config, generator
 from lazy_lanzy.config import InitOptions
 from lazy_lanzy.errors import (
     CollisionError,
@@ -40,7 +40,7 @@ def test_generate_full_project_manifest_and_assets(generated: generator.Generati
     assert manifest.project_title == "Demo Site"
     assert manifest.python_module == "demo_site"
     assert manifest.template_id == "django-labb"
-    assert manifest.template_version == __version__
+    assert manifest.template_version == config.SCAFFOLD_VERSION
     assert manifest.python_version == "3.12"
     assert manifest.database == "sqlite"
     assert manifest.ai_docs is True

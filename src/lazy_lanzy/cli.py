@@ -26,6 +26,7 @@ from rich.markup import escape
 
 from lazy_lanzy import __version__, ai, config, diagnostics, security, ui_commands
 from lazy_lanzy.errors import LazyLanzyError, UsageError
+from lazy_lanzy.shortcuts import shortcuts
 from lazy_lanzy.ui import (
     GO_BACK,
     SelectChoice,
@@ -74,6 +75,7 @@ app.add_typer(add, name="add")
 app.add_typer(ui_commands.app, name="ui")
 app.add_typer(ai.app, name="ai")
 app.add_typer(security.app, name="security")
+app.command()(shortcuts)
 app.command()(diagnostics.doctor)
 app.command()(diagnostics.inspect)
 app.command()(diagnostics.features)
@@ -458,7 +460,7 @@ def upgrade(
             ui,
             plan,
             current_version=manifest.template_version,
-            target_version=__version__,
+            target_version=config.TEMPLATE_VERSIONS[manifest.template_id],
             diff=diff,
         )
         if guide:
@@ -679,6 +681,9 @@ def _print_completion_screen(
         ]
     )
     print_next_steps(ui, steps, title="Next steps", numbered=True)
+    if not ui.quiet:
+        ui.stdout.print("  Shortcuts: uvmi (migrate), uvsu (createsuperuser), uvr (runserver)")
+        ui.stdout.print("  Run lazy-lanzy shortcuts for the full list.")
 
     if not ui.quiet:
         print_section(ui, "Open your application (after starting the development server)")

@@ -24,7 +24,7 @@ def inspect_project(root, production):
     try:
         state = ai.inspect(root)
         m = load_manifest(root)
-        if m.template_version != config.GENERATOR_VERSION:
+        if m.template_version != config.TEMPLATE_VERSIONS.get(m.template_id):
             failures.append("Review the template upgrade before checking this version.")
         permissions = state["permissions"]
         if m.dashboard:

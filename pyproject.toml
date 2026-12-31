@@ -55,6 +55,21 @@ Changelog = "https://github.com/lanzy-lanzy/lazy-lanzy/blob/main/CHANGELOG.md"
 
 [project.scripts]
 lazy-lanzy = "lazy_lanzy.cli:app"
+uvd = "lazy_lanzy.shortcuts:main"
+uvm = "lazy_lanzy.shortcuts:main"
+uvmi = "lazy_lanzy.shortcuts:main"
+uvsu = "lazy_lanzy.shortcuts:main"
+uvr = "lazy_lanzy.shortcuts:main"
+uvc = "lazy_lanzy.shortcuts:main"
+uvt = "lazy_lanzy.shortcuts:main"
+uvsh = "lazy_lanzy.shortcuts:main"
+uvdb = "lazy_lanzy.shortcuts:main"
+uvsm = "lazy_lanzy.shortcuts:main"
+uvsq = "lazy_lanzy.shortcuts:main"
+uvcs = "lazy_lanzy.shortcuts:main"
+uvdu = "lazy_lanzy.shortcuts:main"
+uvlo = "lazy_lanzy.shortcuts:main"
+uvpw = "lazy_lanzy.shortcuts:main"
 
 [dependency-groups]
 dev = [

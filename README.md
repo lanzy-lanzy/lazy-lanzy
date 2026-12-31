@@ -7,7 +7,12 @@ uv tool install lazy-lanzy
 lazy-lanzy init studio
 ```
 
-**New in v0.7.7** — Check access rules and production settings from the application directory.
+**New in v0.7.8** — Run `uvm`, `uvmi`, `uvsu` and `uvr` beside `manage.py`.
+Use `uvd` to list [all 15 shortcuts](#django-shortcuts) or `uvd <command>` for a custom command.
+Existing uv tool users can run `uv tool upgrade lazy-lanzy`. The Django templates stay at v0.7.7.
+No application upgrade is required.
+
+**Security checks** — Check access rules and production settings from the application directory.
 
 ```sh
 lazy-lanzy security check
@@ -47,6 +52,44 @@ Projects created with `--no-docs` can opt in with the same command.
 Dashboard projects include versioned JSON under `design/` for components, patterns, motion, themes and
 tokens. See the Documents example in the generated AI guide for schema choices, approval rules and private
 attachment decisions. Always test application-specific authorization and review the rendered interface.
+
+## Django shortcuts
+
+Installing Lazy-Lanzy with `uv tool install lazy-lanzy` puts these commands on your PATH.
+Run them beside `manage.py` in any trusted Django project using uv. Type `uvd` or
+`lazy-lanzy shortcuts` to list them. Each shortcut forwards arguments to
+`uv run python manage.py` and uses the application's environment.
+
+| Shortcut | Django command |
+| --- | --- |
+| `uvm` | `makemigrations` |
+| `uvmi` | `migrate` |
+| `uvsu` | `createsuperuser` |
+| `uvr` | `runserver` |
+| `uvc` | `check` |
+| `uvt` | `test` |
+| `uvsh` | `shell` |
+| `uvdb` | `dbshell` |
+| `uvsm` | `showmigrations` |
+| `uvsq` | `sqlmigrate` |
+| `uvcs` | `collectstatic` |
+| `uvdu` | `dumpdata` |
+| `uvlo` | `loaddata` |
+| `uvpw` | `changepassword` |
+| `uvd <command>` | Any built-in or custom management command |
+
+```sh
+uvm orders
+uvmi --plan
+uvmi
+uvsu
+uvr 8080
+```
+
+`uvm` only creates migration files. Review them before applying with `uvmi`.
+Use `uvd help` to list project commands, `uvd seed_portfolio` for the portfolio starter,
+or `uvd help migrate` for Django's options. `uvt` runs Django's test runner.
+Use `uv run pytest` for the generated pytest suite.
 
 ## Dashboard controls
 
@@ -222,7 +265,7 @@ The preview commands do not create files, install dependencies or run lock comma
 | `portfolio` or `contact-inbox` | Standalone Django Portfolio. |
 | `rest-api`, `jwt` or `openapi` | Standalone Django REST API. |
 
-Choose one starter per project. Portfolio, REST API and the labb dashboard each own project routes and settings. Cross-starter combinations are rejected in v0.7.7. Existing --template, --dashboard, --module, --docs and --tests flags remain supported. Conflicting requests such as --component dashboard with --no-dashboard fail before generation.
+Choose one starter per project. Portfolio, REST API and the labb dashboard each own project routes and settings. Cross-starter combinations are rejected in v0.7.8. Existing --template, --dashboard, --module, --docs and --tests flags remain supported. Conflicting requests such as --component dashboard with --no-dashboard fail before generation.
 
 ## Interactive project setup
 
@@ -421,7 +464,7 @@ lazy-lanzy init [PROJECT_NAME] [OPTIONS]
 | `--template`, `-t` | Template preset ID | `django-labb` |
 | `--output-dir`, `-o` | Directory that will contain the new project folder | Current directory |
 | `--python-version` | Generated project's Python version: `3.11`, `3.12`, `3.13`, or `3.14` | `3.12` |
-| `--database` | Database backend; v0.7.7 supports only `sqlite` | `sqlite` |
+| `--database` | Database backend; v0.7.8 supports only `sqlite` | `sqlite` |
 | `--dashboard` / `--no-dashboard` | Add a protected dashboard, account flows and appearance controls | Disabled |
 | `--preset` | Enable the dashboard with `standard` or `blank` content, independent of the theme | `standard` |
 | `--dashboard-theme` | Enable the dashboard with `minimalist`, `glass` or experimental `neumorphic` | `minimalist` |
@@ -502,7 +545,7 @@ Shows available templates with version, supported Python versions/database, desc
 
 ### Global options
 
-`--help` shows command help for the root command and every subcommand. `--version` prints the installed version (for example `lazy-lanzy 0.7.7`). Shell completion is available via `--install-completion` and `--show-completion`.
+`--help` shows command help for the root command and every subcommand. `--version` prints the installed version (for example `lazy-lanzy 0.7.8`). Shell completion is available via `--install-completion` and `--show-completion`.
 
 Output controls supported globally and across commands:
 

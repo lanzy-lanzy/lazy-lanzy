@@ -2,6 +2,12 @@
 
 All notable changes to Lazy-Lanzy are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses semantic versioning within the `0.x` line.
 
+## [0.7.8] - 2026-12-31
+
+### Django Command Shortcuts & Developer Productivity
+
+- Add short Django commands through uv, including `uvm`, `uvmi`, `uvsu` and `uvd` for any project command. Run `lazy-lanzy shortcuts` for the list.
+
 ## [0.7.7] - 2026-12-30
 
 ### Security and application hardening
