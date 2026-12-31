@@ -34,6 +34,7 @@ COMPATIBLE_TEMPLATE_VERSIONS: frozenset[str] = frozenset(
         "0.7.5",
         "0.7.6",
         "0.7.7",
+        "0.7.8",
         GENERATOR_VERSION,
     }
 )
@@ -45,13 +46,14 @@ TEMPLATE_DJANGO_LABB = "django-labb"
 TEMPLATE_DJANGO_PORTFOLIO = "django-portfolio"
 TEMPLATE_DJANGO_REST_API = "django-rest-api"
 DEFAULT_TEMPLATE = TEMPLATE_DJANGO_LABB
-SCAFFOLD_VERSION = "0.7.7"
+SCAFFOLD_VERSION = "0.7.9"
 TEMPLATE_VERSIONS = {
     TEMPLATE_DJANGO_LABB: SCAFFOLD_VERSION,
     TEMPLATE_DJANGO_PORTFOLIO: SCAFFOLD_VERSION,
     TEMPLATE_DJANGO_REST_API: SCAFFOLD_VERSION,
 }
 BASELINES = {
+    "0.7.7": "077",  # Also used by the CLI-only 0.7.8 release.
     "0.7.6": "076",
     "0.7.5": "071",  # No existing scaffold files change in 0.7.6.
     "0.7.4": "074",
@@ -104,7 +106,18 @@ DEFAULT_AI_DOCS = True
 DEFAULT_TESTS = True
 DEFAULT_DASHBOARD = False
 DEFAULT_DASHBOARD_THEME = "minimalist"
-SUPPORTED_DASHBOARD_THEMES = ("minimalist", "glass", "neumorphic")
+DASHBOARD_STYLES = {
+    "minimalist": "Clean surfaces, subtle borders and compact spacing.",
+    "glass": "Translucent panels and layered backgrounds.",
+    "neumorphic": "Soft raised surfaces and subtle shadows.",
+    "midnight": "Navy sidebar, cobalt selection and crisp white panels.",
+    "paper": "Parchment sidebar, serif headings and fine rules.",
+    "grove": "Forest sidebar, rounded navigation and sage surfaces.",
+    "blueprint": "Squared controls, technical grid and blue rules.",
+    "atelier": "Aubergine sidebar, brass details and warm panels.",
+}
+SUPPORTED_DASHBOARD_THEMES = tuple(DASHBOARD_STYLES)
+DASHBOARD_THEME_HINT = "Choose a dashboard style from " + ", ".join(SUPPORTED_DASHBOARD_THEMES) + "."
 ROLE_FILES = frozenset(
     {
         "apps/accounts/roles.py",
@@ -299,7 +312,7 @@ def validate_dashboard_theme(value: str) -> str:
     if theme not in SUPPORTED_DASHBOARD_THEMES:
         raise UsageError(
             f"Unsupported dashboard theme: {value!r}.",
-            hint="Choose minimalist, glass or neumorphic.",
+            hint=DASHBOARD_THEME_HINT,
         )
     return theme
 

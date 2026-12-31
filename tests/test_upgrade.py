@@ -330,3 +330,51 @@ def test_builder_upgrade_keeps_schema_modules(tmp_path):
     assert 'DASHBOARD_LAYOUTS = "personal"' in (root / "config/settings/base.py").read_text()
     result = runner.invoke(cli.app, ["check", "--strict", str(root)])
     assert not result.exit_code, result.output
+
+
+def test_theme_upgrade_preserves_project_and_blocks_custom_css(tmp_path):
+    root = tmp_path / "studio"
+    args = [
+        "init",
+        "studio",
+        "--dashboard-theme",
+        "glass",
+        "--module",
+        "orders",
+        "--yes",
+        "-o",
+        str(tmp_path),
+    ]
+    assert runner.invoke(cli.app, args).exit_code == 0
+    baseline = json.loads(
+        files("lazy_lanzy").joinpath("reference_077.json").read_text(encoding="utf8")
+    )
+    env = scaffold_environment().overlay(loader=DictLoader(baseline))
+    for key in baseline:
+        (root / key.split("/", 1)[1]).write_text(env.get_template(key).render(), encoding="utf8")
+    manifest = load_manifest(root).raw
+    manifest["generator"]["version"] = "0.7.8"
+    manifest["template"]["version"] = "0.7.7"
+    (root / MANIFEST).write_text(json.dumps(manifest), encoding="utf8")
+    css = root / "static/css/dashboard.css"
+    original = css.read_bytes()
+    css.write_bytes(original + b"/* custom */")
+    before = snapshot(root)
+    plan = plan_upgrade(root)
+    assert "static/css/dashboard.css" in plan.conflicts
+    assert runner.invoke(cli.app, ["upgrade", "--apply", "--path", str(root)]).exit_code != 0
+    assert snapshot(root) == before
+    css.write_bytes(original)
+    plan = plan_upgrade(root)
+    switcher = "templates/cotton/components/theme_switcher.html"
+    assert {
+        switcher,
+        "design/themes.json",
+        "static/js/theme-init.js",
+        "static/css/dashboard.css",
+    } <= plan.updates.keys()
+    assert not any(path.startswith(("apps/", "config/pages/")) for path in plan.updates)
+    plan.apply()
+    assert load_manifest(root).dashboard_theme == "glass"
+    assert (root / switcher).read_text().count('class="swatch ') == 8
+    assert not plan_upgrade(root).updates

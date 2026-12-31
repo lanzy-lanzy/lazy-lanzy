@@ -108,7 +108,7 @@ Pass `count` as a keyword argument to `dashboard_page`. Use the panel and data_t
 
 [% if files_present.get("templates/core/components.html") %]## Appearance controls and component previews
 
-Open Appearance or `/settings/` to select Standard or Bento independently from Minimalist, Glass or the experimental Neumorphic style. Use Compact to fit more rows on screen. Brand colors apply to the project marks and active navigation. Accent colors apply to charts, links and focus outlines. Each palette includes Graphite, Blue, Teal, Violet and Rust.
+Open Appearance or `/settings/` to select Standard or Bento independently from Minimalist, Glass, Neumorphic (experimental)[% if template_version == '0.7.9' %], Midnight, Paper, Grove, Blueprint and Atelier[% endif %]. Use Compact to fit more rows on screen. Brand colors apply to the project marks and active navigation. Accent colors apply to charts, links and focus outlines. Each palette includes Graphite, Blue, Teal, Violet and Rust.
 
 Reset to defaults removes only the dashboard preference keys. It restores the generated style, system color mode, graphite colors, Standard layout, comfortable density and the compact desktop sidebar. Preferences stay in memory when browser storage is blocked.
 
@@ -116,7 +116,7 @@ Under `config.settings.development`, visit `/components/` to try the dialog, dro
 [% endif %]
 ## Appearance and navigation
 
-[% if template_version in ("0.7.4", "0.7.5", "0.7.6", "0.7.7") %]Use Search or Ctrl+K / Cmd+K to find allowed pages and create actions. Arrow keys select, Enter opens, Escape returns focus. Customize groups personal layouts, role defaults and shared editing by permission. The new Overview preset shows shortcuts and recent records. Analytics compares existing records, not historical snapshots. Existing saved pages retain their definitions on upgrade.
+[% if template_version in ("0.7.4", "0.7.5", "0.7.6", "0.7.7", "0.7.9") %]Use Search or Ctrl+K / Cmd+K to find allowed pages and create actions. Arrow keys select, Enter opens, Escape returns focus. Customize groups personal layouts, role defaults and shared editing by permission. The new Overview preset shows shortcuts and recent records. Analytics compares existing records, not historical snapshots. Existing saved pages retain their definitions on upgrade.
 
 The Getting started checklist is visible only to superusers on the empty default Overview. Dismissal and module usage order are local to this browser, project and account. The sidebar retains its configured order. Set DASHBOARD_MODULE_ICONS in your Django settings to a mapping such as {"projects": "folder", "tickets": "tag"}. Choices include folder, layers, receipt, bag, grid, book, calendar and tag. Keep the server permission checks on every target.
 

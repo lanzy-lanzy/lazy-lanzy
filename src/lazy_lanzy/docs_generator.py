@@ -197,7 +197,7 @@ def documentation_files_for(
             for path in ALL_DOC_PATHS
             if (dashboard or path not in (DASHBOARD_GUIDE, WIDGET_GUIDE, *DESIGN_GUIDES))
             and (
-                version in ("0.7.6", config.SCAFFOLD_VERSION)
+                version in ("0.7.6", "0.7.7", config.SCAFFOLD_VERSION)
                 or path not in (AI_GUIDE, *DESIGN_GUIDES)
             )
         ]

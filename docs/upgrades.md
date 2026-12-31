@@ -1,8 +1,18 @@
 # Upgrading generated applications
 
-## Upgrade from 0.5.0, 0.6.0 through 0.7.6, or 0.6.2.post1
+## Upgrade from 0.5.0, 0.6.0 through 0.7.8, or 0.6.2.post1
 
-Commit local changes and back up the database. Run these commands from the application root with Lazy-Lanzy 0.7.7 installed.
+Commit local changes and back up the database. Run these commands from the application root with Lazy-Lanzy 0.7.9 installed.
+
+## Dashboard Themes & Personalization
+
+- Choose Midnight, Paper, Grove, Blueprint or Atelier during setup. Minimalist remains the default, and Glass and Neumorphic are still available.
+- Run `lazy-lanzy init studio --dashboard-theme grove` or use the interactive style picker. Each style pairs the sidebar with the workspace.
+- Switch styles in Appearance, preview them in Settings and reset to the project default. Light and dark modes, density and layout remain independent.
+
+Update the CLI with `uv tool upgrade lazy-lanzy`. Existing dashboards need `lazy-lanzy upgrade --check` and `lazy-lanzy upgrade --diff` before `lazy-lanzy upgrade --apply`. Back up first and review local changes. No database migration is needed for the theme update from v0.7.7 or v0.7.8.
+
+v0.7.8 used the 0.7.7 scaffold. Review dashboard.css, theme-init.js, theme_switcher.html and design/themes.json together. Keep the style names in sync across all four files.
 
 ## Security and application hardening
 

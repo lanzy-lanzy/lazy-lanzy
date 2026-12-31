@@ -112,6 +112,7 @@ def add_crud(root: Path, key: str, model: str | None, dry_run: bool, *, schema=N
         "0.7.4",
         "0.7.5",
         "0.7.6",
+        "0.7.7",
         SCAFFOLD_VERSION,
     }
     if schema and not supports_schema:
@@ -125,7 +126,7 @@ def add_crud(root: Path, key: str, model: str | None, dry_run: bool, *, schema=N
             raise GenerationError("Run lazy-lanzy upgrade before adding modules.")
         ref = resources("lazy_lanzy").joinpath(f"reference_{baseline}.json")
         env = env.overlay(loader=DictLoader(json.loads(ref.read_text(encoding="utf8"))))
-    if definition and manifest.template_version != SCAFFOLD_VERSION:
+    if definition and manifest.template_version not in {"0.7.7", SCAFFOLD_VERSION}:
         from jinja2 import ChoiceLoader
 
         previous = resources("lazy_lanzy").joinpath("reference_076.json")

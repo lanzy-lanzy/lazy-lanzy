@@ -18,7 +18,7 @@ from pathlib import Path
 
 import pytest
 
-from lazy_lanzy.config import InitOptions, validate_project_name
+from lazy_lanzy.config import SUPPORTED_DASHBOARD_THEMES, InitOptions, validate_project_name
 from lazy_lanzy.crud import add_crud
 from lazy_lanzy.generator import generate_project
 from lazy_lanzy.inspection import load_manifest
@@ -88,7 +88,7 @@ def _terminate(process: subprocess.Popen[bytes]) -> None:
 
 
 @pytest.mark.integration
-@pytest.mark.parametrize("style", [None, "minimalist", "glass", "neumorphic"])
+@pytest.mark.parametrize("style", [None, *SUPPORTED_DASHBOARD_THEMES])
 def test_generated_project_install_tests_css_and_server(tmp_path: Path, style: str | None) -> None:
     if not INTEGRATION_ENABLED:
         pytest.skip("set LAZY_LANZY_INTEGRATION=1 to run the full generated-project test")

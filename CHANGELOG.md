@@ -2,6 +2,16 @@
 
 All notable changes to Lazy-Lanzy are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses semantic versioning within the `0.x` line.
 
+## [0.7.9] - 2026-12-31
+
+### Dashboard Themes & Personalization
+
+- Choose Midnight, Paper, Grove, Blueprint or Atelier during setup. Minimalist remains the default, and Glass and Neumorphic are still available.
+- Run `lazy-lanzy init studio --dashboard-theme grove` or use the interactive style picker. Each style pairs the sidebar with the workspace.
+- Switch styles in Appearance, preview them in Settings and reset to the project default. Light and dark modes, density and layout remain independent.
+
+Update the CLI with `uv tool upgrade lazy-lanzy`. Existing dashboards need `lazy-lanzy upgrade --check` and `lazy-lanzy upgrade --diff` before `lazy-lanzy upgrade --apply`. Back up first and review local changes. No database migration is needed for the theme update from v0.7.7 or v0.7.8.
+
 ## [0.7.8] - 2026-12-31
 
 ### Django Command Shortcuts & Developer Productivity

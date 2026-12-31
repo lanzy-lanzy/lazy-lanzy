@@ -13,7 +13,12 @@
   "dashboardStyle": [
     "minimalist",
     "glass",
-    "neumorphic"
+    "neumorphic",
+    "midnight",
+    "paper",
+    "grove",
+    "blueprint",
+    "atelier"
   ],
   "density": [
     "comfortable",

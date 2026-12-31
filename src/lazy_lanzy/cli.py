@@ -955,21 +955,12 @@ def _run_init(
     while spec.supports_dashboard and dashboard and interactive and dashboard_theme is None:
         style_choices = [
             SelectChoice(
-                "minimalist",
-                "Minimalist",
-                "Clean surfaces, subtle borders and compact spacing.",
-            ),
-            SelectChoice(
-                "glass",
-                "Glass",
-                "Translucent panels and layered backgrounds.",
-            ),
-            SelectChoice(
-                "neumorphic",
-                "Neumorphic",
-                "Soft raised surfaces and subtle shadows.",
-                badge="experimental",
-            ),
+                key,
+                key.title(),
+                description,
+                badge="experimental" if key == "neumorphic" else "",
+            )
+            for key, description in config.DASHBOARD_STYLES.items()
         ]
         chosen_style = select_option(
             ui,
@@ -1254,7 +1245,7 @@ def init(
         str | None,
         typer.Option(
             "--dashboard-theme",
-            help="Enable dashboard with minimalist (default), glass or experimental neumorphic style.",
+            help="Enable the dashboard. " + config.DASHBOARD_THEME_HINT + " Default is minimalist.",
         ),
     ] = None,
     ai_docs: Annotated[

@@ -173,6 +173,7 @@ def scaffold_context(options: config.InitOptions, spec: TemplateSpec) -> dict[st
             for k in ("overview", "analytics")
         },
         "dashboard_theme": options.dashboard_theme,
+        "dashboard_styles": config.SUPPORTED_DASHBOARD_THEMES,
         "ai_docs": options.ai_docs,
         "tests_enabled": options.tests_enabled,
         "generator_name": config.GENERATOR_NAME,

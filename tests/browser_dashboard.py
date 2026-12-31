@@ -338,6 +338,15 @@ def verify(browser, url, initial):
     page.emulate_media(color_scheme="dark")
     expect(root).to_have_attribute("data-theme", "dark")
     button("Appearance").click()
+    for mode in ("Light", "Dark"):
+        button(mode).click()
+        palettes = set()
+        for style in ("Midnight", "Paper", "Grove", "Blueprint", "Atelier"):
+            button(style).click()
+            expect(root).to_have_attribute("data-dashboard-style", style.lower())
+            palettes.add(sidebar.evaluate("(el) => getComputedStyle(el).backgroundColor"))
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        assert len(palettes) == 5
     other = "minimalist" if initial == "glass" else "glass"
     button(other).click()
     button("Light").click()

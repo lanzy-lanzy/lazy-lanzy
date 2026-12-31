@@ -1,6 +1,6 @@
 <div class="dash-switch" x-cloak>
     <fieldset class="style-options"><legend>Visual style</legend>
-        [% for style in ("minimalist", "glass", "neumorphic") %]
+        [% for style in dashboard_styles %]
         <button x-bind:aria-pressed="prefs.dashboardStyle === '[[ style ]]'" @click="choose('dashboardStyle','[[ style ]]')">
             <i class="swatch [[ style ]]-preview" aria-hidden="true"></i>[[ style|capitalize ]]
         </button>

@@ -214,6 +214,7 @@ def plan_upgrade(root, keep=()):
         "0.7.4",
         "0.7.5",
         "0.7.6",
+        "0.7.7",
         "0.6.9",
         "0.6.8",
         "0.6.7",
@@ -237,7 +238,7 @@ def plan_upgrade(root, keep=()):
     legacy = m.template_version == "0.5.0"
     baseline = f"reference_{config.BASELINES[m.template_version]}.json"
     reference = json.loads(files("lazy_lanzy").joinpath(baseline).read_text(encoding="utf8"))
-    if m.dashboard and m.template_version not in {"0.7.4", "0.7.5", "0.7.6"}:
+    if m.dashboard and m.template_version not in {"0.7.4", "0.7.5", "0.7.6", "0.7.7"}:
         # Delta snapshots contain only templates that changed in that release.
         previous = files("lazy_lanzy").joinpath("reference_073.json")
         recent = files("lazy_lanzy").joinpath("reference_074.json")
@@ -246,8 +247,15 @@ def plan_upgrade(root, keep=()):
             **json.loads(previous.read_text(encoding="utf8")),
             **reference,
         }
-    security = files("lazy_lanzy").joinpath("reference_076.json")
-    reference = {**json.loads(security.read_text(encoding="utf8")), **reference}
+    themes_only = m.template_version == "0.7.7"
+    if not themes_only:
+        security = files("lazy_lanzy").joinpath("reference_076.json")
+        themes = files("lazy_lanzy").joinpath("reference_077.json")
+        reference = {
+            **json.loads(themes.read_text(encoding="utf8")),
+            **json.loads(security.read_text(encoding="utf8")),
+            **reference,
+        }
     oldenv = env.overlay(loader=DictLoader(reference))
     oldcontext = dict(
         context, template_version=m.template_version, generator_version=m.template_version
@@ -255,9 +263,10 @@ def plan_upgrade(root, keep=()):
     data = m.raw
     paths = set(m.scaffold_files)
     prefix = m.template_id.replace("-", "_") + "/"
-    for rel in ["config/security.py"] + (["apps/core/access.py"] if m.dashboard else []):
-        result.compare(rel, None, env.get_template(prefix + rel).render(context), keep)
-        paths.add(rel)
+    if not themes_only:
+        for rel in ["config/security.py"] + (["apps/core/access.py"] if m.dashboard else []):
+            result.compare(rel, None, env.get_template(prefix + rel).render(context), keep)
+            paths.add(rel)
     if not m.dashboard:
         for key in sorted(reference):
             if m.template_id == config.DEFAULT_TEMPLATE and not key.startswith(
@@ -309,7 +318,18 @@ def plan_upgrade(root, keep=()):
         additions = (
             set()
             if m.template_version
-            in {"0.6.8", "0.6.9", "0.7.0", "0.7.1", "0.7.2", "0.7.3", "0.7.4", "0.7.5", "0.7.6"}
+            in {
+                "0.6.8",
+                "0.6.9",
+                "0.7.0",
+                "0.7.1",
+                "0.7.2",
+                "0.7.3",
+                "0.7.4",
+                "0.7.5",
+                "0.7.6",
+                "0.7.7",
+            }
             else set(config.LAYOUT_FILES)
         )
         if m.template_version not in {
@@ -324,6 +344,7 @@ def plan_upgrade(root, keep=()):
             "0.7.4",
             "0.7.5",
             "0.7.6",
+            "0.7.7",
         }:
             additions.update(config.EDITOR_FILES)
         if m.template_version not in {
@@ -339,13 +360,14 @@ def plan_upgrade(root, keep=()):
             "0.7.4",
             "0.7.5",
             "0.7.6",
+            "0.7.7",
         }:
             additions.update(config.WIDGET_FILES)
-        if m.template_version not in {"0.7.4", "0.7.5", "0.7.6"}:
+        if m.template_version not in {"0.7.4", "0.7.5", "0.7.6", "0.7.7"}:
             additions.update(config.DESIGN_FILES)
-        if m.template_version not in {"0.7.5", "0.7.6"}:
+        if m.template_version not in {"0.7.5", "0.7.6", "0.7.7"}:
             additions.update(config.UI_FILES)
-        if m.template_version != "0.7.6":
+        if m.template_version not in {"0.7.6", "0.7.7"}:
             additions.update(config.CATALOG_FILES)
         if legacy:
             additions.update(NEW)
@@ -360,6 +382,8 @@ def plan_upgrade(root, keep=()):
             paths.add(rel)
         # Compare only the affected module templates. Preserve local migration history.
         for key, model in modules.items():
+            if themes_only:
+                continue
             if m.template_version in {
                 "0.7.0",
                 "0.7.1",

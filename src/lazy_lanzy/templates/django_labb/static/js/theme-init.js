@@ -5,7 +5,7 @@ window.dashboardPreferences = (() => {
     const colors = ["graphite", "blue", "teal", "violet", "rust"];
     // Storage key, generated default, accepted values.
     const options = {
-        dashboardStyle: ["ll_dashboard_style", root.dashboardStyle, ["minimalist", "glass", "neumorphic"]],
+        dashboardStyle: ["ll_dashboard_style", root.dashboardStyle, ["minimalist", "glass", "neumorphic", "midnight", "paper", "grove", "blueprint", "atelier"]],
         motion: ["ll_motion", "system", ["system", "reduced", "off"]],
         mode: ["ll_color_mode", "system", ["system", "light", "dark"]],
         collapsed: ["ll_sidebar_collapsed", "true", ["true", "false"]],

@@ -49,6 +49,14 @@ def test_dashboard(tmp_path, style, extras):
         assert "no theme switcher" not in ui and "dashboard.css" in ui
         assert "No theme toggle" not in ui
     assert f'data-dashboard-style="{style}"' in (root / "templates/base.html").read_text()
+    catalog = json.loads((root / "design/themes.json").read_text())
+    assert catalog["dashboardStyle"] == list(config.SUPPORTED_DASHBOARD_THEMES)
+    switcher = (root / "templates/cotton/components/theme_switcher.html").read_text()
+    css = (root / "static/css/dashboard.css").read_text()
+    for theme in config.SUPPORTED_DASHBOARD_THEMES:
+        assert switcher.count(f"swatch {theme}-preview") == 1
+        if theme != config.DEFAULT_DASHBOARD_THEME:
+            assert f'[data-dashboard-style="{theme}"]' in css
     assert check_project(root, manifest, strict=True).ok
     if not extras:
         apply_docs_plan(plan_project_docs(root, manifest))

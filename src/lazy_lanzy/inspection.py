@@ -246,9 +246,7 @@ def _manifest_from_dict(data: dict[str, Any]) -> Manifest:
     dashboard = _require_bool(options, "dashboard", "options") if "dashboard" in options else False
     theme = options.get("dashboard_theme", config.DEFAULT_DASHBOARD_THEME)
     if theme not in config.SUPPORTED_DASHBOARD_THEMES:
-        raise ManifestError(
-            "Invalid options.dashboard_theme", hint="Choose minimalist, glass or neumorphic."
-        )
+        raise ManifestError("Invalid options.dashboard_theme", hint=config.DASHBOARD_THEME_HINT)
     return Manifest(
         dashboard=dashboard,
         dashboard_theme=theme,
