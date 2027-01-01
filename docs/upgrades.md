@@ -2,7 +2,7 @@
 
 ## Upgrade from 0.5.0, 0.6.0 through 0.7.8, or 0.6.2.post1
 
-Commit local changes and back up the database. Run these commands from the application root with Lazy-Lanzy 0.7.9 installed.
+Commit local changes and back up the database. Run these commands from the application root with Lazy-Lanzy 0.7.10 installed.
 
 ## Dashboard Themes & Personalization
 

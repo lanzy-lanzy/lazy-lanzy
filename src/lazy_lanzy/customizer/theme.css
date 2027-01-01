@@ -1,0 +1,79 @@
+/* Only explicit overrides take precedence over the eight built-in themes. */
+.theme-studio {
+    max-width: 760px; margin: 4px 0 24px; border-block: 1px solid var(--line);
+    font: 14px/1.45 system-ui,sans-serif;
+}
+.theme-studio[hidden] { display:none }
+.studio-head,.studio-actions,.studio-field { display:flex; align-items:center; gap:10px }
+.studio-head { justify-content:space-between; flex-wrap:wrap; padding:22px 0 16px }
+.studio-head h3 { font-weight:650; font-size:16px; margin:0 0 3px }
+.studio-head p,.studio-actions [role=status],.studio-value { color:var(--muted); font-size:12px }
+.studio-head [data-profile] { font-weight:600; font-size:13px; white-space:nowrap }
+.theme-studio details { border-top:1px solid var(--line) }
+.theme-studio summary { cursor:pointer; padding:14px 0; font-weight:600 }
+.theme-studio summary::marker { color:var(--muted); font-size:11px }
+.studio-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,305px),1fr)); gap:4px 32px; padding-bottom:16px }
+.studio-field { min-width:0; gap:6px; min-height:44px; font-size:13px }
+.studio-field label { flex:1; overflow-wrap:anywhere }
+.studio-field :is(input,select) { min-width:0; width:38%; accent-color:var(--accent); cursor:pointer }
+.studio-field :is(select,input[type=color]) { border:1px solid var(--line); background:var(--panel); border-radius:6px; color:var(--ink); height:34px; padding:3px }
+.studio-field input[type=color] { width:45px }
+.studio-field input[type=color]::-webkit-color-swatch-wrapper { padding:0 }
+.studio-field input[type=color]::-webkit-color-swatch { border:0; border-radius:3px }
+.studio-field input[type=range] { width:30% }
+.studio-value { font-variant-numeric:tabular-nums }
+.studio-undo { width:32px; height:34px; font-size:18px; border-radius:6px }
+.studio-actions { flex-wrap:wrap; padding:16px 0; border-top:1px solid var(--line) }
+.studio-actions span { flex:1 }
+.theme-studio button:disabled { opacity:.42; cursor:default }
+@media(max-width:560px) {
+    .studio-actions span { order:4; flex-basis:100% }
+    .studio-actions .dash-action { font-size:12px; padding:7px }
+}
+@media(min-width:960px) {
+    html[data-custom-rail][data-collapsed=false] { --rail:var(--custom-rail) }
+    html[data-custom-header=sticky] .dash-top { position:sticky; top:0; background:var(--panel); z-index:3 }
+}
+html[data-custom-width] :is(.dash-workspace > header,#dashboard-main) { width:min(92%,var(--custom-width)) }
+html[data-custom-canvas] .dash-shell { background:var(--custom-canvas); color:var(--custom-canvas-text) }
+html[data-custom-surface] .dash-shell .dash-card {
+    --panel:var(--custom-surface); --ink:var(--custom-surface-text);
+    --muted:color-mix(in srgb,var(--ink) 80%,var(--panel));
+    --soft:color-mix(in srgb,var(--ink) 10%,var(--panel));
+    --line:color-mix(in srgb,var(--ink) 22%,var(--panel));
+    background:var(--panel); color:var(--ink)
+}
+html[data-custom-surface]:not([data-custom-accent]) .dash-shell .dash-card {
+    --accent:var(--ink); --focus:var(--ink)
+}
+html[data-custom-accent] .dash-shell { --accent:var(--custom-accent) }
+html[data-custom-accent] .dash-shell .dash-action.primary { color:var(--custom-accent-text) }
+html[data-custom-sidebar] #sidebar {
+    --ink:var(--custom-sidebar-text); --panel:var(--custom-sidebar);
+    --muted:color-mix(in srgb,var(--ink) 85%,var(--panel));
+    --soft:color-mix(in srgb,var(--ink) 12%,var(--panel));
+    --line:color-mix(in srgb,var(--ink) 22%,var(--panel));
+    --brand:var(--ink); --focus:var(--ink); background:var(--panel); color:var(--ink)
+}
+html[data-custom-sidebar] #sidebar .dash-kicker { color:var(--muted) }
+html[data-custom-sidebar] #sidebar a[aria-current] { background:var(--ink); color:var(--panel); box-shadow:none }
+html[data-custom-selection] #sidebar a[aria-current] { background:var(--custom-selection); color:var(--custom-selection-text) }
+html[data-custom-mark] #sidebar .dash-mark { background:var(--custom-mark); color:var(--custom-mark-text) }
+html[data-custom-row] #sidebar nav a { min-height:var(--custom-row) }
+html[data-custom-navradius] #sidebar nav a { border-radius:var(--custom-navradius) }
+html[data-custom-indicator=stripe] #sidebar a[aria-current] { box-shadow:inset 3px 0 currentColor }
+html[data-custom-indicator=outline] #sidebar a[aria-current] { box-shadow:inset 0 0 0 1px currentColor }
+html[data-custom-indicator=plain] #sidebar a[aria-current] { box-shadow:none }
+html[data-custom-groups=hidden] #sidebar .dash-kicker { display:none }
+html[data-custom-icon] .dash-shell :is(#sidebar a,.dash-top,.dash-action,.studio-value) svg[stroke] { width:var(--custom-icon); height:var(--custom-icon); flex:none }
+html[data-custom-stroke] .dash-shell svg[stroke="currentColor"] { stroke-width:var(--custom-stroke) }
+html[data-custom-ends] .dash-shell svg[stroke="currentColor"] { stroke-linecap:var(--custom-ends) }
+html[data-custom-font] :is(.dash-shell,.dash-heading h1,.dash-brand strong,.panel-head h2) { font-family:var(--custom-font) }
+html[data-custom-body] .dash-shell { font-size:var(--custom-body) }
+html[data-custom-heading] .dash-shell .dash-heading h1 { font-size:var(--custom-heading) }
+html[data-custom-padding] .dash-shell .dash-panel { padding:var(--custom-padding) }
+html[data-custom-radius] .dash-shell .dash-card { border-radius:var(--custom-radius) }
+html[data-custom-controls] .dash-shell :is(.dash-action,.dash-icon,.dash-switch button) { border-radius:var(--custom-controls) }
+html[data-custom-depth=flat] .dash-shell .dash-panel { box-shadow:none }
+html[data-custom-depth=soft] .dash-shell .dash-panel { box-shadow:0 2px 6px #10182012 }
+html[data-custom-depth=raised] .dash-shell .dash-panel { box-shadow:0 8px 22px #10182021 }

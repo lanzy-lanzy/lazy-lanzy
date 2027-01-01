@@ -14,7 +14,7 @@ from . import config
 from .errors import LazyLanzyError
 from .inspection import load_manifest
 
-app = typer.Typer(help="Inspect the dashboard component library.")
+app = typer.Typer(help="Inspect dashboard components and customize appearance.")
 Root = Annotated[Path, typer.Option("--path", "-p", help="Dashboard project directory.")]
 
 
@@ -115,3 +115,31 @@ def check(path: Root = Path("."), json_output: bool = typer.Option(False, "--jso
         typer.echo("\n".join(issues) or "UI checks passed.")
     if issues:
         raise typer.Exit(1)
+
+
+@app.command()
+def customize(
+    path: Root = Path("."),
+    disable: bool = typer.Option(
+        False, "--disable", help="Hide the editor and stop applying saved overrides."
+    ),
+    dry_run: bool = typer.Option(False, "--dry-run", help="Preview file changes without writing."),
+):
+    """Enable the optional theme editor under Settings → Appearance."""
+    from .theme_editor import plan_customizer
+
+    root = dashboard(path)
+    try:
+        plan = plan_customizer(root, not disable)
+        if not dry_run:
+            plan.apply()
+    except (LazyLanzyError, OSError, UnicodeError) as exc:
+        typer.echo(f"Cannot update the theme editor. {exc}", err=True)
+        raise typer.Exit(1) from exc
+    for rel in plan.updates:
+        typer.echo(f"  {rel}")
+    state = "disabled" if disable else "enabled"
+    if dry_run:
+        typer.echo(f"Preview only. {len(plan.updates)} files would change.")
+    else:
+        typer.echo(f"Custom themes {state}. Reload the dashboard to refresh Appearance.")

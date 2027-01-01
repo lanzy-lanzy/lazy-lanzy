@@ -35,6 +35,7 @@ COMPATIBLE_TEMPLATE_VERSIONS: frozenset[str] = frozenset(
         "0.7.6",
         "0.7.7",
         "0.7.8",
+        "0.7.9",
         GENERATOR_VERSION,
     }
 )
@@ -46,7 +47,7 @@ TEMPLATE_DJANGO_LABB = "django-labb"
 TEMPLATE_DJANGO_PORTFOLIO = "django-portfolio"
 TEMPLATE_DJANGO_REST_API = "django-rest-api"
 DEFAULT_TEMPLATE = TEMPLATE_DJANGO_LABB
-SCAFFOLD_VERSION = "0.7.9"
+SCAFFOLD_VERSION = "0.7.9"  # The 0.7.10 editor is installed separately.
 TEMPLATE_VERSIONS = {
     TEMPLATE_DJANGO_LABB: SCAFFOLD_VERSION,
     TEMPLATE_DJANGO_PORTFOLIO: SCAFFOLD_VERSION,

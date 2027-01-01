@@ -2,6 +2,14 @@
 
 All notable changes to Lazy-Lanzy are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses semantic versioning within the `0.x` line.
 
+## [0.7.10] - 2027-01-01
+
+### Custom Theme Editor
+
+- Added an opt-in custom theme editor for all eight dashboard styles with live previews, per-link icons, sidebar, palette and layout controls. Run `lazy-lanzy ui customize` to enable it, with `--dry-run` to preview file changes or `--disable` to remove the dashboard hooks.
+
+- Kept the v0.7.9 scaffold compatible. Existing dashboards can opt in without regenerating the project. Local template and asset conflicts stop installation before any files change.
+
 ## [0.7.9] - 2026-12-31
 
 ### Dashboard Themes & Personalization

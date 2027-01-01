@@ -109,6 +109,11 @@ def test_generated_project_install_tests_css_and_server(tmp_path: Path, style: s
     assert result.lock.status == "skipped"
     assert not (root / "uv.lock").exists()
 
+    if style == "grove":
+        from lazy_lanzy.theme_editor import plan_customizer
+
+        plan_customizer(root, True).apply()
+
     initial = check_project(root, load_manifest(root), strict=True)
     assert initial.ok is True, [item.to_dict() for item in initial.errors + initial.warnings]
 

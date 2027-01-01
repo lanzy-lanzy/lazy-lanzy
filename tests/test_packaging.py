@@ -364,6 +364,12 @@ def _install_and_smoke(artifact: Path, work_root: Path, label: str) -> None:
     )
     dash = project_parent / "dash"
     assert (dash / "templates/core/components.html").is_file()
+    assert not (dash / "static/js/custom-theme.js").exists()
+    _assert_ok(
+        _run([str(cli_exe), "ui", "customize", "--path", str(dash)], cwd=unrelated),
+        f"{label} opt-in theme editor",
+    )
+    assert (dash / "static/js/custom-theme.js").is_file()
     assert (dash / "templates/layouts/auth.html").is_file()
     assert (dash / "apps/accounts/urls.py").is_file()
     assert (dash / "tests/test_accounts.py").is_file()
