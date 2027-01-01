@@ -398,11 +398,11 @@ def verify(browser, url, initial):
         code = studio.get_by_label("Sidebar hex", exact=True)
         code.fill("#123456")
         studio.get_by_text("Theme presets", exact=True).click()
-        studio.locator("[data-name]").fill("Local look")
-        studio.locator("[data-store]").click()
-        expect(studio.locator("[data-notice]")).to_contain_text("Preset saved")
+        studio.locator("[data-preset-name]").fill("Local look")
+        studio.locator("[data-preset-store]").click()
+        expect(studio.locator("[data-preset-notice]")).to_contain_text("Preset saved")
         with page.expect_download() as download:
-            studio.locator("[data-export]").click()
+            studio.locator("[data-preset-export]").click()
         payload = download.value.path().read_bytes()
         assert json.loads(payload) == {
             "version": 1,
@@ -410,14 +410,15 @@ def verify(browser, url, initial):
             "icons": {},
         }
         studio.locator("[data-cancel]").click()
-        studio.locator("[data-use]").click()
+        studio.locator("[data-preset-use]").click()
         expect(code).to_have_value("#123456")
         page.once("dialog", lambda dialog: dialog.accept())
-        studio.locator("[data-delete]").click()
+        studio.locator("[data-preset-delete]").click()
         studio.locator("[data-save]").click()
         page.emulate_media(color_scheme="light")
         expect(code).to_have_value("")
-        studio.locator("[data-copy]").click()
+        assert studio.locator("[data-copy]").count() == 0
+        studio.locator("[data-preset-copy]").click()
         expect(code).to_have_value("#123456")
         studio.locator("[data-cancel]").click()
         page.emulate_media(color_scheme="dark")
@@ -426,7 +427,7 @@ def verify(browser, url, initial):
         studio.locator("[data-save]").click()
 
         def upload(data):
-            studio.locator("[data-file]").set_input_files(
+            studio.locator("[data-preset-file]").set_input_files(
                 {"name": "theme.json", "mimeType": "application/json", "buffer": data}
             )
 
@@ -440,10 +441,10 @@ def verify(browser, url, initial):
             payload.replace(b'"sidebar"', b'"__proto__"'),
         ):
             upload(bad)
-            expect(studio.locator("[data-notice]")).to_contain_text("Invalid theme")
+            expect(studio.locator("[data-preset-notice]")).to_contain_text("Invalid theme")
             expect(code).to_have_value("#123456")
         upload(b"x" * 16385)
-        expect(studio.locator("[data-notice]")).to_contain_text("16 KB")
+        expect(studio.locator("[data-preset-notice]")).to_contain_text("16 KB")
         studio.get_by_text("Theme presets", exact=True).click()
         expect(sidebar).to_have_css("background-color", "rgb(18, 52, 86)")
         page.emulate_media(color_scheme="light")

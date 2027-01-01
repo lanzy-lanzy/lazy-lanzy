@@ -8,25 +8,25 @@
         <summary>Theme presets</summary>
         <p>Save a reusable copy of these settings in this browser. Preview replaces this draft only. Save changes to apply it.</p>
         <div class="preset-row">
-            <label>Preset name<input data-name maxlength="48" autocomplete="off" placeholder="Name this look"></label>
-            <button class="dash-action" type="button" data-store>Save preset</button>
+            <label>Preset name<input data-preset-name maxlength="48" autocomplete="off" placeholder="Name this look"></label>
+            <button class="dash-action" type="button" data-preset-store>Save preset</button>
         </div>
         <div class="preset-row">
-            <label>Saved presets<select data-library></select></label>
-            <button class="dash-action" type="button" data-use>Preview preset</button>
-            <button class="dash-action" type="button" data-delete>Delete preset</button>
+            <label>Saved presets<select data-preset-library></select></label>
+            <button class="dash-action" type="button" data-preset-use>Preview preset</button>
+            <button class="dash-action" type="button" data-preset-delete>Delete preset</button>
         </div>
         <div class="preset-row">
-            <label>Copy from profile<select data-source></select></label>
-            <button class="dash-action" type="button" data-copy>Preview copy</button>
+            <label>Copy from profile<select data-preset-source></select></label>
+            <button class="dash-action" type="button" data-preset-copy>Preview copy</button>
         </div>
         <div class="preset-row">
-            <button class="dash-action" type="button" data-import>Import JSON</button>
-            <input type="file" hidden accept=".json,application/json" data-file aria-label="Theme file">
-            <button class="dash-action" type="button" data-export>Export preview</button>
+            <button class="dash-action" type="button" data-preset-import>Import JSON</button>
+            <input type="file" hidden accept=".json,application/json" data-preset-file aria-label="Theme file">
+            <button class="dash-action" type="button" data-preset-export>Export preview</button>
         </div>
         <p>Files include design overrides and standard navigation icons. Names and module links stay local.</p>
-        <p aria-live="polite" data-notice></p>
+        <p aria-live="polite" data-preset-notice></p>
     </details>
     <div class="studio-body">
         <details class="studio-preview" open>

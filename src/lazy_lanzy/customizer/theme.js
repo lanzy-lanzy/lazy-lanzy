@@ -212,7 +212,7 @@
     }
     function bindPresets(refresh,profileKey) {
         const here=panel;
-        const get=attr=>here.querySelector("[data-"+attr+"]");
+        const get=attr=>here.querySelector("[data-preset-"+attr+"]");
         const key="ll_presets_v1:"+shell.dataset.workspace;
         const prefix="ll_custom_v1:"+shell.dataset.workspace+":";
         const library=get("library"), source=get("source"), name=get("name");
