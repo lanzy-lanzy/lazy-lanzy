@@ -684,6 +684,8 @@ def _print_completion_screen(
     if not ui.quiet:
         ui.stdout.print("  Shortcuts: uvmi (migrate), uvsu (createsuperuser), uvr (runserver)")
         ui.stdout.print("  Run lazy-lanzy shortcuts for the full list.")
+        if options.dashboard:
+            ui.stdout.print("  Optional theme editor: lazy-lanzy ui customize --dry-run")
 
     if not ui.quiet:
         print_section(ui, "Open your application (after starting the development server)")

@@ -1874,6 +1874,16 @@ def check_project(root: Path, manifest: Manifest, *, strict: bool = False) -> Ch
     facts = inspect_project(root, manifest)
 
     _check_manifest(report)
+    if manifest.dashboard:
+        from .theme_editor import inspect_editor
+
+        for issue in inspect_editor(root).issues:
+            report.add(
+                STATUS_ERROR,
+                "Custom theme editor",
+                issue,
+                hint="Run lazy-lanzy ui customize --dry-run.",
+            )
 
     if manifest.template_id == config.TEMPLATE_DJANGO_PORTFOLIO:
         _check_portfolio_template(report, root)

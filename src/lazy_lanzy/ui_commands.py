@@ -69,6 +69,10 @@ VARIANTS = {
 
 
 def findings(root):
+    from .theme_editor import inspect_editor
+
+    for issue in inspect_editor(root).issues:
+        yield issue + ". Run lazy-lanzy ui customize --dry-run."
     for name in sorted(config.UI_FILES | config.DESIGN_FILES):
         if not (root / name).is_file():
             yield f"{name}: missing UI asset"
@@ -124,22 +128,87 @@ def customize(
         False, "--disable", help="Hide the editor and stop applying saved overrides."
     ),
     dry_run: bool = typer.Option(False, "--dry-run", help="Preview file changes without writing."),
+    status: bool = typer.Option(False, "--status", help="Inspect the editor without writing."),
+    json_output: bool = typer.Option(False, "--json", help="Return machine-readable results."),
 ):
     """Enable the optional theme editor under Settings → Appearance."""
-    from .theme_editor import plan_customizer
+    from .theme_editor import inspect_editor
 
-    root = dashboard(path)
+    action = "status" if status else "disable" if disable else "enable"
+    data = dict(
+        operation=action,
+        dry_run=dry_run,
+        state="unknown",
+        cli_version=config.GENERATOR_VERSION,
+        scaffold_version=None,
+        changed_paths=[],
+        conflicts=[],
+        issues=[],
+        modified=[],
+        outdated=[],
+        next_steps=[],
+    )
+    code = 0
     try:
-        plan = plan_customizer(root, not disable)
-        if not dry_run:
-            plan.apply()
-    except (LazyLanzyError, OSError, UnicodeError) as exc:
-        typer.echo(f"Cannot update the theme editor. {exc}", err=True)
-        raise typer.Exit(1) from exc
-    for rel in plan.updates:
-        typer.echo(f"  {rel}")
-    state = "disabled" if disable else "enabled"
-    if dry_run:
-        typer.echo(f"Preview only. {len(plan.updates)} files would change.")
+        root = path.resolve()
+        manifest = load_manifest(root)
+        data["scaffold_version"] = manifest.template_version
+        if not manifest.dashboard or (status and (disable or dry_run)):
+            code = 2
+            data["issues"] = [
+                "Choose a generated dashboard."
+                if not manifest.dashboard
+                else "Use --status alone or with --json."
+            ]
+        else:
+            editor = inspect_editor(root, None if status else not disable)
+            plan = editor.plan
+            data.update(editor.summary(), conflicts=plan.conflicts)
+            if plan.conflicts or (status and editor.issues):
+                code = 1
+                data["next_steps"] = [
+                    "Preserving existing files. Review the listed paths."
+                    if plan.conflicts
+                    else "Run lazy-lanzy ui customize --dry-run."
+                ]
+            elif status:
+                if editor.outdated:
+                    data["next_steps"] = ["Preview updates with lazy-lanzy ui customize --dry-run."]
+            else:
+                if not dry_run:
+                    plan.apply()
+                    data.update(inspect_editor(root).summary())
+                data["changed_paths"] = list(plan.updates)
+                if plan.updates and not dry_run:
+                    data["next_steps"] = ["Refresh deployed static files and reload the dashboard."]
+    except (LazyLanzyError, OSError, UnicodeError, RuntimeError) as exc:
+        code = 1
+        data["issues"] = [
+            str(exc).replace(str(path.absolute()), ".")
+            if not json_output
+            else "Cannot read or update project. Check the manifest, permissions and local files."
+        ]
+    if json_output:
+        typer.echo(json.dumps(data))
     else:
-        typer.echo(f"Custom themes {state}. Reload the dashboard to refresh Appearance.")
+        if status:
+            typer.echo(
+                f"Editor {data['state']} · CLI {config.GENERATOR_VERSION} · scaffold {data['scaffold_version']}"
+            )
+            for key in ("modified", "outdated"):
+                for rel in data[key]:
+                    typer.echo(f"{rel}: {key}")
+        for line in data["issues"] + data["changed_paths"]:
+            typer.echo(line)
+        if not status and not code:
+            state = "disabled" if disable else "enabled"
+            if dry_run:
+                typer.echo(f"Preview only. {len(data['changed_paths'])} files would change.")
+            else:
+                typer.echo(
+                    ("Custom themes " if data["changed_paths"] else "Already ") + state + "."
+                )
+        for step in data["next_steps"]:
+            typer.echo(step)
+    if code:
+        raise typer.Exit(code)

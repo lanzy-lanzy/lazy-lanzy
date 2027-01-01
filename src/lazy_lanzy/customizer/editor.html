@@ -1,10 +1,28 @@
 <section class="theme-studio" aria-labelledby="custom-heading" hidden>
     <div class="studio-head">
         <div><h3 id="custom-heading">Custom theme</h3>
-        <p>Preview changes here. Save for this account in this browser.</p></div>
+        <p>Preset choices apply immediately. Custom changes save only for this account, style and mode in this browser.</p></div>
         <span data-profile></span>
     </div>
-    <div data-sections></div>
+    <div class="studio-body">
+        <details class="studio-preview" open>
+            <summary>Live preview <span data-width></span></summary>
+            <div class="studio-window">
+                <div class="studio-rail"><span data-example><c-components.icon name="home" /> Overview</span></div>
+                <div class="studio-canvas">
+                    <div class="dash-card dash-panel">
+                        <strong>Records</strong>
+                        <input aria-label="Preview search" readonly value="Search records">
+                        <table><tbody><tr><td>Example</td><td>Active</td></tr></tbody></table>
+                        <span class="dash-action primary">Create</span>
+                    </div>
+                </div>
+            </div>
+        </details>
+        <div data-sections></div>
+    </div>
+    <p data-warning role="alert" hidden></p>
+    <button type="button" class="dash-action" data-fix hidden>Use suggested accent</button>
     <div class="studio-actions">
         <button type="button" class="dash-action" data-reset>Reset this theme</button>
         <span role="status"></span>

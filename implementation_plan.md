@@ -1,22 +1,26 @@
 # Lazy-Lanzy implementation plan and release roadmap
 
-**Current release** — [v0.7.4](CHANGELOG.md) adds the [dashboard design system](README.md#dashboard-design), permission-filtered command palette, adaptive Overview and focused Analytics. Existing page layouts are preserved. See the [upgrade guide](docs/upgrades.md).
+**Current release** — [v0.7.11 Dashboard and Theme Editor Reliability](CHANGELOG.md). The CLI still generates the v0.7.9 scaffold. Run `lazy-lanzy ui customize` inside a dashboard project to opt in. See the [editor guide](README.md#optional-custom-theme-editor) and [upgrade guide](docs/upgrades.md).
+
+**Recommended next release** — v0.7.12 Reusable Theme Presets. Build on the editor inspection and draft handling introduced in v0.7.11. Keep all eight styles and the labb-inspired layout. Retain Minimalist as the default.
 
 ## Product direction
 
 Keep Lazy-Lanzy a general-purpose Django builder. A developer should be able to start with sign-in alone, add a workspace, then expose selected resources to a mobile client without rewriting business rules. An AI agent should be able to discover the same choices, preview changes and verify the result using the CLI.
 
-The v0.7.3 section records the builder requirements. Releases after v0.7.4 are proposals. Commands and configuration examples in the proposals describe target interfaces. For commands available today, see the [README](README.md). Earlier implementation notes remain below for reference.
+The v0.7.3–v0.7.7 design notes below record original intentions. Use the [changelog](CHANGELOG.md) for shipped scope and the [README](README.md) for available commands. Everything from v0.7.12 onward is proposed.
 
 ## Revised release roadmap
 
 | Target | Outcome | Release gate |
 | --- | --- | --- |
-| **v0.7.3** | Intelligent Application Builder. Separate presets, features and dependencies. | Authentication alone generates a working sign-in flow without dashboard files. Interactive and automated plans agree. |
-| **v0.7.4** | Design system and dashboard UX. | A new user can find the first permitted action. Blank, empty, populated and restricted screens have distinct states. |
-| **v0.7.5** | Reusable components, mobile CRUD and motion. | Complete CRUD, filtering and widget editing by touch and keyboard with motion disabled. |
-| **v0.7.6** | AI project context and validation. | An agent can discover and extend a customized app without exposing secrets or overwriting developer notes. |
-| **v0.7.7** | Security and application hardening. | Verify authorization and production checks across roles, including revoked access and direct requests. |
+| v0.7.3–v0.7.7 · released | Builder, dashboard design, mobile workflows, AI guidance and hardening. | Historical requirements below. |
+| v0.7.8 · released | Django command shortcuts. | `uvd` lists the shortcuts and accepts Django commands. |
+| v0.7.9 · released | Eight dashboard styles. | Project defaults and personal style selection. |
+| v0.7.10 · released | Optional Custom Theme Editor. | Explicit installation, browser-local profiles and live preview. |
+| **v0.7.11 · released** | Dashboard usability, safe previews and CLI diagnostics. | Detect broken installations, preserve drafts and pass the release checks below. |
+| **v0.7.12 · next** | Reusable theme presets and safe editor updates. | Round-trip a validated preset and update an unchanged v0.7.10 installation without losing local edits or preferences. |
+| **v0.7.13** | Dashboard workflow and accessibility polish. | Complete a permission-aware search, CRUD and widget-editing journey using touch and keyboard across all styles. |
 | **v0.8.0** | API-ready application architecture. | Web-only installs work without DRF. Enabling REST reuses the same application policies and services. |
 | **v0.8.1** | API-aware CRUD generation. | Dashboard and API enforce equivalent access. Only permitted fields can be read or written. |
 | **v0.8.2** | Composable public sites, dashboards and APIs. | Verify all supported combinations, route ownership, dependencies, migration order and upgrades. |
@@ -28,9 +32,57 @@ The v0.7.3 section records the builder requirements. Releases after v0.7.4 are p
 | **v0.9.3** | Quality and compatibility. | Meet published performance budgets, accessibility checks and upgrade coverage across supported configurations. |
 | **v1.0.0** | Stable application builder. | Publish supported versions, stable interfaces, deprecation policy and tested migration paths. |
 
-The former v0.7.3–v0.7.5 starter combinations move to v0.8.0–v0.8.2 so authorization and design conventions are shared first. Define record access in v0.7.7 before exposing APIs. Extend it to relationships in v0.9.1.
+## v0.7.11 — Dashboard and Theme Editor Reliability
 
-## Phase 1 — Application experience
+### Review of v0.7.10
+
+Reviewed commit `a86622a`. Only the missing-script and repeat-install cases below were reproduced in a disposable project during this review. The remaining findings come from reading the implementation and tests.
+
+| Priority | Evidence | Consequence |
+| --- | --- | --- |
+| P0 | With the editor enabled on Paper, deleting `static/js/custom-theme.js` left [ui check](src/lazy_lanzy/ui_commands.py) reporting success and strict validation passing all 42 checks. The customize dry run correctly proposed restoring one file. | A deployment can pass validation while the hidden editor never opens. |
+| P0 | [The editor](src/lazy_lanzy/customizer/theme.js) reconstructs the draft on profile changes and panel replacement. The standard reset click removes the active storage entry immediately. [The custom reset](src/lazy_lanzy/customizer/editor.html) waits for Save. | A style switch, system color change or navigation can discard work. Two similar reset actions have different consequences. |
+| P1 | [Settings](src/lazy_lanzy/templates/django_labb/templates/core/settings.html) places the editor below the entire [preset switcher](src/lazy_lanzy/templates/django_labb/templates/cotton/components/theme_switcher.html). Actions follow all expanded controls. | On small screens the preview, active profile and Save action can be several scrolls apart. Preset accent changes can appear ineffective under a custom override. |
+| P1 | [Editor CSS](src/lazy_lanzy/customizer/theme.css) exposes independent surface and accent values. The script chooses black or white for specific backgrounds and uses fixed range defaults when a setting is Auto. | A readable button alone cannot guarantee readable links or focus indicators. Slider positions can disagree with the selected style or density. |
+| P1 | Repeating `ui customize` reported “Custom themes enabled” again. [Installation](src/lazy_lanzy/theme_editor.py) relies on exact template text and compares assets with no previous version. | Users cannot distinguish a no-op from a change. A future bundled asset update can look identical to a local edit. |
+
+### 1. Make editor state inspectable and repairable
+
+- Implement one read-only inspector for both template hooks, the two partials, CSS and JavaScript. Share it across `ui customize`, `ui check`, strict validation and `ai context --json`. Detect actual files without executing Django or reading browser storage. Report the CLI and scaffold versions separately.
+- Distinguish absent, enabled, disabled with retained assets, incomplete and conflicting states. Track locally modified assets separately. A valid disabled project passes. Missing required files, duplicate hooks and one-sided installation fail validation with paths and a suggested command. Never assume a modified asset is broken solely because its bytes differ.
+- Add proposed `ui customize --status` and `--json`. Support JSON on status, preview, enable and disable. Return a stable object with state, requested operation, changed paths, conflicts and next steps. Keep JSON free of banners, colors, prompts and absolute user paths. Use exit 0 for successful inspection or no-op, 1 for a blocked operation or broken installation and 2 for invalid arguments.
+- Keep the existing explicit command as the only way to install. Show “Already enabled” or “Already disabled” for no changes. Print a short hint after dashboard generation and in generated guidance. Avoid another setup prompt. Leave sign-in, portfolio and REST projects untouched.
+- Reuse the staged upgrade transaction. A dry run must list exactly the paths a real run would change. Restore missing managed assets on explicit enable when safe. Stop on ambiguous hooks or edited files and preserve every byte. Before shipping changed assets, recognize pristine v0.7.10 files by a pinned baseline, including CRLF variants. Never require users to delete customized assets to upgrade.
+
+### 2. Make preview, save and reset predictable
+
+- Keep preset preferences immediate and custom edits staged. Label the distinction on screen. Display the effective style, resolved light/dark mode, browser scope and an unsaved indicator. Show which preset values are overridden and offer a per-field “Use theme default”.
+- Keep drafts in memory per project, account, style and resolved mode. Restore a draft when returning from another style, system mode or in-app page. Before a full unload warn only when dirty, where supported. Never persist a draft as saved or carry it into another account.
+- Save only the active profile. Cancel restores its last saved values. Reset this theme stages removal for that profile and remains reversible until saved. Separate “Restore dashboard defaults” from custom profile deletion and remove the immediate storage deletion. Explain scope before changing anything. Leave other profiles, sidebar permissions and widget layouts intact.
+- Keep Save available after a storage failure. Announce the error and keep the draft editable. Handle malformed values safely. Use the actual computed preset values for Auto or display an explicit Auto state without implying a false measurement.
+
+### 3. Improve the dashboard and Appearance workflow
+
+- Reuse the existing typography, thin separators, component tokens and restrained motion. Keep Overview focused on permitted actions and real application data. Keep the sidebar stable during edits. Avoid decorative KPI tiles, extra navigation entries and duplicate theme selectors.
+- Desktop: keep one Settings heading, a compact style selector and grouped controls beside a sticky preview of the sidebar, active link, action, field and table row. Reuse real components with neutral labels and no private records. Keep the live dashboard preview. Show a width preview even when navigation is collapsed.
+- Mobile: stack the preview and controls, allow the preview to collapse and keep dirty actions visible above the safe area. Reserve space so the action bar never covers the final input, keyboard focus or a dialog. Keep expanded groups and scroll position on save and cancel.
+- Support direct hex entry alongside native swatches, visible current values and named restore buttons. Check text, link, focus and selected-state contrast on the effective background. Warn inline and offer an accessible alternative before saving. Target 4.5:1 for normal text and 3:1 for large text and essential non-text controls.
+- Keep icons bound to permitted navigation links. Generate icon names and SVG choices from one registry instead of matching two ordered lists. Preserve accessible names when collapsed, indicate the active route without relying on color and keep keyboard focus visible after Unpoly navigation. Respect reduced and disabled motion.
+
+### Acceptance and release order
+
+1. Add failing regression cases first. Test absent, enabled, disabled, missing JavaScript, missing partial, duplicate hook, modified asset, CRLF, unsupported starter and rollback after a write failure. Test repeated runs, paths with spaces, plain output, JSON and narrow Windows terminals.
+2. Implement installation checks and baseline handling before changing editor files. Exercise a real v0.7.9 project and an enabled v0.7.10 project with saved preferences. Demonstrate a clean second run and byte-for-byte preservation on conflict. No database migration or automatic opt-in.
+3. Extend [browser coverage](tests/browser_dashboard.py) and [integration fixtures](tests/test_integration.py). Today only Grove enables the editor in this suite. Exercise all eight styles in light and dark at 360 and 1440 px, plus tablet, 200% zoom and system-mode transitions on representative styles. Retain an editor-off control. Verify keyboard use, storage failure, reload, back/forward, reset scope, collapsed navigation and permission changes. Capture light, dark and mobile screenshots for manual review.
+4. Run [repository verification](#repository-verification), including installed wheel and source archive checks. Confirm `ui check`, strict validation and AI guidance agree with the observed editor state. Update README, changelog, generated guidance and upgrade instructions. Require green CI before tagging.
+
+### Follow-up scope
+
+**v0.7.12 — Presets and updates.** Add named local presets, copy between profiles with a preview, and versioned JSON import/export. Allow only validated design settings and known icon IDs. Exclude executable markup, arbitrary CSS, URLs, user identifiers and application data. Add a diff and rollback for managed editor updates. Keep account sync and organization-wide enforcement out of this release.
+
+**v0.7.13 — Dashboard workflows.** Review the journey from empty Overview to first permitted record, search, detail dialog, edit and return to the original filtered list. Restore focus and selection, test compact navigation and mobile sheets, and verify widget ordering without dragging. Publish visual regression fixtures and accessibility results. Carry the same access rules into v0.8.0.
+
+## Phase 1 — Historical application experience requirements
 
 ### v0.7.3 — Intelligent Application Builder
 

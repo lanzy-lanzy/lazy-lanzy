@@ -17,6 +17,7 @@ from .errors import LazyLanzyError
 from .generator import SIGNIN_FILES, expected_scaffold_files, scaffold_environment
 from .inspection import load_manifest
 from .registry import registry
+from .theme_editor import inspect_editor
 from .validator import _link_problems
 
 app = typer.Typer(help="Inspect local application context and validate agent guidance.")
@@ -431,6 +432,7 @@ def inspect(root, validate=False):
         "ui_components": sorted(ui),
         "widgets": sorted(widget_schema.CATALOG) if m.dashboard else [],
         "entry_point": "AGENTS.md" if m.ai_docs and (root / "AGENTS.md").is_file() else None,
+        "theme_editor": inspect_editor(root).summary() if m.dashboard else None,
         "dashboard_theme": m.dashboard_theme if m.dashboard else None,
         "catalogs": sorted(config.CATALOG_FILES | {"design/tokens.json"}) if m.dashboard else [],
         "crud_schema": {

@@ -2,6 +2,14 @@
 
 All notable changes to Lazy-Lanzy are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses semantic versioning within the `0.x` line.
 
+## [0.7.11] - 2027-01-01
+
+### Dashboard and Theme Editor Reliability
+
+- Inspect editor files with `lazy-lanzy ui customize --status`. Preview, enable, repair and disable support JSON. UI, project and AI checks detect incomplete installations.
+- Update unmodified v0.7.10 editor assets in place. The v0.7.9 scaffold and browser profile keys are unchanged.
+- Preview navigation and record controls, type hex values and review contrast hints. Drafts survive in-app navigation and color mode changes in memory. Resetting dashboard defaults preserves custom profiles.
+
 ## [0.7.10] - 2027-01-01
 
 ### Custom Theme Editor

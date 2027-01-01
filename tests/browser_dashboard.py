@@ -394,6 +394,52 @@ def verify(browser, url, initial):
     studio = main.locator(".theme-studio")
     if initial == "grove":
         expect(studio).to_be_visible()
+        code = studio.get_by_label("Sidebar hex", exact=True)
+        code.fill("#123456")
+        expect(sidebar).to_have_css("background-color", "rgb(18, 52, 86)")
+        page.emulate_media(color_scheme="light")
+        expect(code).to_have_value("")
+        page.emulate_media(color_scheme="dark")
+        expect(code).to_have_value("#123456")
+        sidebar.get_by_role("link", name="Analytics").click()
+        check("Analytics")
+        page.go_back()
+        check("Settings")
+        expect(code).to_have_value("#123456")
+        code.fill("#xyz")
+        expect(studio.locator("[data-save]")).to_be_disabled()
+        studio.locator("[data-cancel]").click()
+        for width in (360, 768, 1440):
+            page.set_viewport_size({"width": width, "height": 800})
+            for scheme in ("light", "dark"):
+                page.emulate_media(color_scheme=scheme)
+                for style in (
+                    "Midnight",
+                    "Paper",
+                    "Minimalist",
+                    "Neumorphic",
+                    "Glass",
+                    "Blueprint",
+                    "Atelier",
+                    "Grove",
+                ):
+                    main.get_by_role("button", name=style, exact=True).click()
+                    expect(studio.locator("[data-profile]")).to_have_text(
+                        style + " · " + scheme.title()
+                    )
+                    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (
+                        width,
+                        style,
+                    )
+        page.evaluate("document.body.style.zoom='2'")
+        expect(code).to_be_visible()
+        page.evaluate("document.body.style.zoom=''")
+        studio.get_by_label("Panels hex").fill("#ffffff")
+        studio.get_by_label("Actions & links hex").fill("#eeeeee")
+        expect(studio.locator("[data-warning]")).to_be_visible()
+        studio.locator("[data-fix]").click()
+        expect(studio.get_by_label("Actions & links hex")).to_have_value("#000000")
+        studio.locator("[data-cancel]").click()
         studio.get_by_text("Icons", exact=True).click()
         studio.get_by_label("Overview", exact=True).select_option("calendar")
         icon = sidebar.locator("a[aria-label=Overview] svg rect")
@@ -401,8 +447,17 @@ def verify(browser, url, initial):
         studio.locator("[data-cancel]").click()
         expect(icon).to_have_count(0)
         studio.get_by_label("Overview", exact=True).select_option("calendar")
+        page.evaluate("""() => { window.originalWrite = Storage.prototype.setItem;
+            Storage.prototype.setItem = () => { throw Error("Storage unavailable") }; }""")
         studio.locator("[data-save]").click()
+        expect(studio.get_by_role("status")).to_contain_text("Storage unavailable")
+        page.evaluate("() => { Storage.prototype.setItem = window.originalWrite }")
+        studio.locator("[data-save]").click()
+        main.locator(".reset-appearance").click()
         page.reload()
+        expect(icon).to_have_count(1)
+        studio.locator("[data-reset]").click()
+        studio.locator("[data-cancel]").click()
         expect(icon).to_have_count(1)
         studio.locator("[data-reset]").click()
         studio.locator("[data-save]").click()

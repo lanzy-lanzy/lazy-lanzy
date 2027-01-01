@@ -7,10 +7,10 @@ uv tool install lazy-lanzy
 lazy-lanzy init studio
 ```
 
-**New in v0.7.10** — Run `lazy-lanzy ui customize` in a v0.7.9 dashboard project to enable the [Custom Theme Editor](#optional-custom-theme-editor). Customize any of the eight styles in Settings → Appearance.
+**New in v0.7.11** — Inspect and repair the [Custom Theme Editor](#optional-custom-theme-editor) with the CLI. Preview colors and navigation in Settings, keep drafts across style switches and check contrast as you edit. The editor remains opt-in.
 
 Upgrade the CLI with `uv tool upgrade lazy-lanzy`. For existing apps, review the
-[upgrade guide](https://github.com/lanzy-lanzy/lazy-lanzy/blob/v0.7.10/docs/upgrades.md) before applying changes.
+[upgrade guide](https://github.com/lanzy-lanzy/lazy-lanzy/blob/v0.7.11/docs/upgrades.md) before applying changes.
 
 **Django shortcuts** — Run `uvd` or `lazy-lanzy shortcuts` to list [all 15 commands](#django-shortcuts).
 
@@ -29,7 +29,7 @@ recommendations from unavailable checks and omit setting values. They cannot cer
 Run `uv run python manage.py check --deploy --settings=config.settings.production` in your deployment environment.
 
 **Upgrading from releases before v0.7.7** closes public registration, limits Django admin to staff superusers and makes REST items
-private to their owners. Review the [upgrade steps](https://github.com/lanzy-lanzy/lazy-lanzy/blob/v0.7.10/docs/upgrades.md)
+private to their owners. Review the [upgrade steps](https://github.com/lanzy-lanzy/lazy-lanzy/blob/v0.7.11/docs/upgrades.md)
 before enabling public signup or deploying behind a proxy.
 
 Give coding agents a local map of your application. Start in `AGENTS.md` and
@@ -99,7 +99,7 @@ Choose a sidebar and workspace style during setup or pass `--dashboard-theme gro
 Minimalist remains the default. Switch styles in Appearance or preview them in Settings.
 Reset to defaults restores the project's initial choice.
 
-![All eight visual styles in Settings with Atelier selected](https://raw.githubusercontent.com/lanzy-lanzy/lazy-lanzy/v0.7.10/docs/assets/dashboard-themes.png)
+![All eight visual styles in Settings with Atelier selected](https://raw.githubusercontent.com/lanzy-lanzy/lazy-lanzy/v0.7.11/docs/assets/dashboard-themes.png)
 
 | Style | Sidebar and workspace |
 | --- | --- |
@@ -120,8 +120,8 @@ lazy-lanzy ui preview --port 8000
 
 Sign in at `http://127.0.0.1:8000/components/`. The explorer is development-only. See `design/COMPONENTS.md` for properties, slots and interaction patterns. Use `ui check --json` for static checks of missing assets, unsupported literal variants, inline colors, icon labels and token drift. Also test keyboard, touch and reduced motion in a browser.
 
-![Mobile record list](https://raw.githubusercontent.com/lanzy-lanzy/lazy-lanzy/v0.7.10/docs/assets/mobile-crud.png)
-![Filter and sort sheet](https://raw.githubusercontent.com/lanzy-lanzy/lazy-lanzy/v0.7.10/docs/assets/mobile-filters.png)
+![Mobile record list](https://raw.githubusercontent.com/lanzy-lanzy/lazy-lanzy/v0.7.11/docs/assets/mobile-crud.png)
+![Filter and sort sheet](https://raw.githubusercontent.com/lanzy-lanzy/lazy-lanzy/v0.7.11/docs/assets/mobile-filters.png)
 
 Open Search with Ctrl+K or Cmd+K. Jump to a permitted page, create a record or revisit a recent change. New dashboards keep daily work on Overview and trends in Analytics. Start with `lazy-lanzy init studio --module projects --yes` or [choose components](#select-components).
 
@@ -146,13 +146,28 @@ Use `--path path/to/project` from another directory. Review the two template cha
 
 Pick any of the eight styles and a light or dark mode. Preview colors, sidebar width, navigation spacing, active indicators, top bar behavior, icons, type, panel spacing, corners and shadows. Expand the desktop sidebar to preview its width. Only links already visible to the account have icon choices.
 
-**Save changes** stores overrides for this project, account, style and color mode in the current browser. **Cancel**, switching styles or modes, or leaving Settings discards unsaved previews. Use the arrow beside a field to restore its preset value, or choose **Reset this theme** and save to clear the active profile. The standard **Reset to defaults** button also clears the current profile immediately.
+![Custom theme editor with a Grove sidebar and record preview](https://raw.githubusercontent.com/lanzy-lanzy/lazy-lanzy/v0.7.11/docs/assets/custom-theme.png)
 
-Run `lazy-lanzy ui customize --disable` and reload to hide the controls and stop applying overrides. The four files and saved browser preferences remain available if you enable the editor again.
+[Dark mode preview](https://raw.githubusercontent.com/lanzy-lanzy/lazy-lanzy/v0.7.11/docs/assets/custom-theme-dark.png) · [Mobile preview](https://raw.githubusercontent.com/lanzy-lanzy/lazy-lanzy/v0.7.11/docs/assets/custom-theme-mobile.png)
+
+Preset changes take effect immediately. In **Custom theme**, type a six-digit hex color such as `#31473E` or choose a swatch. Bold labels show overrides. Review the preview and contrast hints. **Save changes** stores just this project, account, style and resolved color mode in this browser. **Cancel** restores the saved values. Switch styles or modes and return to recover the draft while the page stays loaded. In-app navigation keeps drafts in memory. Save before a full reload or closing the tab.
+
+Use the arrow beside a field to return to its preset. **Reset this theme** stages removal of the active profile until you save. **Reset to defaults** restores the dashboard presets immediately and leaves saved custom profiles intact.
+
+```sh
+lazy-lanzy ui customize --status --json
+lazy-lanzy ui customize --dry-run
+lazy-lanzy ui customize
+lazy-lanzy ui check
+```
+
+Status reports absent, disabled, enabled, incomplete or conflicting. It lists modified and outdated files separately. All editor operations support `--json`. Inspect `changed_paths` on a dry run before enabling or repairing. Exit codes are 0 for success, 1 for a broken installation or blocked change and 2 for invalid options or unsupported starters. A locally edited file can be valid but still block an update. Review conflicts in version control before retrying.
+
+Run `lazy-lanzy ui customize --disable` and reload to hide the controls and stop applying overrides. The four files and saved browser preferences remain available for reactivation.
 
 ## Accessibility and query budgets
 
-Use Tab to reach a widget handle. Arrow keys adjust the layout, Home and End move to a limit, and Escape cancels dragging. Named action buttons and status announcements identify the affected widget. See [measured query budgets](https://github.com/lanzy-lanzy/lazy-lanzy/blob/v0.7.10/docs/performance.md) for regression tests and scope.
+Use Tab to reach a widget handle. Arrow keys adjust the layout, Home and End move to a limit, and Escape cancels dragging. Named action buttons and status announcements identify the affected widget. See [measured query budgets](https://github.com/lanzy-lanzy/lazy-lanzy/blob/v0.7.11/docs/performance.md) for regression tests and scope.
 
 ## Dashboard design
 
@@ -160,7 +175,7 @@ Each generated dashboard includes a versioned design source in `design/tokens.js
 
 Search lists authorized destinations and create actions. Type to filter, navigate with arrow keys, press Enter to open a result or Escape to return. Module shortcuts on Overview follow local usage for that account and browser. Set `DASHBOARD_MODULE_ICONS` in Django settings to override module icons. Existing page definitions and personal layouts survive upgrades.
 
-![Search pages and actions](https://raw.githubusercontent.com/lanzy-lanzy/lazy-lanzy/v0.7.10/docs/assets/search.png)
+![Search pages and actions](https://raw.githubusercontent.com/lanzy-lanzy/lazy-lanzy/v0.7.11/docs/assets/search.png)
 
 ## Personal dashboards
 
@@ -181,7 +196,7 @@ Drag a dotted grip in the list or preview onto another widget to move it to that
 
 Tab to a handle or use the expanded widget’s Move up, Move down and numeric width controls. All changes stay in the draft until you save.
 
-![Editing a dashboard with a live preview](https://raw.githubusercontent.com/lanzy-lanzy/lazy-lanzy/v0.7.10/docs/assets/editor.png)
+![Editing a dashboard with a live preview](https://raw.githubusercontent.com/lanzy-lanzy/lazy-lanzy/v0.7.11/docs/assets/editor.png)
 
 The browser and CLI share `config/pages/*.json`. Use a persistent writable volume for that directory or set `DJANGO_WIDGET_READ_ONLY=1` for preview only. See the generated `docs/WIDGET_GUIDE.md` for deployment and recovery.
 
@@ -207,15 +222,15 @@ Open [the local dashboard](http://127.0.0.1:8000/) and sign in. Add records thro
 
 ## Generated previews
 
-![Widget catalog from the CLI](https://raw.githubusercontent.com/lanzy-lanzy/lazy-lanzy/v0.7.10/docs/assets/cli.png)
+![Widget catalog from the CLI](https://raw.githubusercontent.com/lanzy-lanzy/lazy-lanzy/v0.7.11/docs/assets/cli.png)
 
-![Standard dashboard with example project records](https://raw.githubusercontent.com/lanzy-lanzy/lazy-lanzy/v0.7.10/docs/assets/dashboard.png)
+![Standard dashboard with example project records](https://raw.githubusercontent.com/lanzy-lanzy/lazy-lanzy/v0.7.11/docs/assets/dashboard.png)
 
-![Blank dashboard for an administrator](https://raw.githubusercontent.com/lanzy-lanzy/lazy-lanzy/v0.7.10/docs/assets/blank.png)
+![Blank dashboard for an administrator](https://raw.githubusercontent.com/lanzy-lanzy/lazy-lanzy/v0.7.11/docs/assets/blank.png)
 
-![Portfolio after running seed_portfolio](https://raw.githubusercontent.com/lanzy-lanzy/lazy-lanzy/v0.7.10/docs/assets/folio.png)
+![Portfolio after running seed_portfolio](https://raw.githubusercontent.com/lanzy-lanzy/lazy-lanzy/v0.7.11/docs/assets/folio.png)
 
-![REST API documentation](https://raw.githubusercontent.com/lanzy-lanzy/lazy-lanzy/v0.7.10/docs/assets/api.png)
+![REST API documentation](https://raw.githubusercontent.com/lanzy-lanzy/lazy-lanzy/v0.7.11/docs/assets/api.png)
 
 ## Commands
 
@@ -229,7 +244,7 @@ Open [the local dashboard](http://127.0.0.1:8000/) and sign in. Add records thro
 | `lazy-lanzy add crud` | Adds an editable Django app, permission checks, dashboard views and navigation (`django-labb` dashboards). |
 | `lazy-lanzy templates` | Lists all available templates (`django-labb`, `django-portfolio`, `django-rest-api`) separately from clearly marked roadmap presets. |
 
-### Available templates (v0.7.10)
+### Available templates (v0.7.11)
 
 ```powershell
 # Full-stack Django + labb (default)
@@ -242,7 +257,7 @@ lazy-lanzy init my-portfolio --template django-portfolio --yes
 lazy-lanzy init my-api --template django-rest-api --yes
 ```
 
-#### `django-labb` (v0.7.10):
+#### `django-labb` (v0.7.11):
 
 - **Django 5.2 LTS** with Django Templates, split settings (`base`, `development`, `production`), SQLite, and `uv`.
 - **labb 0.5** (`labbui`) component library and **django-cotton 2.10** components: real `<c-lb.*>` components and project components under `templates/cotton/components/`.
@@ -252,7 +267,7 @@ lazy-lanzy init my-api --template django-rest-api --yes
 - **Tests and lint (optional, enabled by default):** pytest + pytest-django suite and Ruff configuration in the generated `pyproject.toml`.
 - **AI-facing documentation (optional, enabled by default):** `AGENTS.md` is the main cross-agent instruction file; `GEMINI.md` and `CLAUDE.md` point to it; `ARCHITECTURE.md`, `DEVELOPMENT.md`, `CONTRIBUTING.md`, and eight core references plus dashboard and widget guides when enabled under `docs/` are generated from the actual scaffold and available metadata, based only on facts the generator and inspection can verify. Every generated Markdown file separates a **managed block** (refreshed by `lazy-lanzy docs`) from a **user-maintained block** (never overwritten).
 
-Planned presets (`django-basic`, `django-enterprise`, `django-htmx`, `fastapi`, `python-cli`, `python-library`) are registered only as clearly marked **roadmap** entries. They are not advertised as working and cannot be selected in 0.7.10; `lazy-lanzy templates` shows the distinction. Future commands such as `add authentication`, `add audit-logs`, and `docs sync` are roadmap ideas only — they do not exist in this release.
+Planned presets (`django-basic`, `django-enterprise`, `django-htmx`, `fastapi`, `python-cli`, `python-library`) are registered only as clearly marked **roadmap** entries. They are not advertised as working and cannot be selected in 0.7.11; `lazy-lanzy templates` shows the distinction. Future commands such as `add authentication`, `add audit-logs`, and `docs sync` are roadmap ideas only — they do not exist in this release.
 
 ## Select components
 
@@ -298,7 +313,7 @@ The preview commands do not create files, install dependencies or run lock comma
 | `portfolio` or `contact-inbox` | Standalone Django Portfolio. |
 | `rest-api`, `jwt` or `openapi` | Standalone Django REST API. |
 
-Choose one starter per project. Portfolio, REST API and the labb dashboard each own project routes and settings. Cross-starter combinations are rejected in v0.7.10. Existing --template, --dashboard, --module, --docs and --tests flags remain supported. Conflicting requests such as --component dashboard with --no-dashboard fail before generation.
+Choose one starter per project. Portfolio, REST API and the labb dashboard each own project routes and settings. Cross-starter combinations are rejected in v0.7.11. Existing --template, --dashboard, --module, --docs and --tests flags remain supported. Conflicting requests such as --component dashboard with --no-dashboard fail before generation.
 
 ## Interactive project setup
 
@@ -369,7 +384,7 @@ By default `/`, `/analytics/` and `/settings/` require sign-in. Set `DJANGO_PUBL
 
 ### Custom fields in v0.7.0
 
-Save [tickets.json](https://github.com/lanzy-lanzy/lazy-lanzy/blob/v0.7.10/src/lazy_lanzy/examples/tickets.json) in your dashboard project. The schema creates an editable form, detail page, searchable table, permission checks, migrations and optional tests.
+Save [tickets.json](https://github.com/lanzy-lanzy/lazy-lanzy/blob/v0.7.11/src/lazy_lanzy/examples/tickets.json) in your dashboard project. The schema creates an editable form, detail page, searchable table, permission checks, migrations and optional tests.
 
 ~~~powershell
 lazy-lanzy add crud tickets --schema tickets.json --dry-run
@@ -379,7 +394,7 @@ lazy-lanzy docs
 lazy-lanzy check --strict
 ~~~
 
-Filter by priority and due date. Only subject and priority can be exported, with both View and Export. Use [the schema guide](https://github.com/lanzy-lanzy/lazy-lanzy/blob/v0.7.10/docs/schema.md) for supported types and status mapping. After generation, edit Django code and add migrations. The JSON is generation input only.
+Filter by priority and due date. Only subject and priority can be exported, with both View and Export. Use [the schema guide](https://github.com/lanzy-lanzy/lazy-lanzy/blob/v0.7.11/docs/schema.md) for supported types and status mapping. After generation, edit Django code and add migrations. The JSON is generation input only.
 
 ### Standard fields
 
@@ -423,7 +438,7 @@ After adding modules run `lazy-lanzy docs`, `lazy-lanzy check --strict` and `uv 
 
 ## Upgrade an existing project
 
-Back up your project and database, then run `lazy-lanzy upgrade --check` and `lazy-lanzy upgrade --diff` in the project directory. Review conflicts before `lazy-lanzy upgrade --apply`. Upgrades preserve v0.6.5 and v0.6.6 page definitions and presets. Earlier dashboards receive standard pages. Keep your own page definitions under version control. See the [upgrade guide](https://github.com/lanzy-lanzy/lazy-lanzy/blob/v0.7.10/docs/upgrades.md) for migration and rollback steps.
+Back up your project and database, then run `lazy-lanzy upgrade --check` and `lazy-lanzy upgrade --diff` in the project directory. Review conflicts before `lazy-lanzy upgrade --apply`. Upgrades preserve v0.6.5 and v0.6.6 page definitions and presets. Earlier dashboards receive standard pages. Keep your own page definitions under version control. See the [upgrade guide](https://github.com/lanzy-lanzy/lazy-lanzy/blob/v0.7.11/docs/upgrades.md) for migration and rollback steps.
 
 ## Requirements
 
@@ -497,7 +512,7 @@ lazy-lanzy init [PROJECT_NAME] [OPTIONS]
 | `--template`, `-t` | Template preset ID | `django-labb` |
 | `--output-dir`, `-o` | Directory that will contain the new project folder | Current directory |
 | `--python-version` | Generated project's Python version: `3.11`, `3.12`, `3.13`, or `3.14` | `3.12` |
-| `--database` | Database backend; v0.7.10 supports only `sqlite` | `sqlite` |
+| `--database` | Database backend; v0.7.11 supports only `sqlite` | `sqlite` |
 | `--dashboard` / `--no-dashboard` | Add a protected dashboard, account flows and appearance controls | Disabled |
 | `--preset` | Enable the dashboard with `standard` or `blank` content, independent of the theme | `standard` |
 | `--dashboard-theme` | Set the sidebar and workspace style. Choose from Minimalist, Glass, Neumorphic (experimental), Midnight, Paper, Grove, Blueprint and Atelier | `minimalist` |
@@ -578,7 +593,7 @@ Shows available templates with version, supported Python versions/database, desc
 
 ### Global options
 
-`--help` shows command help for the root command and every subcommand. `--version` prints the installed version (for example `lazy-lanzy 0.7.10`). Shell completion is available via `--install-completion` and `--show-completion`.
+`--help` shows command help for the root command and every subcommand. `--version` prints the installed version (for example `lazy-lanzy 0.7.11`). Shell completion is available via `--install-completion` and `--show-completion`.
 
 Output controls supported globally and across commands:
 

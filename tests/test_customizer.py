@@ -51,3 +51,93 @@ def test_asset_conflict_does_not_partially_install(tmp_path):
 
 def test_requires_dashboard(tmp_path):
     assert customize(generate(tmp_path)).exit_code != 0
+
+
+def test_inspection_and_repair(tmp_path):
+    import json
+
+    (tmp_path / "with spaces").mkdir()
+    root = generate(tmp_path / "with spaces", "--dashboard-theme", "paper")
+
+    def status(state, code=0):
+        r = customize(root, "--status", "--json")
+        assert r.exit_code == code, r.output
+        assert json.loads(r.output)["state"] == state
+        assert str(tmp_path) not in r.output
+
+    status("absent")
+    assert customize(root).exit_code == 0
+    status("enabled")
+    assert "Already enabled" in customize(root).output
+    for path in ASSETS:
+        (root / path).unlink()
+        status("incomplete", 1)
+        for cmd in [["ui", "check", "--json"], ["check", "--strict"], ["ai", "validate"]]:
+            assert runner.invoke(cli.app, [*cmd, "-p", str(root)]).exit_code != 0
+        preview = json.loads(customize(root, "--dry-run", "--json").output)
+        assert not (root / path).exists()
+        assert (
+            preview["changed_paths"]
+            == json.loads(customize(root, "--json").output)["changed_paths"]
+            == [path]
+        )
+    assert customize(root, "--disable").exit_code == 0
+    status("disabled")
+    assert "Already disabled" in customize(root, "--disable").output
+
+
+def test_conflicting_hooks_and_rollback(tmp_path, monkeypatch):
+    import os
+
+    root = generate(tmp_path, "--dashboard-theme", "paper")
+    original = {rel: (root / rel).read_bytes() for rel in HOOKS}
+    replace = os.replace
+
+    def fail(src, dst):
+        if str(src).endswith("new3"):
+            raise OSError("write failed")
+        replace(src, dst)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(os, "replace", fail)
+        assert customize(root).exit_code == 1
+    assert all((root / rel).read_bytes() == value for rel, value in original.items())
+    assert not any((root / path).exists() for path in ASSETS)
+    assert customize(root).exit_code == 0
+    layout, settings = HOOKS
+    (root / layout).write_bytes(original[layout])
+    assert customize(root, "--status").exit_code == 1
+    assert customize(root).exit_code == 0
+    file = root / settings
+    file.write_bytes(file.read_bytes() + HOOKS[settings][1].encode())
+    before = file.read_bytes()
+    assert customize(root).exit_code == 1
+    assert file.read_bytes() == before
+
+
+def test_baseline_and_local_changes(tmp_path, monkeypatch):
+    import json
+    from hashlib import sha256
+
+    from lazy_lanzy.theme_editor import BASELINE
+
+    root = generate(tmp_path, "--dashboard-theme", "paper")
+    assert customize(root).exit_code == 0
+    path = "static/js/custom-theme.js"
+    script = root / path
+    current = script.read_bytes()
+    old = b"// previous version\n"
+    monkeypatch.setitem(BASELINE, "theme.js", sha256(old).hexdigest())
+    script.write_bytes(old.replace(b"\n", b"\r\n"))
+    assert json.loads(customize(root, "--status", "--json").output)["outdated"] == [path]
+    assert customize(root).exit_code == 0
+    assert script.read_bytes() == current.replace(b"\n", b"\r\n")
+    script.write_bytes(b"// locally edited")
+    status = json.loads(customize(root, "--status", "--json").output)
+    assert status["modified"] == [path] and status["state"] == "enabled"
+    context = runner.invoke(cli.app, ["ai", "context", "--json", "-p", str(root)])
+    assert json.loads(context.output)["theme_editor"]["modified"] == [path]
+    assert customize(root).exit_code == 1
+    assert customize(root, "--disable").exit_code == 0
+    assert script.read_bytes() == b"// locally edited"
+    assert customize(root, "--disable", "--status").exit_code == 2

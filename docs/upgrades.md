@@ -1,8 +1,14 @@
 # Upgrading generated applications
 
+## Updating the optional theme editor from v0.7.10
+
+Keep the v0.7.9 scaffold. No database migration is needed. Commit or back up the dashboard first. Upgrade with `uv tool upgrade lazy-lanzy` and run `lazy-lanzy ui customize --status` in the project. Leave absent or disabled editors alone unless you intend to enable them.
+
+For an enabled editor, run `lazy-lanzy ui customize --dry-run`. Review the paths, then run `lazy-lanzy ui customize` to replace unmodified v0.7.10 files and repair missing assets. If local edits block the operation, compare with a fresh installation and merge manually. Keep your original files under version control. Verify with `lazy-lanzy ui check` and `lazy-lanzy check --strict`, refresh static assets and reload. Existing profile keys remain valid. Repeat the dry run to confirm zero changes. To roll back, restore the previous templates and static files together and redeploy.
+
 ## Upgrade from 0.5.0, 0.6.0 through 0.7.8, or 0.6.2.post1
 
-Commit local changes and back up the database. Run these commands from the application root with Lazy-Lanzy 0.7.10 installed.
+Commit local changes and back up the database. Run these commands from the application root with Lazy-Lanzy 0.7.11 installed.
 
 ## Dashboard Themes & Personalization
 

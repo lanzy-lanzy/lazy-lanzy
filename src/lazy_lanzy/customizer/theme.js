@@ -5,8 +5,9 @@
     if (!shell || !library) return;
     const root = document.documentElement;
     const rail = document.querySelector("#sidebar");
-    const iconNames = "home grid folder layers book calendar tag trend bag receipt people chart settings pulse lock palette sliders".split(" ");
-    const glyphs = [...library.content.querySelectorAll("svg")];
+    const glyphs = new Map([...library.content.querySelectorAll("[data-glyph]")]
+        .map(el => [el.dataset.glyph,el.querySelector("svg")]));
+    const iconNames = [...glyphs.keys()];
     const nav = new Map();
     for (const link of rail.querySelectorAll("nav a")) {
         const svg = link.querySelector("svg");
@@ -65,12 +66,15 @@
         } catch { /* Invalid or unavailable storage leaves the original theme intact. */ }
         return result;
     }
-    function contrast(hex) {
+    function luminance(hex) {
         const [r,g,b] = hex.slice(1).match(/../g).map(byte => {
             const n = parseInt(byte,16)/255;
             return n <= .04045 ? n/12.92 : ((n+.055)/1.055)**2.4;
         });
-        return .2126*r + .7152*g + .0722*b > .179 ? "#000000" : "#ffffff";
+        return .2126*r + .7152*g + .0722*b;
+    }
+    function contrast(hex) {
+        return luminance(hex) > .179 ? "#000000" : "#ffffff";
     }
     const units = new Set(["rail","row","navRadius","icon","body","heading","width","padding","radius","controls"]);
     const cssKey = key => "--custom-" + key.toLowerCase();
@@ -82,7 +86,7 @@
                 if (entry.current === value) continue;
                 entry.current = value;
                 const {link,original} = entry;
-                const icon = glyphs[iconNames.indexOf(value)] || original;
+                const icon = glyphs.get(value) || original;
                 link.querySelector("svg").replaceWith(icon.cloneNode(true));
                 continue;
             }
@@ -105,24 +109,89 @@
         if (cls) el.className = cls;
         return el;
     }
+    // Resolve CSS colors including color-mix() to opaque sRGB for the preview.
+    const pixel = document.createElement("canvas").getContext("2d",{willReadFrequently:true});
+    function hex(color,base="#ffffff") {
+        pixel.fillStyle = base;
+        pixel.fillRect(0,0,1,1);
+        pixel.fillStyle = color;
+        pixel.fillRect(0,0,1,1);
+        return "#" + [...pixel.getImageData(0,0,1,1).data].slice(0,3)
+            .map(v=>v.toString(16).padStart(2,"0")).join("");
+    }
     function sample(key) {
         const el = {canvas:shell,sidebar:rail,selection:rail.querySelector("[aria-current]"),
-            mark:rail.querySelector(".dash-mark"),accent:document.querySelector(".studio-actions .primary"),
-            surface:document.querySelector(".appearance-editor")?.closest(".dash-card")}[key];
-        const rgb = getComputedStyle(el || shell).backgroundColor.match(/\d+/g);
-        return rgb ? "#" + rgb.slice(0,3).map(v=>Number(v).toString(16).padStart(2,"0")).join("") : "#888888";
+            mark:rail.querySelector(".dash-mark"),accent:panel.querySelector(".studio-preview .primary"),
+            surface:panel.closest(".dash-card")}[key];
+        return hex(getComputedStyle(el || shell).backgroundColor);
     }
-    let panel, active, saved, draft;
+    function ratio(a,b) {
+        const values = [luminance(a),luminance(b)];
+        return (Math.max(...values)+.05)/(Math.min(...values)+.05);
+    }
+    function preview() {
+        const get = selector => panel.querySelector(selector);
+        const width = draft.rail;
+        get("[data-width]").textContent = draft.rail ? width+" px" : "Auto";
+        get(".studio-rail").style.width = (width || 224)/6+"%";
+        const railStyle = getComputedStyle(rail);
+        get(".studio-rail").style.backgroundColor = railStyle.backgroundColor;
+        const current = rail.querySelector("a[aria-current]") || rail.querySelector("nav a");
+        if (current) {
+            const style=getComputedStyle(current);
+            const item=get("[data-example]");
+            for (const key of ["color","backgroundColor","boxShadow","borderRadius"]) item.style[key]=style[key];
+            const icon=rail.querySelector("nav a svg");
+            if (icon) item.querySelector("svg").replaceWith(icon.cloneNode(true));
+        }
+        const surface=sample("surface"), accent=sample("accent");
+        const card=get(".studio-canvas .dash-card");
+        const ink=hex(getComputedStyle(card).color);
+        const focus=hex(getComputedStyle(card).getPropertyValue("--focus").trim() || accent);
+        const problems=[];
+        if (current) {
+            const style=getComputedStyle(current);
+            const background=hex(style.backgroundColor,hex(railStyle.backgroundColor));
+            if (ratio(hex(style.color),background)<4.5) problems.push("Active link");
+        }
+        if (ratio(ink,surface)<4.5) problems.push("Panel text");
+        if (ratio(accent,surface)<4.5) problems.push("Accent links");
+        if (ratio(focus,surface)<3) problems.push("Focus outline");
+        if (ratio(hex(getComputedStyle(get(".primary")).color),accent)<4.5) problems.push("Button text");
+        const warning=get("[data-warning]");
+        const fix=get("[data-fix]");
+        warning.hidden=!problems.length;
+        warning.textContent=problems.length ? problems.join(", ") + " may be hard to see on this panel. Try "+contrast(surface)+" for the accent or adjust the panel color." : "";
+        fix.hidden=!problems.some(name=>name==="Accent links" || name==="Button text") || accent===contrast(surface);
+        fix.onclick=()=>{ draft.accent=contrast(surface); refreshPanel(); };
+    }
+    const drafts = new Map();
+    let panel, active, saved, draft, refreshPanel;
+    // During a style change computed colors can still be at the previous keyframe.
+    rail.addEventListener("transitionend",event=>{
+        if (panel && event.propertyName==="background-color") preview();
+    });
+    function guard(event) {
+        if (!drafts.size) return;
+        event.preventDefault();
+        event.returnValue=true;
+    }
     function mount() {
         const next = document.querySelector(".theme-studio");
         if (next === panel && active === profile()) return;
         panel = next;
         active = profile();
         saved = load();
-        draft = {...saved};
-        apply(saved);
+        const keyForProfile = storage();
+        draft = {...(drafts.get(keyForProfile) || saved)};
+        apply(panel ? draft : saved);
         if (!panel) return;
         panel.hidden = false;
+        const reset = document.querySelector(".appearance-editor .reset-appearance");
+        if (reset && !reset.dataset.explained) {
+            reset.dataset.explained = "true";
+            reset.after(node("small","Restores dashboard presets immediately. Custom profiles are kept."));
+        }
         panel.querySelector("[data-profile]").textContent = active.split(":").map(title).join(" · ");
         const container = panel.querySelector("[data-sections]");
         const save = panel.querySelector("[data-save]");
@@ -131,18 +200,28 @@
         const controls = [];
         function sync(message) {
             const dirty = fields.some(([key])=>saved[key] !== draft[key]);
-            save.disabled = cancel.disabled = !dirty;
-            status.textContent = message ?? (dirty ? "Unsaved preview" : "");
+            panel.classList.toggle("is-dirty",dirty);
+            if (dirty) drafts.set(keyForProfile,{...draft});
+            else drafts.delete(keyForProfile);
+            if (drafts.size) window.addEventListener("beforeunload",guard);
+            else window.removeEventListener("beforeunload",guard);
+            save.disabled = !dirty || !!panel.querySelector("[aria-invalid=true]");
+            cancel.disabled = !dirty && !panel.querySelector("[aria-invalid=true]");
+            preview();
+            status.textContent = message ?? (dirty ? "Unsaved preview" : drafts.size ? "Draft in another style or mode" : "");
         }
         function refresh() {
             apply(draft);
             for (const update of controls) update();
             sync();
         }
+        refreshPanel=refresh;
+        const expanded = new Set([...container.querySelectorAll("details[open]")].map(el=>el.querySelector("summary").textContent));
+        const initial = !container.children.length;
         container.replaceChildren();
         for (const [name,items] of groups) {
             const section = node("details");
-            section.open = name === "Palette";
+            section.open = initial ? name === "Palette" : expanded.has(name);
             const summary = node("summary",name);
             const grid = node("div",null,"studio-grid");
             section.append(summary,grid);
@@ -157,7 +236,27 @@
                 undo.type = "button";
                 undo.title = "Restore " + label;
                 undo.setAttribute("aria-label",undo.title);
-                if (spec === "color") input.type = "color";
+                let code;
+                if (spec === "color") {
+                    input.type="color";
+                    code=node("input",null,"studio-hex");
+                    code.type="text";
+                    code.maxLength=7;
+                    code.placeholder="Auto";
+                    code.setAttribute("aria-label",label+" hex");
+                    code.oninput=()=>{
+                        const value=code.value.trim();
+                        if (value && !valid(spec,value)) {
+                            code.setAttribute("aria-invalid","true");
+                            sync("Enter a color like #234567.");
+                            return;
+                        }
+                        if (value) draft[key]=value;
+                        else delete draft[key];
+                        refresh();
+                    };
+                    out.append(code);
+                }
                 else if (range(spec)) {
                     input.type = "range";
                     [input.min,input.max,input.step] = spec;
@@ -168,11 +267,17 @@
                 function update() {
                     const value = draft[key];
                     undo.disabled = value === undefined;
+                    row.classList.toggle("overridden",!undo.disabled);
+                    undo.title="Use theme default for "+label;
                     if (spec === "color") {
                         input.value = value ?? sample(key);
-                        out.textContent = value || "Auto";
+                        code.value=value || "";
+                        code.removeAttribute("aria-invalid");
+                        code.title=value ? "Custom override" : "Theme default";
                     } else if (range(spec)) {
                         input.value = value ?? spec[3];
+                        input.classList.toggle("studio-auto",value===undefined);
+                        input.setAttribute("aria-valuetext",value===undefined ? "Theme default" : String(value));
                         out.textContent = value === undefined ? "Auto" : value + (units.has(key) ? " px" : "");
                     } else {
                         input.value = value || "";
@@ -197,8 +302,8 @@
         cancel.onclick = () => { draft = {...saved}; refresh(); };
         save.onclick = () => {
             try {
-                if (Object.keys(draft).length) localStorage.setItem(storage(),JSON.stringify(draft));
-                else localStorage.removeItem(storage());
+                if (Object.keys(draft).length) localStorage.setItem(keyForProfile,JSON.stringify(draft));
+                else localStorage.removeItem(keyForProfile);
                 saved = {...draft};
                 sync("Saved");
             } catch { sync("Storage unavailable. Changes are temporary."); }
@@ -209,11 +314,7 @@
     new MutationObserver(()=>mount()).observe(root,{attributes:true,attributeFilter:["data-dashboard-style","data-theme"]});
     new MutationObserver(()=>mount()).observe(shell.querySelector(".dash-workspace"),{childList:true});
     document.addEventListener("up:fragment:inserted",()=>mount());
-    // The standard appearance reset must also restore the underlying preset.
-    document.addEventListener("click",event => {
-        if (!event.target.closest(".reset-appearance")) return;
-        try { localStorage.removeItem(storage()); } catch { return; }
-        active = null;
-        mount();
-    },true);
+    new MutationObserver(()=>{ if (panel) preview(); }).observe(root,{
+        attributes:true,attributeFilter:["data-accent","data-brand","data-density","data-collapsed"]
+    });
 })();

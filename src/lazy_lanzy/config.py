@@ -36,6 +36,7 @@ COMPATIBLE_TEMPLATE_VERSIONS: frozenset[str] = frozenset(
         "0.7.7",
         "0.7.8",
         "0.7.9",
+        "0.7.10",
         GENERATOR_VERSION,
     }
 )
@@ -118,7 +119,9 @@ DASHBOARD_STYLES = {
     "atelier": "Aubergine sidebar, brass details and warm panels.",
 }
 SUPPORTED_DASHBOARD_THEMES = tuple(DASHBOARD_STYLES)
-DASHBOARD_THEME_HINT = "Choose a dashboard style from " + ", ".join(SUPPORTED_DASHBOARD_THEMES) + "."
+DASHBOARD_THEME_HINT = (
+    "Choose a dashboard style from " + ", ".join(SUPPORTED_DASHBOARD_THEMES) + "."
+)
 ROLE_FILES = frozenset(
     {
         "apps/accounts/roles.py",
