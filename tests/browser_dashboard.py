@@ -1,5 +1,6 @@
 """Run through test_integration with LAZY_LANZY_BROWSER=1 and its temporary owner."""
 
+import json
 import os
 import secrets
 import sys
@@ -396,6 +397,54 @@ def verify(browser, url, initial):
         expect(studio).to_be_visible()
         code = studio.get_by_label("Sidebar hex", exact=True)
         code.fill("#123456")
+        studio.get_by_text("Theme presets", exact=True).click()
+        studio.locator("[data-name]").fill("Local look")
+        studio.locator("[data-store]").click()
+        expect(studio.locator("[data-notice]")).to_contain_text("Preset saved")
+        with page.expect_download() as download:
+            studio.locator("[data-export]").click()
+        payload = download.value.path().read_bytes()
+        assert json.loads(payload) == {
+            "version": 1,
+            "settings": {"sidebar": "#123456"},
+            "icons": {},
+        }
+        studio.locator("[data-cancel]").click()
+        studio.locator("[data-use]").click()
+        expect(code).to_have_value("#123456")
+        page.once("dialog", lambda dialog: dialog.accept())
+        studio.locator("[data-delete]").click()
+        studio.locator("[data-save]").click()
+        page.emulate_media(color_scheme="light")
+        expect(code).to_have_value("")
+        studio.locator("[data-copy]").click()
+        expect(code).to_have_value("#123456")
+        studio.locator("[data-cancel]").click()
+        page.emulate_media(color_scheme="dark")
+        expect(code).to_have_value("#123456")
+        studio.locator("[data-reset]").click()
+        studio.locator("[data-save]").click()
+
+        def upload(data):
+            studio.locator("[data-file]").set_input_files(
+                {"name": "theme.json", "mimeType": "application/json", "buffer": data}
+            )
+
+        upload(payload)
+        expect(code).to_have_value("#123456")
+        for bad in (
+            b"{",
+            payload.replace(b"#123456", b"url(https://example.com)"),
+            payload.replace(b'"version": 1', b'"version": 2'),
+            payload.replace(b'"icons": {}', b'"icons":{"overview":"unknown"}'),
+            payload.replace(b'"sidebar"', b'"__proto__"'),
+        ):
+            upload(bad)
+            expect(studio.locator("[data-notice]")).to_contain_text("Invalid theme")
+            expect(code).to_have_value("#123456")
+        upload(b"x" * 16385)
+        expect(studio.locator("[data-notice]")).to_contain_text("16 KB")
+        studio.get_by_text("Theme presets", exact=True).click()
         expect(sidebar).to_have_css("background-color", "rgb(18, 52, 86)")
         page.emulate_media(color_scheme="light")
         expect(code).to_have_value("")

@@ -132,7 +132,14 @@ def test_baseline_and_local_changes(tmp_path, monkeypatch):
     assert json.loads(customize(root, "--status", "--json").output)["outdated"] == [path]
     assert customize(root).exit_code == 0
     assert script.read_bytes() == current.replace(b"\n", b"\r\n")
+    preview = customize(root, "--rollback", "--diff", "--json")
+    assert "previous version" in json.loads(preview.output)["diff"]
+    assert script.read_bytes() == current.replace(b"\n", b"\r\n")
+    assert customize(root, "--rollback").exit_code == 0
+    assert script.read_bytes() == old.replace(b"\n", b"\r\n")
+    assert customize(root).exit_code == 0
     script.write_bytes(b"// locally edited")
+    assert customize(root, "--rollback").exit_code == 1
     status = json.loads(customize(root, "--status", "--json").output)
     assert status["modified"] == [path] and status["state"] == "enabled"
     context = runner.invoke(cli.app, ["ai", "context", "--json", "-p", str(root)])

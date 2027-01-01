@@ -56,10 +56,10 @@
         if (range(spec)) return Number.isFinite(value) && value >= spec[0] && value <= spec[1];
         return spec.includes(value);
     }
-    function load() {
+    function load(keyName=storage()) {
         const result = {};
         try {
-            const data = JSON.parse(localStorage.getItem(storage()));
+            const data = JSON.parse(localStorage.getItem(keyName));
             for (const [key,,spec] of fields) {
                 if (valid(spec,data?.[key])) result[key] = data[key];
             }
@@ -176,6 +176,143 @@
         event.preventDefault();
         event.returnValue=true;
     }
+    // Portable files contain overrides only. Never serialize paths, labels or workspace IDs.
+    const slots = ["overview","analytics","settings","users"];
+    const slotKeys = new Map();
+    for (const [key,{link}] of nav) {
+        const slot = link.getAttribute("aria-label")?.toLowerCase();
+        if (slots.includes(slot)) slotKeys.set(slot,key);
+    }
+    const design = new Map(fields.filter(([key])=>!nav.has(key)).map(([key,,spec])=>[key,spec]));
+    const record = value => value !== null && typeof value==="object" && !Array.isArray(value);
+    function portable(values) {
+        const settings={}, icons={};
+        for (const [key,spec] of design) if (valid(spec,values[key])) settings[key]=values[key];
+        for (const [slot,key] of slotKeys) if (glyphs.has(values[key])) icons[slot]=values[key];
+        return {version:1,settings,icons};
+    }
+    function decodePreset(data) {
+        if (!record(data) || data.version!==1 || !record(data.settings) || !record(data.icons)
+            || Object.keys(data).length!==3) throw Error("Unsupported format");
+        const values={};
+        for (const [key,value] of Object.entries(data.settings)) {
+            const spec=design.get(key);
+            if (!spec || !valid(spec,value)) throw Error("Unknown setting");
+            if (range(spec)) {
+                const steps=(value-spec[0])/spec[2];
+                if (Math.abs(steps-Math.round(steps))>1e-7) throw Error("Invalid step");
+            }
+            values[key]=value;
+        }
+        for (const [slot,icon] of Object.entries(data.icons)) {
+            if (!slots.includes(slot) || !glyphs.has(icon)) throw Error("Unknown icon");
+            if (slotKeys.has(slot)) values[slotKeys.get(slot)]=icon;
+        }
+        return values;
+    }
+    function bindPresets(refresh,profileKey) {
+        const here=panel;
+        const get=attr=>here.querySelector("[data-"+attr+"]");
+        const key="ll_presets_v1:"+shell.dataset.workspace;
+        const prefix="ll_custom_v1:"+shell.dataset.workspace+":";
+        const library=get("library"), source=get("source"), name=get("name");
+        const say=text=>{
+            const notice=get("notice");
+            notice.textContent=text;
+            if (text && notice.getBoundingClientRect().bottom>here.querySelector(".studio-actions").getBoundingClientRect().top)
+                notice.scrollIntoView({block:"center"});
+        };
+        const read=()=>{
+            const entries=JSON.parse(localStorage.getItem(key) ?? "[]");
+            if (!Array.isArray(entries) || !entries.every(item=>record(item)
+                && typeof item.name==="string" && item.name.length<=48 && record(item.values)))
+                throw Error("Invalid library");
+            return entries;
+        };
+        function list(selected) {
+            try {
+                const entries=read();
+                library.replaceChildren(...entries.map(item=>new Option(item.name,item.name)));
+                if (selected) library.value=selected;
+                for (const id of ["library","use","delete"]) get(id).disabled=!entries.length;
+                if (!entries.length) library.add(new Option("No saved presets",""));
+                source.replaceChildren();
+                for (const style of here.closest(".dash-card").querySelectorAll(".style-options button")) {
+                    for (const mode of ["light","dark"]) {
+                        const label=style.textContent.trim();
+                        const id=prefix+label.toLowerCase()+":"+mode;
+                        if (id!==profileKey && Object.keys(load(id)).length)
+                            source.add(new Option(label+" · "+title(mode),id));
+                    }
+                }
+                get("copy").disabled=source.disabled=!source.length;
+                if (!source.length) source.add(new Option("No other saved profiles",""));
+            } catch { say("Preset storage unavailable. You can still import and export files."); }
+        }
+        function stage(values) {
+            if (here!==panel || profileKey!==storage()) return;
+            draft={};
+            for (const [key,,spec] of fields) if (valid(spec,values[key])) draft[key]=values[key];
+            refresh();
+            say("Preview ready. Save changes to apply or Cancel to restore the saved profile.");
+        }
+        get("store").onclick=()=>{
+            const label=name.value.trim();
+            if (!label) return say("Enter a preset name.");
+            if (here.querySelector("[aria-invalid=true]")) return say("Correct the highlighted color first.");
+            try {
+                const entries=read();
+                if (entries.some(item=>item.name.toLowerCase()===label.toLowerCase()))
+                    return say("That name is already in use. Choose another name.");
+                entries.push({name:label,values:draft});
+                localStorage.setItem(key,JSON.stringify(entries));
+                name.value="";
+                list(label);
+                say("Preset saved in this browser.");
+            } catch { say("Could not save the preset. Check browser storage."); }
+        };
+        get("use").onclick=()=>{
+            try { stage(read().find(item=>item.name===library.value).values); }
+            catch { say("Preset unavailable. Reload to refresh the list."); }
+        };
+        get("delete").onclick=()=>{
+            if (!window.confirm("Delete this local preset? Saved profiles will stay unchanged.")) return;
+            try {
+                const entries=read().filter(item=>item.name!==library.value);
+                if (entries.length) localStorage.setItem(key,JSON.stringify(entries));
+                else localStorage.removeItem(key);
+                list();
+                say("Preset deleted.");
+            } catch { say("Could not delete the preset."); }
+        };
+        get("copy").onclick=()=>{
+            const values=load(source.value);
+            if (Object.keys(values).length) stage(values);
+            else say("Source profile unavailable.");
+        };
+        get("export").onclick=()=>{
+            if (here.querySelector("[aria-invalid=true]")) return say("Correct the highlighted color first.");
+            const blob=new Blob([JSON.stringify(portable(draft),null,2)],{type:"application/json"});
+            const a=document.createElement("a");
+            a.download="dashboard-theme.json";
+            a.href=URL.createObjectURL(blob);
+            a.click();
+            setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+        };
+        get("import").onclick=()=>get("file").click();
+        get("file").onchange=async event=>{
+            const file=event.target.files[0];
+            event.target.value="";
+            if (!file) return;
+            if (file.size>16384) return say("Choose a JSON file up to 16 KB.");
+            try {
+                const values=decodePreset(JSON.parse(await file.text()));
+                stage(values);
+            } catch { say("Invalid theme file. Use a version 1 JSON export with supported values."); }
+        };
+        say("");
+        list();
+    }
     function mount() {
         const next = document.querySelector(".theme-studio");
         if (next === panel && active === profile()) return;
@@ -216,6 +353,7 @@
             sync();
         }
         refreshPanel=refresh;
+        bindPresets(refresh,keyForProfile);
         const expanded = new Set([...container.querySelectorAll("details[open]")].map(el=>el.querySelector("summary").textContent));
         const initial = !container.children.length;
         container.replaceChildren();

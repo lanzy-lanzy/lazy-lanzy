@@ -1,5 +1,7 @@
 """Install optional dashboard controls without executing application code."""
 
+import difflib
+import json
 from dataclasses import dataclass, field
 from hashlib import sha256
 from importlib.resources import files
@@ -35,6 +37,15 @@ BASELINE = {
     "theme.css": "12c5c03fc0e186995442231a6b54f7baf978b396721485113567b7731e06ab92",
     "theme.js": "1f9cb0c9394c5af69b2acb0e163a0d8f404bdf4296cc1eab7980c4956dfdef8e",
 }
+
+
+PREVIOUS = {
+    "editor.html": "fc0467d684cbf1f8037275417a14fb5b9a15ed7f6cc549439b227faed490912c",
+    "icons.html": "963aa3aab6b30998dcb4804401f600152336b9e1029cac361eac87de6eb80733",
+    "theme.css": "fdc4355162ba14599a1498ba2d5435675d5cc593de6de0e554c82f71c7669905",
+    "theme.js": "5b8121cf6bd2c9d44c4d98293d7bea96d4be6eb0006331b44fae6789721f6ef5",
+}
+BACKUP = ".lazy-lanzy/theme-rollback.json"
 
 
 @dataclass
@@ -74,7 +85,7 @@ def inspect_editor(root, enable=None):
                 continue
             if body is None:
                 missing.append(rel)
-            elif sha256(body).hexdigest() == BASELINE[name]:
+            elif sha256(body).hexdigest() in (BASELINE[name], PREVIOUS[name]):
                 result.outdated.append(rel)
             else:
                 result.modified.append(rel)
@@ -126,3 +137,54 @@ def plan_customizer(root, enable):
             "Preserving existing files. Review " + ", ".join(editor.plan.conflicts)
         )
     return editor.plan
+
+
+def update_history(editor, rollback=False):
+    """Stage only verified managed assets. Never restore arbitrary paths or bytes."""
+    plan = editor.plan
+    if plan.conflicts or not (rollback or editor.outdated):
+        return
+    if rollback and (editor.state != "enabled" or editor.modified or editor.outdated):
+        plan.conflicts.extend(editor.modified or editor.outdated or [BACKUP])
+        return
+    raw = read(plan.root, BACKUP)
+    plan.originals[BACKUP] = raw
+    try:
+        if raw is not None:
+            previous = json.loads(raw)
+            if (
+                not isinstance(previous, dict)
+                or not previous
+                or not previous.keys() <= ASSETS.keys()
+            ):
+                raise ValueError
+            for rel, text in previous.items():
+                if not isinstance(text, str) or sha256(
+                    text.replace("\r\n", "\n").encode()
+                ).hexdigest() not in (BASELINE[ASSETS[rel]], PREVIOUS[ASSETS[rel]]):
+                    raise ValueError
+                if rollback:
+                    plan.updates[rel] = text.encode()
+        elif rollback:
+            raise ValueError
+    except (ValueError, RecursionError):
+        plan.conflicts.append(BACKUP)
+        return
+    if not rollback:
+        history = {rel: plan.originals[rel].decode() for rel in editor.outdated}
+        plan.updates[BACKUP] = json.dumps(history, sort_keys=True).encode()
+
+
+def editor_diff(plan):
+    return "\n".join(
+        line
+        for rel, body in plan.updates.items()
+        if rel != BACKUP
+        for line in difflib.unified_diff(
+            (plan.originals[rel] or b"").decode(errors="replace").splitlines(),
+            body.decode(errors="replace").splitlines(),
+            rel,
+            rel + " (proposed)",
+            lineterm="",
+        )
+    )

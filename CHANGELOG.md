@@ -2,6 +2,14 @@
 
 All notable changes to Lazy-Lanzy are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses semantic versioning within the `0.x` line.
 
+## [0.7.12] - 2027-01-01
+
+### Reusable Theme Presets, Import and Export
+
+- Save named local presets and preview another profile’s settings before applying changes.
+- Share design overrides and standard icon choices through validated version 1 JSON files.
+- Review managed editor changes with `ui customize --diff` and restore previous verified assets with `--rollback`. The editor stays opt-in.
+
 ## [0.7.11] - 2027-01-01
 
 ### Dashboard and Theme Editor Reliability

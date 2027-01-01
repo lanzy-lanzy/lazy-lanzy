@@ -1,6 +1,6 @@
 # Extending the dashboard
 
-[% if template_version == "0.7.9" and generator_version not in ("0.7.9","0.7.10") %]Use `lazy-lanzy ui customize --status` with CLI 0.7.11 or later to inspect the optional theme editor. Preview with `lazy-lanzy ui customize --dry-run`. Enable only on request. Preserve local edits. Appearance profiles live in the browser and never grant access to additional links.
+[% if template_version == "0.7.9" and generator_version not in ("0.7.9","0.7.10") %]Use `lazy-lanzy ui customize --status` with CLI 0.7.11 or later to inspect the optional theme editor. Preview with `lazy-lanzy ui customize --dry-run`. Enable only on request. Preserve local edits. Appearance profiles live in the browser and never grant access to additional links.[% if generator_version != "0.7.11" %] Preview editor updates with `lazy-lanzy ui customize --diff`. Theme presets are local. Import only validated design JSON and save the preview explicitly.[% endif %]
 [% endif %]
 
 [% if authentication %]The sign-in protected examples at[% else %]The public examples at[% endif %] `/`, `/analytics/` and `/settings/` share `templates/layouts/dashboard.html`. Keep private information out of these views. The standalone public layout in `templates/layouts/public.html` uses the site header and footer. Use the public health endpoint at `/health/` and Django admin at `/admin/`.

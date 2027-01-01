@@ -37,6 +37,7 @@ COMPATIBLE_TEMPLATE_VERSIONS: frozenset[str] = frozenset(
         "0.7.8",
         "0.7.9",
         "0.7.10",
+        "0.7.11",
         GENERATOR_VERSION,
     }
 )

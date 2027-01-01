@@ -128,13 +128,18 @@ def customize(
         False, "--disable", help="Hide the editor and stop applying saved overrides."
     ),
     dry_run: bool = typer.Option(False, "--dry-run", help="Preview file changes without writing."),
+    diff: bool = typer.Option(False, "--diff", help="Preview a unified diff without writing."),
+    rollback: bool = typer.Option(
+        False, "--rollback", help="Restore the previous managed editor assets."
+    ),
     status: bool = typer.Option(False, "--status", help="Inspect the editor without writing."),
     json_output: bool = typer.Option(False, "--json", help="Return machine-readable results."),
 ):
     """Enable the optional theme editor under Settings → Appearance."""
-    from .theme_editor import inspect_editor
+    from .theme_editor import editor_diff, inspect_editor, update_history
 
-    action = "status" if status else "disable" if disable else "enable"
+    dry_run = dry_run or diff
+    action = "rollback" if rollback else "status" if status else "disable" if disable else "enable"
     data = dict(
         operation=action,
         dry_run=dry_run,
@@ -153,19 +158,29 @@ def customize(
         root = path.resolve()
         manifest = load_manifest(root)
         data["scaffold_version"] = manifest.template_version
-        if not manifest.dashboard or (status and (disable or dry_run)):
+        if (
+            not manifest.dashboard
+            or (status and (disable or dry_run or rollback))
+            or (rollback and disable)
+        ):
             code = 2
             data["issues"] = [
                 "Choose a generated dashboard."
                 if not manifest.dashboard
-                else "Use --status alone or with --json."
+                else "Choose one operation. Use --status alone or with --json."
             ]
         else:
-            editor = inspect_editor(root, None if status else not disable)
+            editor = inspect_editor(root, None if status or rollback else not disable)
+            if not status and not disable:
+                update_history(editor, rollback)
             plan = editor.plan
             data.update(editor.summary(), conflicts=plan.conflicts)
             if plan.conflicts or (status and editor.issues):
                 code = 1
+                if plan.conflicts and not editor.issues:
+                    data["issues"] = [
+                        "No safe update or rollback. Review " + ", ".join(plan.conflicts)
+                    ]
                 data["next_steps"] = [
                     "Preserving existing files. Review the listed paths."
                     if plan.conflicts
@@ -175,6 +190,8 @@ def customize(
                 if editor.outdated:
                     data["next_steps"] = ["Preview updates with lazy-lanzy ui customize --dry-run."]
             else:
+                if diff:
+                    data["diff"] = editor_diff(plan)
                 if not dry_run:
                     plan.apply()
                     data.update(inspect_editor(root).summary())
@@ -202,7 +219,11 @@ def customize(
             typer.echo(line)
         if not status and not code:
             state = "disabled" if disable else "enabled"
-            if dry_run:
+            if diff:
+                typer.echo(data["diff"])
+            if rollback and not dry_run:
+                typer.echo("Restored previous managed theme assets.")
+            elif dry_run:
                 typer.echo(f"Preview only. {len(data['changed_paths'])} files would change.")
             else:
                 typer.echo(

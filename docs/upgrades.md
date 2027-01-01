@@ -1,14 +1,24 @@
 # Upgrading generated applications
 
-## Updating the optional theme editor from v0.7.10
+## Managed editor updates and rollback
 
-Keep the v0.7.9 scaffold. No database migration is needed. Commit or back up the dashboard first. Upgrade with `uv tool upgrade lazy-lanzy` and run `lazy-lanzy ui customize --status` in the project. Leave absent or disabled editors alone unless you intend to enable them.
+Upgrade the CLI with `uv tool upgrade lazy-lanzy`. Keep the v0.7.9 scaffold and existing browser profiles. No database migration is required. Commit or back up local changes first. Run these commands in a project with the v0.7.10 or v0.7.11 editor enabled.
 
-For an enabled editor, run `lazy-lanzy ui customize --dry-run`. Review the paths, then run `lazy-lanzy ui customize` to replace unmodified v0.7.10 files and repair missing assets. If local edits block the operation, compare with a fresh installation and merge manually. Keep your original files under version control. Verify with `lazy-lanzy ui check` and `lazy-lanzy check --strict`, refresh static assets and reload. Existing profile keys remain valid. Repeat the dry run to confirm zero changes. To roll back, restore the previous templates and static files together and redeploy.
+```sh
+lazy-lanzy ui customize --status
+lazy-lanzy ui customize --diff
+lazy-lanzy ui customize
+lazy-lanzy ui check
+lazy-lanzy check --strict
+```
+
+The diff is read-only. The update saves the previous managed asset contents in `.lazy-lanzy/theme-rollback.json` alongside the project, outside static files. Keep this file for one-step recovery. Locally edited files block replacement. Review and merge them manually. Repeat the dry run to confirm zero changes.
+
+Preview recovery with `lazy-lanzy ui customize --rollback --diff`. Run `lazy-lanzy ui customize --rollback` to restore the previous verified assets. Rollback requires a current enabled editor and an intact snapshot. It excludes template hooks, newly installed files, browser preferences and presets. Use `--disable` to hide a new installation. Refresh deployed static files and reload the dashboard after changes.
 
 ## Upgrade from 0.5.0, 0.6.0 through 0.7.8, or 0.6.2.post1
 
-Commit local changes and back up the database. Run these commands from the application root with Lazy-Lanzy 0.7.11 installed.
+Commit local changes and back up the database. Run these commands from the application root with Lazy-Lanzy 0.7.12 installed.
 
 ## Dashboard Themes & Personalization
 

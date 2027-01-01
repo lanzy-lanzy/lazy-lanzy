@@ -123,3 +123,16 @@ html[data-custom-depth=raised] .dash-shell .dash-panel { box-shadow:0 8px 22px #
 .theme-studio .studio-preview .dash-action.primary { transition:none }
 .theme-studio.is-dirty .studio-actions { border-top-color:var(--ink) }
 .theme-studio .studio-field [aria-invalid=true] { outline-offset:2px }
+
+.studio-presets { padding-bottom:4px }
+.studio-presets p { font-size:13px; color:var(--muted); margin-bottom:12px }
+.studio-presets [data-notice]:not(:empty) { color:var(--ink); font-weight:600; border-inline-start:2px solid currentColor; padding-inline-start:10px }
+.preset-row { display:flex; gap:8px; align-items:end; flex-wrap:wrap; margin-bottom:14px; max-width:620px }
+.preset-row label { flex:1 1 190px; min-width:0; font-weight:550; font-size:13px }
+.preset-row :is(input,select) { display:block; width:100%; margin-top:5px; border:1px solid var(--line); background:var(--panel); color:var(--ink); padding:6px 9px; border-radius:6px; height:38px; font-weight:400 }
+.preset-row .dash-action { min-height:38px; font-size:13px }
+@container studio (max-width:480px) {
+    .preset-row label { flex-basis:125px }
+    .preset-row:has([data-library]) label { flex-basis:100% }
+    .preset-row .dash-action { padding-inline:9px }
+}

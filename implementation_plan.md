@@ -1,14 +1,14 @@
 # Lazy-Lanzy implementation plan and release roadmap
 
-**Current release** — [v0.7.11 Dashboard and Theme Editor Reliability](CHANGELOG.md). The CLI still generates the v0.7.9 scaffold. Run `lazy-lanzy ui customize` inside a dashboard project to opt in. See the [editor guide](README.md#optional-custom-theme-editor) and [upgrade guide](docs/upgrades.md).
+**Current release** — [v0.7.12 Reusable Theme Presets, Import and Export](CHANGELOG.md). The CLI still generates the v0.7.9 scaffold. Run `lazy-lanzy ui customize` inside a dashboard project to opt in. See the [editor guide](README.md#optional-custom-theme-editor) and [upgrade guide](docs/upgrades.md).
 
-**Recommended next release** — v0.7.12 Reusable Theme Presets. Build on the editor inspection and draft handling introduced in v0.7.11. Keep all eight styles and the labb-inspired layout. Retain Minimalist as the default.
+**Recommended next release** — v0.7.13 Dashboard Workflows and Accessibility. Verify focus, selection and navigation across complete workflows. Keep all eight styles and the labb-inspired layout. Retain Minimalist as the default.
 
 ## Product direction
 
 Keep Lazy-Lanzy a general-purpose Django builder. A developer should be able to start with sign-in alone, add a workspace, then expose selected resources to a mobile client without rewriting business rules. An AI agent should be able to discover the same choices, preview changes and verify the result using the CLI.
 
-The v0.7.3–v0.7.7 design notes below record original intentions. Use the [changelog](CHANGELOG.md) for shipped scope and the [README](README.md) for available commands. Everything from v0.7.12 onward is proposed.
+The v0.7.3–v0.7.7 design notes below record original intentions. Use the [changelog](CHANGELOG.md) for shipped scope and the [README](README.md) for available commands. Everything from v0.7.13 onward is proposed.
 
 ## Revised release roadmap
 
@@ -19,8 +19,8 @@ The v0.7.3–v0.7.7 design notes below record original intentions. Use the [chan
 | v0.7.9 · released | Eight dashboard styles. | Project defaults and personal style selection. |
 | v0.7.10 · released | Optional Custom Theme Editor. | Explicit installation, browser-local profiles and live preview. |
 | **v0.7.11 · released** | Dashboard usability, safe previews and CLI diagnostics. | Detect broken installations, preserve drafts and pass the release checks below. |
-| **v0.7.12 · next** | Reusable theme presets and safe editor updates. | Round-trip a validated preset and update an unchanged v0.7.10 installation without losing local edits or preferences. |
-| **v0.7.13** | Dashboard workflow and accessibility polish. | Complete a permission-aware search, CRUD and widget-editing journey using touch and keyboard across all styles. |
+| **v0.7.12 · released** | Reusable theme presets and safe editor updates. | Round-trip a validated preset and update an unchanged v0.7.10 installation without losing local edits or preferences. |
+| **v0.7.13 · next** | Dashboard workflow and accessibility polish. | Complete a permission-aware search, CRUD and widget-editing journey using touch and keyboard across all styles. |
 | **v0.8.0** | API-ready application architecture. | Web-only installs work without DRF. Enabling REST reuses the same application policies and services. |
 | **v0.8.1** | API-aware CRUD generation. | Dashboard and API enforce equivalent access. Only permitted fields can be read or written. |
 | **v0.8.2** | Composable public sites, dashboards and APIs. | Verify all supported combinations, route ownership, dependencies, migration order and upgrades. |
