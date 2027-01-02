@@ -127,7 +127,10 @@ def check_metrics(page):
                 Math.abs(main.right-head.right)<=1 && Math.abs(main.x-area.x-area.right+main.right)<=1;
         }"""), width
         if width == 1440:
-            expect(grid).to_have_attribute("data-columns", "3")
+            # Resetting appearance in the optional editor collapses the rail.
+            # At 1440px that puts the grid on the other side of the 1280px breakpoint.
+            columns = "5" if grid.bounding_box()["width"] >= 1280 else "3"
+            expect(grid).to_have_attribute("data-columns", columns)
             expect(grid.locator("svg").first).to_be_visible()
     # Exercise the live grid in each theme, then restore preferences by reloading.
     for index, style_name in enumerate(
