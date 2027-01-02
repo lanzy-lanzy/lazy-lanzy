@@ -68,7 +68,15 @@
     function restore(root) {
         const state = storage("sessionStorage",returnKey(root));
         storage("sessionStorage",returnKey(root),{});
-        if (state.scope !== root.dataset.scope || state.url !== listLocation()) return;
+        if (state.scope !== root.dataset.scope || state.url !== listLocation()) {
+            // Storage may be blocked or the edit may have changed the result scope.
+            const notice = root.querySelector(".notice");
+            if (notice) {
+                notice.tabIndex = -1;
+                requestAnimationFrame(()=>notice.focus());
+            }
+            return;
+        }
         const row = [...root.querySelectorAll("tr[data-record]")].find(el=>el.dataset.record === state.id);
         requestAnimationFrame(()=>{
             if (!root.isConnected) return;

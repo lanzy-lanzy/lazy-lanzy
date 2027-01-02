@@ -23,7 +23,9 @@ def check_layout(owner, url):
     expect(grid.locator(".widget-slot").nth(1)).to_have_attribute("data-widget", "summary")
 
     def drag_width(columns, cancel=False):
-        slider.scroll_into_view_if_needed()
+        # Wait for reorder animation and cancelled pointer capture before taking coordinates.
+        slider.hover()
+        slider.click(trial=True)
         box = slider.bounding_box()
         step = (grid.bounding_box()["width"] + 16) / 12
         x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
@@ -362,6 +364,7 @@ def verify(browser, url, initial):
     expect(owner.locator("tbody")).to_contain_text("Espresso")
     owner.get_by_role("searchbox").fill("Espresso")
     owner.get_by_role("button", name="Filter", exact=True).click()
+    expect(owner.locator(".filter-summary")).to_contain_text("Espresso")
     expect(owner.locator("tbody")).to_contain_text("Espresso")
     owner.set_viewport_size({"width": 360, "height": 740})
     expect(owner.get_by_role("button", name="Open navigation")).to_be_visible()
@@ -420,7 +423,16 @@ def verify(browser, url, initial):
     edit = owner.get_by_role("link", name="Edit", exact=True)
     edit.click()
     owner.get_by_role("button", name="Save ticket").click()
+    # With session storage unavailable we can announce the save, but have no row bookmark.
+    expect(owner.locator(".notice")).to_be_focused()
+    stored = browser.new_page(storage_state=owner.context.storage_state())
+    stored.goto(owner.url)
+    edit = stored.get_by_role("link", name="Edit", exact=True)
+    edit.click()
+    stored.get_by_role("button", name="Save ticket").click()
     expect(edit).to_be_focused()
+    expect(stored.locator("[name=filter_priority]")).to_have_value("high")
+    stored.close()
     expect(owner.locator("[name=filter_priority]")).to_have_value("high")
     fallback = browser.new_context(
         java_script_enabled=False, storage_state=owner.context.storage_state()
