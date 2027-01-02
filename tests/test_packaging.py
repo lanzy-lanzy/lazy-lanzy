@@ -32,7 +32,7 @@ requires_packaging = pytest.mark.skipif(
 FORBIDDEN_PATH_PARTS = frozenset(
     {"__pycache__", "node_modules", ".labb", ".venv", ".pytest_cache", ".ruff_cache"}
 )
-EXPECTED_TEMPLATE_COUNT = 153
+EXPECTED_TEMPLATE_COUNT = 155
 EXPECTED_DOC_COUNT = 24
 
 

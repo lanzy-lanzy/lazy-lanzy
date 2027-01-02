@@ -15,7 +15,8 @@
             minimum = Math.max(minimum, card.dataset.format === "currency" ? 240 : 216,
                 measure.measureText(value.textContent).width + padding);
         }
-        const capacity = Math.max(1, Math.min(max, Math.floor((width+16)/(minimum+16))));
+        const gap = parseFloat(getComputedStyle(el).columnGap) || 0;
+        const capacity = Math.max(1, Math.min(max, Math.floor((width+gap)/(minimum+gap))));
         const columns = Math.ceil(cards.length / Math.ceil(cards.length/capacity)) || 1;
         el.dataset.columns = String(columns);
         el.style.setProperty("--columns", columns);

@@ -1,0 +1,48 @@
+#metric-examples, .report-body { container:report / inline-size }
+@container (max-width:1199px) {
+    .metric-report { grid-template-columns:minmax(0,1fr) }
+}
+/* One containing block, including when the navigation rail changes width. */
+.dash-workspace { --inset:max(16px,4%); --gap:16px; --pad:18px; --row:10px; --control:38px }
+@container (max-width:240px) {
+    .dash-shell .dash-workspace > :is(header,#dashboard-main) { --inset:4% }
+    .dash-workspace .dash-panel { padding:10px }
+}
+@media (min-width:1200px) {
+    .dash-workspace:not([data-legacy]) { --inset:3% }
+}
+html .dash-shell .dash-workspace[data-effective] > :is(header,#dashboard-main) {
+    width:min(calc(100% - 2 * var(--inset)),var(--cap));
+    margin-inline:auto;
+}
+html .dash-shell .dash-workspace[data-alignment=left] > :is(header,#dashboard-main) {
+    margin-inline:var(--inset) auto;
+}
+#dashboard-main .record-editor, #dashboard-main[data-page-type=form] form { max-width:min(100%,720px) }
+.account-page .account-wrap { max-width:100%; width:440px }
+.dash-shell :focus-visible { scroll-margin-block:96px }
+.grid-scroll:focus-visible { outline:2px solid var(--focus); outline-offset:2px }
+[data-density=compact] .dash-workspace { --gap:12px; --pad:12px; --row:6px; --control:36px }
+[data-density=spacious] .dash-workspace { --gap:22px; --pad:24px; --row:14px; --control:44px }
+.dash-workspace :is(.metric-grid,.metric-filters,.workspace-fields,.dash-filter) { gap:var(--gap) }
+.dash-workspace .metric-grid[data-columns] > .metric-card { flex-basis:calc((100% + var(--gap))/var(--columns) - var(--gap) - .1px) }
+.dash-workspace .dash-panel { padding:var(--pad) }
+.dash-workspace .dash-table :is(td,th) { padding-block:var(--row) }
+.dash-workspace .dash-table .numeric { font-variant-numeric:tabular-nums; text-align:right; white-space:nowrap }
+.dash-workspace .dash-filter label > :is(input,select) { margin-top:0 }
+.dash-workspace .dash-filter { align-items:end; flex-wrap:wrap }
+.dash-filter label,.workspace-fields label:not([hidden]) { display:grid; gap:5px; min-width:0 }
+.dash-workspace .dash-filter :is(input:not([type=checkbox]),select,.dash-action),.workspace-fields :is(select,input) { min-height:var(--control) }
+#workspace-options { margin-top:22px; padding-block:20px 6px; border-top:1px solid var(--line) }
+#workspace-options :is(p,output) { display:block; font-size:13px; color:var(--muted); margin:6px 0 16px }
+.workspace-fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr)) }
+.workspace-fields :is(select,input) { width:100%; min-width:0; color:var(--ink); background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:6px 10px }
+.workspace-sample { background:var(--canvas); border:1px solid var(--line); border-radius:6px; padding-block:12px; margin:18px 0 8px }
+.workspace-sample div { margin:auto; display:grid; gap:calc(var(--gap)/2); grid-template-columns:repeat(3,1fr); border-top:3px solid var(--accent); padding-top:8px }
+[data-alignment=left] .workspace-sample div { margin-inline:var(--inset) auto }
+.workspace-sample i { height:var(--pad); border-radius:3px; background:var(--line) }
+.filter-summary { color:var(--muted); overflow-wrap:anywhere; margin-block:10px }
+@media (max-width:760px), (pointer:coarse) {
+    .dash-shell .dash-workspace { --control:44px }
+    #workspace-options .dash-action { min-height:44px }
+}

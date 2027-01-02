@@ -49,4 +49,6 @@ jobs:
       - name: Validate all installed starters and dashboard styles
         env:
           LAZY_LANZY_INTEGRATION: "1"
-        run: uv run pytest -m integration
+          LAZY_LANZY_BROWSER: "1"
+          PLAYWRIGHT_CHANNEL: chrome
+        run: uv run --with pytest-xdist pytest -m integration -n 2

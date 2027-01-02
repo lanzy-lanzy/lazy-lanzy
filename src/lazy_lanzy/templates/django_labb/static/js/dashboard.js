@@ -61,6 +61,7 @@ if (document.querySelector(".dash-shell")) {
             choose(name, value) {
                 update(this.prefs, name, value);
                 if (name === "motion") syncMotion();
+                if (name === "density") document.dispatchEvent(new CustomEvent("density:changed",{detail:this.prefs.density}));
             },
             resetAppearance() {
                 for (const key of Object.keys(initial)) this.choose(key);

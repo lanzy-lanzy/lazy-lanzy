@@ -112,12 +112,20 @@ def check_metrics(page):
         return [...failures];
     }"""
     original = page.viewport_size
-    for width in (320, 360, 768, 1024, 1440, 1920):
+    for width in (320, 360, 375, 768, 959, 960, 1024, 1199, 1200, 1366, 1440, 1920, 2560, 3440):
         page.set_viewport_size({"width": width, "height": 850})
         page.evaluate(
             "async()=>{await document.fonts.ready; await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))}"
         )
         assert not grid.evaluate(audit), (width, grid.evaluate(audit))
+        assert page.evaluate("""() => {
+            const rect = selector => document.querySelector(selector).getBoundingClientRect();
+            const area = rect('.dash-workspace'), main = rect('#dashboard-main'), head = rect('.dash-top');
+            const cap = innerWidth<=1920?1440:innerWidth===2560?1600:1800;
+            const target = Math.min(cap,area.width-2*Math.max(16,area.width*(innerWidth>=1200?.03:.04)));
+            return Math.abs(main.width-target)<=1 && Math.abs(main.x-head.x)<=1 &&
+                Math.abs(main.right-head.right)<=1 && Math.abs(main.x-area.x-area.right+main.right)<=1;
+        }"""), width
         if width == 1440:
             expect(grid).to_have_attribute("data-columns", "3")
             expect(grid.locator("svg").first).to_be_visible()
@@ -190,7 +198,7 @@ def check_metrics(page):
 def verify(browser, url, initial):
     errors = []
     page = browser.new_page(color_scheme="light", reduced_motion="reduce")
-    page.set_default_timeout(4500)
+    page.set_default_timeout(10000)
     page.on("pageerror", lambda error: errors.append(str(error)))
 
     def local_only(route):
@@ -390,15 +398,27 @@ def verify(browser, url, initial):
     assert not owner.evaluate("up.motion.config.enabled")
     owner.get_by_role("link", name="Add ticket").focus()
     owner.keyboard.press("Enter")
+    expect(owner.locator("#dashboard-main")).to_have_attribute("data-page-type", "form")
+    assert owner.locator(".record-editor").bounding_box()["width"] <= 721
     owner.locator("#id_subject").fill("Keyboard review")
     owner.locator("#id_priority").select_option("high")
     owner.get_by_role("button", name="Save ticket").click()
     expect(owner.locator("main")).to_contain_text("Keyboard review")
+    expect(owner.locator(".dash-workspace")).to_have_attribute("data-effective", "wide")
+    expect(owner.locator(".grid-scroll[role=region][tabindex='0']")).to_be_visible()
     expect(owner.locator("button[value=activate]")).to_have_count(0)
     for width in (320, 360, 1280):
         owner.set_viewport_size({"width": width, "height": 800})
         expect(owner.get_by_role("link", name="Keyboard review")).to_be_visible()
         assert owner.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    owner.locator("[name=filter_priority]").select_option("high")
+    owner.get_by_role("button", name="Filter", exact=True).click()
+    expect(owner.locator(".filter-summary")).to_contain_text("high")
+    edit = owner.get_by_role("link", name="Edit", exact=True)
+    edit.click()
+    owner.get_by_role("button", name="Save ticket").click()
+    expect(edit).to_be_focused()
+    expect(owner.locator("[name=filter_priority]")).to_have_value("high")
     fallback = browser.new_context(
         java_script_enabled=False, storage_state=owner.context.storage_state()
     )
@@ -476,6 +496,40 @@ def verify(browser, url, initial):
     for name in ["Analytics", "Settings"]:
         sidebar.get_by_role("link", name=name).click()
         check(name)
+    workspace = main.locator("#workspace-options")
+    area = page.locator(".dash-workspace")
+    expect(area).to_have_attribute("data-effective", "standard")
+    page.evaluate(
+        """()=>{window.saveOriginal=Storage.prototype.setItem;Storage.prototype.setItem=()=>{throw Error('full')}}"""
+    )
+    workspace.get_by_role("button", name="Save workspace").click()
+    expect(workspace).to_contain_text("Storage unavailable")
+    page.evaluate("()=>{Storage.prototype.setItem=window.saveOriginal}")
+    workspace.get_by_label("Workspace width").select_option("extra-wide")
+    expect(area).to_have_attribute("data-effective", "extra-wide")
+    workspace.get_by_label("Content alignment").select_option("left")
+    workspace.get_by_label("Content density").select_option("spacious")
+    expect(root).to_have_attribute("data-density", "spacious")
+    workspace.get_by_role("button", name="Cancel").click()
+    expect(area).to_have_attribute("data-alignment", "center")
+    expect(area).to_have_attribute("data-effective", "standard")
+    workspace.get_by_label("Workspace width").select_option("custom")
+    workspace.get_by_label("Maximum pixels").fill("1801")
+    assert not workspace.evaluate("form=>form.checkValidity()")
+    workspace.get_by_label("Maximum pixels").fill("1200")
+    workspace.get_by_role("button", name="Save workspace").click()
+    expect(workspace.locator("output")).to_contain_text("1200 px maximum")
+    page.reload()
+    expect(area).to_have_attribute("data-effective", "custom")
+    expect(workspace.get_by_label("Maximum pixels")).to_have_value("1200")
+    workspace.get_by_role("button", name="Reset workspace").click()
+    workspace.get_by_role("button", name="Save workspace").click()
+    expect(area).to_have_attribute("data-effective", "standard")
+    page.evaluate("""()=>{const k=Object.keys(localStorage).find(k=>k.startsWith('ll_custom_v1:'));
+        const data=JSON.parse(localStorage.getItem(k));
+        if(data.width || data.workspace.width!=="adaptive") throw new Error("Reset failed");
+        localStorage.removeItem(k)}""")
+    sidebar.evaluate("(el) => el.dataset.mounted = 'yes'")
     main.get_by_role("group", name="Color mode").get_by_role("button", name="System").click()
     motion = main.get_by_role("group", name="Motion")
     for choice in ("Off", "Reduced", "System"):

@@ -75,7 +75,7 @@ VARIANTS = {
 }
 
 
-def findings(root):
+def findings(root, warnings=None):
     from .theme_editor import inspect_editor
 
     for issue in inspect_editor(root).issues:
@@ -96,12 +96,49 @@ def findings(root):
         yield "design/tokens.json: invalid or missing design data"
     manifest = load_manifest(root)
     if manifest.template_version == config.SCAFFOLD_VERSION:
-        for name in sorted(config.METRIC_FILES):
+        from .workspace import REGISTRY, WIDTHS, project_default
+
+        shell = root / "templates/layouts/dashboard.html"
+        if shell.is_file():
+            body = shell.read_text(encoding="utf8")
+            match = re.search(r"data-layouts='([^']+)'", body)
+            try:
+                layouts = json.loads(match[1]) if match else {}
+            except ValueError:
+                layouts = {}
+            if layouts != {k: v for k, v in REGISTRY.items() if k != "examples"}:
+                yield "templates/layouts/dashboard.html: missing or inconsistent workspace registry"
+        base = root / "templates/base.html"
+        if base.is_file():
+            body = base.read_text(encoding="utf8")
+            for path in config.WORKSPACE_FILES:
+                if path.removeprefix("static/") not in body:
+                    yield f"templates/base.html: missing reference to {path}"
+
+        if project_default(root) not in {*WIDTHS, "legacy"}:
+            yield "templates/layouts/dashboard.html: missing or unknown workspace default"
+        for name in sorted(config.METRIC_FILES | config.WORKSPACE_FILES):
             if not (root / name).is_file():
                 yield f"{name}: missing metric resource"
     paths = [root / "templates", *(root / "apps").glob("*/templates")]
     for file in sorted(file for path in paths for file in path.rglob("*.html")):
         source = file.read_text(encoding="utf8")
+        if manifest.template_version == config.SCAFFOLD_VERSION:
+            from .workspace import PAGES
+
+            for name, allowed in (("workspace-width", WIDTHS), ("page-type", PAGES)):
+                block = name.replace("-", "_")
+                values = re.findall(r"""data-""" + name + r"""\s*=\s*["']([^"']+)["']""", source)
+                values += re.findall(
+                    r"{%\s*block\s+" + block + r"\s*%}(.*?){%\s*endblock", source, re.S
+                )
+                literals = {v.strip() for v in values if "{" not in v and v.strip()}
+                if warnings is not None and file != shell and any("{" in v for v in values):
+                    warnings.add(f"{file.relative_to(root)}: verify dynamic {name} in a browser")
+                if len(literals) > 1:
+                    yield f"{file.relative_to(root)}: conflicting {name} declarations"
+                for value in sorted(literals - set(allowed)):
+                    yield f"{file.relative_to(root)}: unsupported {name} {value}"
         for match in re.finditer(r"<c-dashboard\.metric_card\b([^>]*)>", source):
             attrs = match[1]
             where = (
@@ -142,12 +179,23 @@ def check(path: Root = Path("."), json_output: bool = typer.Option(False, "--jso
     """Check static UI conventions without running project code."""
     root = dashboard(path)
     try:
-        issues = list(findings(root))
+        warnings = set()
+        issues = list(findings(root, warnings))
     except (OSError, UnicodeError) as exc:
         issues = [str(exc)]
     if json_output:
-        typer.echo(json.dumps({"ok": not issues, "issues": issues}))
+        typer.echo(
+            json.dumps(
+                {
+                    "ok": not issues,
+                    "issues": issues,
+                    **({"warnings": sorted(warnings)} if warnings else {}),
+                }
+            )
+        )
     else:
+        for warning in sorted(warnings):
+            typer.echo(warning)
         typer.echo("\n".join(issues) or "UI checks passed.")
     if issues:
         raise typer.Exit(1)

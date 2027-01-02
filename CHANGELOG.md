@@ -2,6 +2,15 @@
 
 All notable changes to Lazy-Lanzy are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses semantic versioning within the `0.x` line.
 
+## [0.7.14] - 2027-01-02
+
+### Adaptive Workspace and Accessible Workflows
+
+- Size the header and content together. New dashboards follow page intent, with wider reports and bounded forms. Preserve legacy project defaults during upgrades.
+- Preview, save, cancel and reset workspace width, alignment and spacing per account and visual profile. The optional theme editor shares the custom width.
+- Add labeled table regions, numeric alignment, active filters and return navigation for generated records.
+- Share page presets with the component catalog, generated design instructions, AI context and static validation. See [workspace examples](docs/workspace.md) and [migration instructions](docs/upgrades.md).
+
 ## [0.7.13] - 2027-01-02
 
 ### Adaptive Dashboard, Smart Components & AI Design Guardrails

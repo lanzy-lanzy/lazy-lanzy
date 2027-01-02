@@ -98,6 +98,18 @@ class Table:
         self.search = ("name", "description")
         self.sortable = (self.name, self.active, self.date)
         if self.config:
+            self.numeric = {
+                key
+                for key in self.config.COLUMNS
+                if model._meta.get_field(key).get_internal_type()
+                in {
+                    "DecimalField",
+                    "IntegerField",
+                    "FloatField",
+                    "PositiveIntegerField",
+                    "BigIntegerField",
+                }
+            }
             self.active = self.config.ACTIVE_FIELD
             self.name = self.config.DISPLAY
             self.search = self.config.SEARCH
@@ -115,7 +127,8 @@ class Table:
         for action in ("change", "delete", "export"):
             self.actions[action] = (
                 action == "change" and request.user.has_perm(MANAGE)
-                if users else allows(request.user, self.key, action)
+                if users
+                else allows(request.user, self.key, action)
             )
 
         self.can_add = not users and allows(request.user, self.key, "add")
@@ -249,9 +262,12 @@ class Table:
     def submit(self):
         post = self.request.POST
         action = post.get("action")
-        actor = get_user_model().objects.select_for_update().filter(
-            pk=self.request.user.pk, is_active=True
-        ).first()
+        actor = (
+            get_user_model()
+            .objects.select_for_update()
+            .filter(pk=self.request.user.pk, is_active=True)
+            .first()
+        )
         if not actor or not (actor.has_perm(MANAGE) if self.users else allows(actor, self.key)):
             raise PermissionDenied
         self.request.user = actor
@@ -303,9 +319,7 @@ class Table:
         if action == "export":
             return self.export(rows)
         if not post.get("confirm"):
-            token = signing.dumps(
-                [action, expected], salt=self.salt + ":confirm", compress=True
-            )
+            token = signing.dumps([action, expected], salt=self.salt + ":confirm", compress=True)
             return dashboard_page(
                 self.request,
                 "core/confirm.html",

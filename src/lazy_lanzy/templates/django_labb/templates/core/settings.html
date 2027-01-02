@@ -1,4 +1,5 @@
 {% extends "layouts/dashboard.html" %}
+{% block page_type %}settings{% endblock %}
 {% block content %}
 <c-dashboard.page_header title="Settings" description="[[ project_title ]] · Saved in this browser" />
 <c-dashboard.panel title="Appearance" description="Choose how your dashboard looks on this device.">
@@ -6,6 +7,27 @@
     <button class="dash-action dash-collapse" x-cloak @click="toggleSidebar()" x-bind:aria-pressed="collapsed">
         <c-components.icon name="sidebar" /> Compact sidebar <span x-text="collapsed ? 'On' : 'Off'"></span>
     </button>
+    <form hidden id="workspace-options">
+        <h2>Workspace</h2>
+        <p>Saved for this account, visual style and color mode on this device. Adaptive follows each page.</p>
+        <div class="workspace-fields">
+            <label>Workspace width<select name="width">
+                [% for width in workspace.widths %]<option value="[[ width ]]">[[ width|replace("-", " ")|capitalize ]]</option>[% endfor %]
+                <option value="custom">Custom</option>
+            </select></label>
+            <label hidden>Maximum pixels<input name="pixels" type="number" min="[[ workspace.custom.min ]]" max="[[ workspace.custom.max ]]" step="[[ workspace.custom.step ]]" required></label>
+            <label>Content alignment<select name="alignment"><option value="center">Centered</option><option value="left">Left aligned</option></select></label>
+            <label>Content density<select name="density"><option value="compact">Compact</option><option value="comfortable">Comfortable</option><option value="spacious">Spacious</option></select></label>
+        </div>
+        <div class="workspace-sample" aria-hidden="true"><div><i></i><i></i><i></i></div></div>
+        <output aria-live="polite"></output>
+        <div class="record-actions">
+            <button class="dash-action primary" type="submit">Save workspace</button>
+            <button class="dash-action" type="button" data-cancel-workspace>Cancel</button>
+            <button class="dash-action" type="button" data-reset-workspace>Reset workspace</button>
+            <span role="status"></span>
+        </div>
+    </form>
     <noscript>Enable JavaScript to customize appearance.</noscript>
 </c-dashboard.panel>
 {% endblock %}

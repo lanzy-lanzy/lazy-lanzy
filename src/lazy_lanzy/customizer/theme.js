@@ -349,6 +349,7 @@
         }
         function refresh() {
             apply(draft);
+            document.dispatchEvent(new CustomEvent("theme:width",{detail:draft.width !== saved.width ? draft.width : null}));
             for (const update of controls) update();
             sync();
         }
@@ -428,6 +429,7 @@
                     if (valid(spec,v)) draft[key] = v;
                     else delete draft[key];
                     apply(draft);
+                    document.dispatchEvent(new CustomEvent("theme:width",{detail:draft.width !== saved.width ? draft.width : null}));
                     update();
                     sync();
                 };
@@ -440,14 +442,24 @@
         cancel.onclick = () => { draft = {...saved}; refresh(); };
         save.onclick = () => {
             try {
-                if (Object.keys(draft).length) localStorage.setItem(keyForProfile,JSON.stringify(draft));
+                const data = {...draft};
+                const layout = JSON.parse(localStorage.getItem(keyForProfile) || "{}")?.workspace;
+                if (layout) data.workspace = layout;
+                if (Object.keys(data).length) localStorage.setItem(keyForProfile,JSON.stringify(data));
                 else localStorage.removeItem(keyForProfile);
                 saved = {...draft};
                 sync("Saved");
+                document.dispatchEvent(new Event("theme:saved"));
             } catch { sync("Storage unavailable. Changes are temporary."); }
         };
         refresh();
     }
+    document.addEventListener("workspace:saved",event=>{
+        if (!panel) return;
+        if (event.detail) saved.width = draft.width = event.detail;
+        else { delete saved.width; delete draft.width; }
+        refreshPanel();
+    });
     mount();
     new MutationObserver(()=>mount()).observe(root,{attributes:true,attributeFilter:["data-dashboard-style","data-theme"]});
     new MutationObserver(()=>mount()).observe(shell.querySelector(".dash-workspace"),{childList:true});

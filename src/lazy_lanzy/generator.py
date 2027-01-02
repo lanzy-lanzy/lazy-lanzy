@@ -30,6 +30,8 @@ from lazy_lanzy.inspection import (
 )
 from lazy_lanzy.registry import TemplateSpec, registry
 
+from .workspace import REGISTRY as WORKSPACE
+
 TEMPLATE_PACKAGE = "lazy_lanzy"
 TEMPLATE_ROOT = "django_labb"
 RAW_COPY_TOP_LEVEL_DIRS = frozenset({"static"})
@@ -90,6 +92,7 @@ def _included_template_files(
         dashboard_files = (
             config.DASHBOARD_FILES
             | config.METRIC_FILES
+            | config.WORKSPACE_FILES
             | config.DESIGN_FILES
             | config.UI_FILES
             | config.CATALOG_FILES
@@ -174,6 +177,8 @@ def scaffold_context(options: config.InitOptions, spec: TemplateSpec) -> dict[st
             for k in ("overview", "analytics")
         },
         "dashboard_theme": options.dashboard_theme,
+        "workspace": {k: v for k, v in WORKSPACE.items() if k != "examples"},
+        "workspace_default": "adaptive",
         "dashboard_styles": config.SUPPORTED_DASHBOARD_THEMES,
         "ai_docs": options.ai_docs,
         "tests_enabled": options.tests_enabled,

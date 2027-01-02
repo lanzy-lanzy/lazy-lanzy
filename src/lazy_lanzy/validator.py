@@ -492,16 +492,25 @@ def _check_files(report: CheckReport, root: Path) -> None:
     if manifest.dashboard:
         template_assets.extend(sorted(config.DASHBOARD_FILES))
         if manifest.template_version == config.SCAFFOLD_VERSION:
+            template_assets.extend(sorted(config.WORKSPACE_FILES))
+        if manifest.template_version in {"0.7.13", config.SCAFFOLD_VERSION}:
             template_assets.extend(sorted(config.METRIC_FILES))
-        if manifest.template_version in {"0.7.7", "0.7.9", config.SCAFFOLD_VERSION}:
+        if manifest.template_version in {"0.7.7", "0.7.9", "0.7.13", config.SCAFFOLD_VERSION}:
             template_assets.append("apps/core/access.py")
-        if manifest.template_version in {"0.7.6", "0.7.7", "0.7.9", config.SCAFFOLD_VERSION}:
+        if manifest.template_version in {
+            "0.7.6",
+            "0.7.7",
+            "0.7.9",
+            "0.7.13",
+            config.SCAFFOLD_VERSION,
+        }:
             template_assets.extend(sorted(config.CATALOG_FILES))
         if manifest.template_version in {
             "0.7.5",
             "0.7.6",
             "0.7.7",
             "0.7.9",
+            "0.7.13",
             config.SCAFFOLD_VERSION,
         }:
             template_assets.extend(sorted(config.UI_FILES))
@@ -511,6 +520,7 @@ def _check_files(report: CheckReport, root: Path) -> None:
             "0.7.6",
             "0.7.7",
             "0.7.9",
+            "0.7.13",
             config.SCAFFOLD_VERSION,
         }:
             template_assets.extend(sorted(config.DESIGN_FILES))
@@ -1301,6 +1311,11 @@ def _check_templates(report: CheckReport, root: Path) -> None:
             "templates/core/settings.html": ["layouts/dashboard.html"],
         }
         if report.manifest.template_version == config.SCAFFOLD_VERSION:
+            wiring["templates/base.html"].extend(["css/workspace.css", "js/workspace.js"])
+            wiring["templates/layouts/dashboard.html"].extend(
+                ["data-workspace-default=", "data-layouts=", "data-page-type="]
+            )
+        if report.manifest.template_version in {"0.7.13", config.SCAFFOLD_VERSION}:
             wiring["templates/base.html"].extend(["css/metrics.css", "js/metrics.js"])
         if report.manifest.template_version != "0.2.0":
             wiring.update(

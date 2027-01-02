@@ -5,6 +5,7 @@
 <link rel="stylesheet" href="{% static 'css/editor.css' %}">
 <script defer src="{% static 'js/editor.js' %}"></script>
 {% endblock %}
+{% block page_type %}dashboard{% endblock %}
 {% block content %}
 <div id="widget-editor" data-revision="{{ revision }}">
 {% csrf_token %}

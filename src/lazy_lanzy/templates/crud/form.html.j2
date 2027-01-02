@@ -1,4 +1,5 @@
 {% extends "layouts/dashboard.html" %}
+{% block page_type %}form{% endblock %}
 {% block content %}
 {% if record %}<c-dashboard.page_header title="Edit [[ label ]]" description="[[ title ]]" />
 {% else %}<c-dashboard.page_header title="Add [[ label ]]" description="[[ title ]]" />{% endif %}

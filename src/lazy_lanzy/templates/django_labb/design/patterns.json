@@ -69,5 +69,48 @@
       "path": "templates/core/editor.html"
     }
   },
-  "version": 1
+  "version": 1,
+  "workspace": {
+    "custom": {
+      "max": 1600,
+      "min": 880,
+      "step": 40
+    },
+    "examples": {
+      "analytics": "{% block page_type %}analytics{% endblock %}",
+      "dashboard": "{% block page_type %}dashboard{% endblock %}",
+      "detail": "{% block page_type %}detail{% endblock %}",
+      "form": "{% block page_type %}form{% endblock %}",
+      "list": "{% block page_type %}list{% endblock %}",
+      "report": "{% block page_type %}report{% endblock %}",
+      "settings": "{% block page_type %}settings{% endblock %}"
+    },
+    "inner": {
+      "auth": 440,
+      "form": 720
+    },
+    "pages": {
+      "analytics": "wide",
+      "auth": "narrow",
+      "dashboard": "adaptive",
+      "detail": "standard",
+      "form": "standard",
+      "list": "wide",
+      "report": "extra-wide",
+      "settings": "standard"
+    },
+    "precedence": [
+      "personal",
+      "page",
+      "page type",
+      "project"
+    ],
+    "widths": {
+      "adaptive": null,
+      "extra-wide": 1600,
+      "fluid": null,
+      "standard": 1120,
+      "wide": 1480
+    }
+  }
 }

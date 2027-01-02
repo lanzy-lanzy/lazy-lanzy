@@ -1,6 +1,6 @@
 # Extending the dashboard
 
-[% if template_version in ("0.7.9", "0.7.13") and generator_version not in ("0.7.9","0.7.10") %]Use `lazy-lanzy ui customize --status` with CLI 0.7.11 or later to inspect the optional theme editor. Preview with `lazy-lanzy ui customize --dry-run`. Enable only on request. Preserve local edits. Appearance profiles live in the browser and never grant access to additional links.[% if generator_version != "0.7.11" %] Preview editor updates with `lazy-lanzy ui customize --diff`. Theme presets are local. Import only validated design JSON and save the preview explicitly.[% endif %]
+[% if template_version in ("0.7.9", "0.7.13", "0.7.14") and generator_version not in ("0.7.9","0.7.10") %]Use `lazy-lanzy ui customize --status` with CLI 0.7.11 or later to inspect the optional theme editor. Preview with `lazy-lanzy ui customize --dry-run`. Enable only on request. Preserve local edits. Appearance profiles live in the browser and never grant access to additional links.[% if generator_version != "0.7.11" %] Preview editor updates with `lazy-lanzy ui customize --diff`. Theme presets are local. Import only validated design JSON and save the preview explicitly.[% endif %]
 [% endif %]
 
 [% if authentication %]The sign-in protected examples at[% else %]The public examples at[% endif %] `/`, `/analytics/` and `/settings/` share `templates/layouts/dashboard.html`. Keep private information out of these views. The standalone public layout in `templates/layouts/public.html` uses the site header and footer. Use the public health endpoint at `/health/` and Django admin at `/admin/`.
@@ -119,7 +119,7 @@ Under `config.settings.development`, visit `/components/` to try the dialog, dro
 [% endif %]
 ## Appearance and navigation
 
-[% if template_version in ("0.7.4", "0.7.5", "0.7.6", "0.7.7", "0.7.9", "0.7.13") %]Use Search or Ctrl+K / Cmd+K to find allowed pages and create actions. Arrow keys select, Enter opens, Escape returns focus. Customize groups personal layouts, role defaults and shared editing by permission. The new Overview preset shows shortcuts and recent records. Analytics compares existing records, not historical snapshots. Existing saved pages retain their definitions on upgrade.
+[% if template_version in ("0.7.4", "0.7.5", "0.7.6", "0.7.7", "0.7.9", "0.7.13", "0.7.14") %]Use Search or Ctrl+K / Cmd+K to find allowed pages and create actions. Arrow keys select, Enter opens, Escape returns focus. Customize groups personal layouts, role defaults and shared editing by permission. The new Overview preset shows shortcuts and recent records. Analytics compares existing records, not historical snapshots. Existing saved pages retain their definitions on upgrade.
 
 The Getting started checklist is visible only to superusers on the empty default Overview. Dismissal and module usage order are local to this browser, project and account. The sidebar retains its configured order. Set DASHBOARD_MODULE_ICONS in your Django settings to a mapping such as {"projects": "folder", "tickets": "tag"}. Choices include folder, layers, receipt, bag, grid, book, calendar and tag. Keep the server permission checks on every target.
 

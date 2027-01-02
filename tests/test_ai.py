@@ -161,3 +161,30 @@ def test_api_access_drift(tmp_path):
     file = root / "apps/items/permissions.py"
     file.write_text(file.read_text().replace("obj.owner == request.user", "True"))
     assert "owner policy" in invoke("ai", "validate", "-p", root, code=1)
+
+
+def test_workspace_context_and_guardrails(tmp_path):
+    root = create(tmp_path, "--dashboard")
+    ctx = json.loads(invoke("ai", "context", "-p", root, "--json"))["workspace"]
+    assert ctx["project_default"] == "adaptive"
+    assert ctx["pages"]["report"] == "extra-wide"
+    assert ctx["widths"]["standard"] == 1120
+    sample = root / "templates/example.html"
+    sample.write_text("""{% extends "layouts/dashboard.html" %}
+{% block page_type %}report{% endblock %}
+{% block content %}<section data-workspace-width="{{ width }}"></section>{% endblock %}""")
+    for command in (("ui", "check"), ("ai", "validate")):
+        data = json.loads(invoke(*command, "--path", root, "--json"))
+        assert data["ok"] and any("dynamic workspace-width" in w for w in data["warnings"])
+    sample.write_text(
+        '<section data-workspace-width="wide" data-page-type="bogus"><div data-workspace-width="fluid"></div></section>'
+    )
+    out = invoke("ui", "check", "--path", root, code=1)
+    assert "conflicting workspace-width" in out and "unsupported page-type" in out
+    invoke("ai", "validate", "-p", root, code=1)
+    sample.unlink()
+    shell = root / "templates/layouts/dashboard.html"
+    shell.write_text(
+        shell.read_text(encoding="utf8").replace("data-layouts=", "data-missing="), encoding="utf8"
+    )
+    assert "workspace registry" in invoke("ui", "check", "--path", root, code=1)

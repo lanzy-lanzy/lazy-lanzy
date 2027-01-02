@@ -19,6 +19,8 @@ from .inspection import load_manifest
 from .registry import registry
 from .theme_editor import inspect_editor
 from .validator import _link_problems
+from .workspace import REGISTRY as WORKSPACE
+from .workspace import project_default
 
 app = typer.Typer(help="Inspect local application context and validate agent guidance.")
 ACTIONS = {"list": "view", "detail": "view", "create": "add", "edit": "change", "delete": "delete"}
@@ -251,7 +253,7 @@ def routes(root, m, state, issues, warnings):
     return dict(sorted(result.items()))
 
 
-def check_design(root, issues):
+def check_design(root, issues, warnings):
     try:
         generated = catalogs(root)
         for name, expected in generated.items():
@@ -260,7 +262,7 @@ def check_design(root, issues):
                 issues.add(f"{path}: catalog drift")
     except FAILURES:
         issues.add("design: invalid catalog, component example or reference")
-    if any(ui_commands.findings(root)):
+    if list(ui_commands.findings(root, warnings)):
         issues.add("UI convention or token drift. Run lazy-lanzy ui check locally.")
     try:
         pages.inspect_pages(root)
@@ -373,15 +375,15 @@ def inspect(root, validate=False):
     docs = set(documentation_files_for(m.ai_docs, m.dashboard))
     if docs != set(m.documentation_files):
         issues.add("Documentation list differs from the expected guidance")
+    warnings = set()
     if validate:
         check_guidance(root, m, issues)
         if m.dashboard:
-            check_design(root, issues)
+            check_design(root, issues, warnings)
             try:
                 check_access(root, issues)
             except FAILURES:
                 issues.add("Dashboard access policy files missing or unreadable.")
-    warnings = set()
     if version is None:
         warnings.add("Project version unavailable or dynamic.")
     if not state["initial"]:
@@ -432,13 +434,21 @@ def inspect(root, validate=False):
         "ui_components": sorted(ui),
         "widgets": sorted(widget_schema.CATALOG) if m.dashboard else [],
         "entry_point": "AGENTS.md" if m.ai_docs and (root / "AGENTS.md").is_file() else None,
+        "workspace": {
+            **WORKSPACE,
+            "project_default": project_default(root),
+            "guides": sorted(config.METRIC_GUIDES),
+            "runtime_check": "Verify dynamic choices and personal settings in a browser.",
+        }
+        if m.dashboard and m.template_version == config.SCAFFOLD_VERSION
+        else None,
         "metric_card": {
             "component": "dashboard.metric_card",
             "options": {key: sorted(values) for key, values in ui_commands.METRIC_OPTIONS.items()},
             "guides": sorted(config.METRIC_GUIDES),
             "runtime_check": "Verify dynamic values, overflow and focus in desktop and mobile browsers.",
         }
-        if m.dashboard and m.template_version == config.SCAFFOLD_VERSION
+        if m.dashboard and m.template_version in {"0.7.13", config.SCAFFOLD_VERSION}
         else None,
         "theme_editor": inspect_editor(root).summary() if m.dashboard else None,
         "dashboard_theme": m.dashboard_theme if m.dashboard else None,

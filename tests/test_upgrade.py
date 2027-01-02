@@ -419,3 +419,49 @@ def test_metrics_upgrade_keeps_local_layout_and_editor(tmp_path):
         }:
             assert after[path] == data
     assert not plan_upgrade(root).updates
+
+
+def test_workspace_upgrade_from_0713(tmp_path):
+    assert (
+        runner.invoke(
+            cli.app, ["init", "studio", "--dashboard", "--yes", "-o", str(tmp_path)]
+        ).exit_code
+        == 0
+    )
+    root = tmp_path / "studio"
+    data = load_manifest(root).raw
+    baseline = json.loads(
+        files("lazy_lanzy").joinpath("reference_0713.json").read_text(encoding="utf8")
+    )
+    env = scaffold_environment().overlay(loader=DictLoader(baseline))
+    context = scaffold_context(
+        config.InitOptions(project=config.validate_project_name("studio"), dashboard=True),
+        registry.get("django-labb"),
+    )
+    for key, src in baseline.items():
+        rel = key.split("/", 1)[1]
+        (root / rel).write_text(
+            src if rel.startswith("static/") else env.get_template(key).render(context),
+            encoding="utf8",
+        )
+    for rel in config.WORKSPACE_FILES:
+        (root / rel).unlink()
+        data["files"]["scaffold"].remove(rel)
+    data["generator"]["version"] = data["template"]["version"] = "0.7.13"
+    (root / MANIFEST).write_text(json.dumps(data), encoding="utf8")
+    assert runner.invoke(cli.app, ["ui", "customize", "--path", str(root)]).exit_code == 0
+    local = root / "static/css/dashboard.css"
+    local.write_bytes(local.read_bytes() + b"/* local */")
+    before = snapshot(root)
+    conflict = root / "templates/core/settings.html"
+    conflict.write_bytes(conflict.read_bytes() + b"<!-- local -->")
+    customized = snapshot(root)
+    with pytest.raises(GenerationError):
+        plan_upgrade(root).apply()
+    assert snapshot(root) == customized
+    conflict.write_bytes(before[conflict.relative_to(root)])
+    plan_upgrade(root).apply()
+    assert local.read_bytes() == before[local.relative_to(root)]
+    shell = (root / "templates/layouts/dashboard.html").read_text(encoding="utf8")
+    assert 'data-workspace-default="legacy"' in shell and "custom-theme.js" in shell
+    assert not plan_upgrade(root).updates

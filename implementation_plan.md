@@ -1,14 +1,14 @@
 # Lazy-Lanzy implementation plan and release roadmap
 
-**Current release** — [v0.7.13 Adaptive Dashboard, Smart Components and AI Design Guardrails](CHANGELOG.md). See [adaptive metrics](README.md#adaptive-dashboard-metrics) and [upgrade guidance](docs/upgrades.md).
+**Current release** — [v0.7.14 Adaptive Workspace and Accessible Workflows](CHANGELOG.md). See [adaptive metrics](README.md#adaptive-dashboard-metrics) and [upgrade guidance](docs/upgrades.md).
 
-**Recommended next release** — v0.7.14 Advanced Tables, Forms, Filters and Workflow Accessibility. Keep the eight styles, Minimalist default and labb-inspired layout.
+**Recommended next release** — v0.7.15 Automated Visual QA and Responsive Validation. Build on the [Adaptive Workspace release](#v0714--adaptive-workspace-and-accessible-workflows) and keep all eight labb-inspired styles.
 
 ## Product direction
 
 Keep Lazy-Lanzy a general-purpose Django builder. A developer should be able to start with sign-in alone, add a workspace, then expose selected resources to a mobile client without rewriting business rules. An AI agent should be able to discover the same choices, preview changes and verify the result using the CLI.
 
-The v0.7.3–v0.7.7 design notes below record original intentions. Use the [changelog](CHANGELOG.md) for shipped scope and the [README](README.md) for available commands. Everything from v0.7.14 onward is proposed.
+The v0.7.3–v0.7.7 design notes below record original intentions. Use the [changelog](CHANGELOG.md) for shipped scope and the [README](README.md) for available commands. Everything from v0.7.15 onward is proposed.
 
 ## Revised release roadmap
 
@@ -21,9 +21,9 @@ The v0.7.3–v0.7.7 design notes below record original intentions. Use the [chan
 | **v0.7.11 · released** | Dashboard usability, safe previews and CLI diagnostics. | Detect broken installations, preserve drafts and pass the release checks below. |
 | **v0.7.12 · released** | Reusable theme presets and safe editor updates. | Round-trip a validated preset and update an unchanged v0.7.10 installation without losing local edits or preferences. |
 | **v0.7.13 · released** | Adaptive dashboard, reusable metric cards and AI design guardrails. | The five-card stress case passes browser checks and visual review. Generated guidance and the component catalog agree. |
-| **v0.7.14 · next** | Advanced tables, forms, filters and workflow accessibility. | Complete permission-aware CRUD and widget editing by touch and keyboard. Preserve filters, selection and focus. |
-| **v0.7.15** | Automated visual QA and responsive validation. | The audit CLI detects seeded layout defects, reports skipped checks and produces reproducible CI evidence. |
-| **v0.7.16** | AI-assisted design review and component recommendations. | An agent identifies a failed rule, proposes an existing component and verifies the correction without overwriting local work. |
+| **v0.7.14 · current** | Adaptive Workspace, page-aware layouts, Appearance controls, advanced tables, forms and filters. | Pass the width and upgrade matrix below. Complete permission-aware workflows by touch and keyboard without losing focus or selections. |
+| **v0.7.15 · next** | Automated visual QA and responsive validation. | The audit CLI catches seeded overflow, misaligned headers and incorrect page widths. Report skipped checks and publish reproducible CI evidence. |
+| **v0.7.16** | AI-assisted design review and component recommendations. | An agent explains a layout failure, proposes a shared page preset or component and verifies the correction without overwriting local work. |
 | **v0.8.0** | API-ready application architecture. | Web-only installs work without DRF. Enabling REST reuses the same application policies and services. |
 | **v0.8.1** | API-aware CRUD generation. | Dashboard and API enforce equivalent access. Only permitted fields can be read or written. |
 | **v0.8.2** | Composable public sites, dashboards and APIs. | Verify all supported combinations, route ownership, dependencies, migration order and upgrades. |
@@ -34,6 +34,89 @@ The v0.7.3–v0.7.7 design notes below record original intentions. Use the [chan
 | **v0.9.2** | Deployment readiness. | Deploy a generated project using PostgreSQL and verify health, migrations and restore instructions. |
 | **v0.9.3** | Quality and compatibility. | Meet published performance budgets, accessibility checks and upgrade coverage across supported configurations. |
 | **v1.0.0** | Stable application builder. | Publish supported versions, stable interfaces, deprecation policy and tested migration paths. |
+
+## v0.7.14 — Adaptive Workspace and Accessible Workflows
+
+### Goal and compatibility
+
+Keep intentional margins while giving dense pages enough room for full amounts, column headings and actions. A centered overview should feel balanced on a laptop and on an ultrawide display. A short form should remain easy to scan on both. Keep the feature generic across applications.
+
+The [v0.7.13 layout rules](src/lazy_lanzy/templates/django_labb/static/css/metrics.css) use 92% of the workspace with a 1120 px Standard cap, a 1480 px Wide cap or no fixed cap for Fluid. The optional [theme editor](src/lazy_lanzy/customizer/theme.js) already saves a per-profile width from 880 to 1600 px in 40 px steps. Preserve these choices and existing page attributes. See the [v0.7.14 examples](docs/workspace.md) and [upgrade instructions](docs/upgrades.md).
+
+### 1. Adaptive Workspace
+
+Measure the usable space **after subtracting the visible sidebar**. A mobile overlay consumes no layout width. Use one shared container for the header, breadcrumbs, page heading, filters and main grid. Center it within the workspace by default. Recompute on rail collapse, sidebar resizing, navigation, viewport changes and zoom. Never apply a second percentage gutter inside an already constrained container.
+
+| Reference viewport | Adaptive dashboard target | Typical metric columns |
+| --- | --- | --- |
+| 375 px phone | Available width minus 16 px gutters on each side | 1 |
+| 768 px tablet | 92% of available workspace | 2 |
+| 1366 px laptop | 94% of available workspace | 3–4 |
+| 1440 px desktop | 94% of available workspace | 4 |
+| 1920 px desktop | Centered, capped at 1440 px | 5 |
+| 2560 px desktop | Centered, capped at 1600 px | 5–6 |
+| 3440 px and wider | Centered, capped at 1800 px | 5–6 |
+
+Use these as design and test anchors. Interpolate caps between desktop anchors to avoid sudden jumps. At every size, use the smaller of the available width after gutters and the applicable cap. For example, a 1920 px screen with a 240 px rail leaves 1680 px. A 1440 px centered dashboard leaves 120 px on each side inside that workspace. At 1366 px with the same rail, 94% gives approximately 1058 px.
+
+Keep the v0.7.13 metric grid responsible for column count. Measure formatted values and actual parent width, preserve widget spans and drop columns when needed. Never force a target count by clipping digits or squeezing icons. A five-card row can become three above two, then two columns or a single stack. Keep DOM order and keyboard order consistent.
+
+### 2. Page-aware defaults
+
+Put page intent in a shared layout registry and expose it through the dashboard shell. Use a stable page type supplied by the view or template. Avoid matching URL strings or inferring layout from page titles. Apply the same choice on direct loads, Unpoly fragment navigation, back and forward. Opening a dialog must not change the underlying page width.
+
+| Page type | Default | Content behavior |
+| --- | --- | --- |
+| Dashboard / Overview | Adaptive | Balance metrics, activity and actions using the available grid width. |
+| Analytics | Wide | Give charts and legends space. Stack secondary panels on smaller screens. |
+| Financial and other dense reports | Extra wide | Prioritize numeric tables. Move alerts below them before compressing figures. |
+| CRUD lists | Wide | Align toolbar, table and pagination. Keep row actions reachable. |
+| Create and edit forms | Constrained | Limit the inner field group to about 720 px. Stack paired fields when labels or controls no longer fit. |
+| Settings | Standard | Keep labels and controls together. Preserve the optional theme preview and save bar. |
+| Sign-in and account recovery | Narrow | Center a standalone form of about 440 px without dashboard chrome or signed-in preferences. |
+| Detail pages | Standard | Use a dialog for short summaries and a full page for complex records. |
+
+Treat Constrained and Narrow as inner reading widths. A wider shell must not stretch text inputs or authentication forms across the screen. Unknown page types inherit the project default. Keep a single page heading and clear primary action, restrained borders and compact alert rows. Avoid decorative panels that consume usable space.
+
+### 3. Settings → Appearance → Workspace
+
+Offer the following controls in the standard dashboard Appearance settings. Keep the advanced theme editor, preset library and file import opt-in. Use one width preference shared with the editor so two independent controls cannot silently override each other.
+
+| Setting | Choices and behavior |
+| --- | --- |
+| Workspace width | **Adaptive** follows page defaults. Standard caps at 1120 px, Wide at 1480 px and Extra wide at 1600 px. Fluid follows the available width with gutters. Custom uses a validated pixel cap and shrinks safely on narrower screens. |
+| Content alignment | **Centered** or Left aligned. Keep a minimum leading gutter in both modes and align header and content edges. Left alignment applies inside the workspace. |
+| Content density | Compact, **Comfortable** or Spacious. Adjust row height, control spacing, panel padding and grid gaps through tokens. Preserve readable text, visible focus and usable touch targets. |
+
+- Default new dashboards to Adaptive, Centered and Comfortable. Show a small live layout preview with the effective width and its source, for example “Wide · Analytics default · 1480 px maximum”. Explain when the current screen limits a wider selection.
+- Resolve explicit personal width first, then an explicit page width, then the page-type preset and finally the project default. Choosing Adaptive clears a fixed personal override and resumes page-aware behavior. Resolve alignment and density independently. Always enforce safe gutters and inner reading widths.
+- For upgraded applications, retain their legacy default until the owner opts into Adaptive. Preserve existing Wide and Fluid declarations, collapsed sidebar state, custom width profiles, density, saved layouts and named presets. Read existing browser keys without rewriting them on first load. Do not change appearance when merely upgrading the CLI.
+- Preview changes immediately. Save changes persists only the intended preferences. Cancel restores the last saved view. Reset workspace restores project defaults without deleting theme presets, widget arrangements or unrelated settings. Respect existing project, account and profile scope. Explain failed saves and keep drafts editable if storage is unavailable.
+- Validate stored values, ignore unsupported options safely and keep existing version 1 preset files importable. If portable settings change, version the schema explicitly and test round trips. Do not export account IDs, URLs or application records.
+
+### 4. Tables, forms, filters and accessible workflows
+
+1. Group related filters with visible labels and consistent heights. Align desktop actions with the controls. Wrap complete label/control pairs together and use a mobile filter sheet with Apply, Clear and Cancel. Show active filters and the result count.
+2. Right-align numeric columns using tabular figures. Preserve semantic headers, full monetary amounts and important identifiers. Prioritize essential columns and expose secondary information through accessible details. Confine unavoidable horizontal scrolling to a named, keyboard-focusable table region.
+3. Preserve query, filters, ordering, pagination, scroll position and still-valid selections after viewing or editing a record. Clear stale selections when the result scope changes. Restore focus to the initiating row or a predictable fallback when the row disappears. Keep validation messages associated with fields and focus the first error.
+4. Test the journey from empty Overview to the first permitted record, search, filtered list, detail dialog, edit and return. Cover touch, keyboard, Escape, mobile navigation, focus return, reduced motion and widget ordering without dragging. Ensure sticky bars never cover focused controls.
+5. Recheck permissions and record scope on every server action. Test empty, loading, denied, revoked and stale-record states. Keep dedicated export permissions, field allowlists and all-or-nothing bulk confirmation. A layout preference must never expose a restricted control or value.
+
+### 5. AI design guidelines and tooling
+
+- Update generated `AGENTS.md`, `docs/UI_GUIDELINES.md`, `design/LAYOUT_RULES.md`, `RESPONSIVE_RULES.md`, `CARD_GUIDELINES.md`, `TABLE_GUIDELINES.md`, `ANTI_PATTERNS.md` and `VISUAL_QA.md`. Keep preset definitions in the shared registry. Generate the page mapping, examples and component catalog from that source and preserve user-maintained notes.
+- Require agents to identify the page purpose, inspect `lazy-lanzy ai context --json`, select the shared preset and justify exceptions. Include working examples for an adaptive dashboard, a wide CRUD list, an extra-wide report and a constrained form. Use the shared grid and Cotton components before adding local CSS.
+- Prohibit arbitrary per-page maximum widths, hardcoded sidebar offsets, nested percentage wrappers, fixed KPI counts and hiding overflow to disguise clipping. Preserve intentional whitespace, semantic theme tokens and the labb-inspired hierarchy. Keep domain-specific logic in the application.
+- Expose supported page types, width options, precedence, project defaults and relevant guide paths in AI context. Do not infer a browser user's saved settings during static inspection. Extend `ui check` and `ai validate` to catch invalid literal presets, missing references and conflicting declarations. Flag dynamic choices for browser verification.
+- Require agents to report tested viewports, effective workspace widths, sidebar states, longest values, screenshots reviewed and skipped checks. Separate measurable failures from human judgments about balance and whitespace. Use existing browser tests in v0.7.14. The public audit CLI remains planned for v0.7.15.
+
+### 6. Implementation sequence and release gates
+
+1. Capture the v0.7.13 baseline and add failing fixtures for the narrow financial report, an overstretched form, conflicting width preferences and lost filter state. Use synthetic data, including five long currency values, seven table columns, a date filter and an alerts panel.
+2. Implement shared width tokens, page metadata and shell alignment. Add Appearance controls and backward-compatible preference handling. Migrate the built-in pages and CRUD generator, then update the AI guides and validators.
+3. Measure the reference widths above plus 320 px and 1024 px, both sides of layout transitions, expanded and collapsed rails, custom rail widths, mobile overlays and 200% zoom. Test all eight styles in light and dark, all three densities and both alignments. Exercise saved custom widths with the editor enabled and disabled.
+4. Assert header and grid edges agree within one CSS pixel, centered gutters are equal within rounding, no page-level horizontal overflow occurs and no metric overlaps its icon. Verify form caps, usable table scrolling, visible focus, keyboard order, saved preferences after reload and correct resizing after navigation. Review laptop, desktop, ultrawide and mobile screenshots manually.
+5. Verify a fresh dashboard and a customized v0.7.13 upgrade. Preserve existing CSS, layouts, editor assets, profiles, preset imports and managed documentation notes. Confirm a second upgrade is empty, conflicts write nothing and non-dashboard starters remain unchanged. Run [repository verification](#repository-verification) and [checks for every release](#checks-for-every-release). Publish screenshots, migration instructions and accessibility results.
 
 ## v0.7.13 — Adaptive Dashboard, Smart Components and AI Design Guardrails
 
@@ -114,7 +197,7 @@ Extend [browser_dashboard.py](tests/browser_dashboard.py) and [generated-project
 
 ### Follow-up deliverables
 
-**v0.7.14 — Tables, forms, filters and workflow accessibility.** Follow a permitted user from empty Overview to first record, search, detail dialog, edit and return to the filtered list. Restore focus, selection, pagination and scroll position. Verify responsive headers, mobile sheets, compact navigation, alerts and widget ordering without dragging. Test denied and revoked permissions. Publish fixtures and accessibility results.
+**v0.7.14 — Adaptive Workspace and Accessible Workflows.** See the [current release plan](#v0714--adaptive-workspace-and-accessible-workflows) for layout, preference, workflow and upgrade requirements.
 
 **v0.7.15 — Visual audit CLI.** Reuse the v0.7.13 browser assertions. Keep static inspection read-only and require explicit browser execution against a local test application. Proposed commands follow.
 

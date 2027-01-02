@@ -3,7 +3,7 @@
     const storage = (store, key, value) => {
         try {
             if (value !== undefined) window[store].setItem(key, JSON.stringify(value));
-            return JSON.parse(window[store].getItem(key) || "{}");
+            return JSON.parse(window[store].getItem(key) || "{}") || {};
         } catch { return {}; }
     };
 
@@ -18,6 +18,7 @@
             if (!sheet) return;
             sheet.close();
             sheet.replaceWith(options);
+            options.querySelector(".filter-submit button").lastChild.textContent = "Filter";
             root.querySelector(".panel-head .record-actions").prepend(columns);
             trigger.hidden = true;
             return;
@@ -26,9 +27,10 @@
         const dialog = document.createElement("dialog");
         dialog.className = "ui-overlay ui-sheet filter-sheet";
         dialog.setAttribute("aria-label", "Filters and display");
-        dialog.innerHTML = '<header><strong>Filters and display</strong><button class="dash-action" type="button" autofocus>Close</button></header>';
+        dialog.innerHTML = '<header><strong>Filters and display</strong><button class="dash-action" type="button" autofocus>Cancel</button></header>';
         options.replaceWith(dialog);
         dialog.append(options, columns);
+        options.querySelector(".filter-submit button").lastChild.textContent = "Apply";
         const close = dialog.querySelector("button");
         close.onclick = () => dialog.close();
         trigger.hidden = false;
@@ -44,10 +46,46 @@
     }
     narrow.addEventListener("change", () => document.querySelectorAll(".workspace-table").forEach(configureFilters));
 
+    // Match a return to the same signed result scope and exact list URL.
+    function listLocation() {
+        // Django drops empty parameters when constructing the return URL.
+        const params = new URLSearchParams([...new URLSearchParams(location.search)].filter(([,v])=>v));
+        params.sort();
+        return location.pathname+"?"+params;
+    }
+    const returnKey = root => "return:" + root.dataset.module;
+    document.addEventListener("click", event => {
+        const link = event.target.closest("tr[data-record] a, tr[data-record] summary");
+        if (!link || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        const root = link.closest(".workspace-table");
+        const row = link.closest("tr");
+        storage("sessionStorage",returnKey(root),{
+            scope:root.dataset.scope, url:listLocation(),
+            id:row.dataset.record, index:[...row.querySelectorAll("a,summary")].indexOf(link),
+            y:window.scrollY, x:root.querySelector(".grid-scroll").scrollLeft
+        });
+    },true);
+    function restore(root) {
+        const state = storage("sessionStorage",returnKey(root));
+        storage("sessionStorage",returnKey(root),{});
+        if (state.scope !== root.dataset.scope || state.url !== listLocation()) return;
+        const row = [...root.querySelectorAll("tr[data-record]")].find(el=>el.dataset.record === state.id);
+        requestAnimationFrame(()=>{
+            if (!root.isConnected) return;
+            const region = root.querySelector(".grid-scroll");
+            if (region) region.scrollLeft = state.x;
+            window.scrollTo(0,state.y);
+            const target = row?.querySelectorAll("a,summary")[state.index] || region || root.querySelector("input[type=search],button:not([hidden])");
+            target?.focus({preventScroll:true});
+            target?.scrollIntoView({block:"nearest",inline:"nearest"});
+        });
+        return state.id;
+    }
     function setup(root) {
         configureFilters(root);
         if (root.dataset.bound) return;
         root.dataset.bound = "yes";
+        const returning = restore(root);
         const all = query => [...root.querySelectorAll(query)];
         const columns = all("[data-column]");
         const prefs = "columns:" + root.dataset.module + ":" + root.dataset.version;
@@ -74,7 +112,9 @@
         }
         const scope = root.dataset.scope;
         const previous = storage("sessionStorage", key);
-        let selected = previous.scope === scope && !root.querySelector(".notice") ? previous.selected : {};
+        let selected = previous.scope === scope && (returning || !root.querySelector(".notice")) ? previous.selected || {} : {};
+        // Never replace a signed snapshot with a newer version without re-selection.
+        if (returning && root.querySelector(".notice")) delete selected[returning];
         const picks = all("[name=pick]:enabled");
         const page = root.querySelector("[data-page]");
         const count = batch.querySelector("[data-count]");
@@ -148,6 +188,15 @@
 
     function init() {
         document.querySelectorAll(".workspace-table").forEach(setup);
+        const invalid = document.querySelector("up-modal [aria-invalid=true], .record-editor [aria-invalid=true], .account-form [aria-invalid=true]");
+        if (invalid) requestAnimationFrame(()=>invalid.focus());
+        else {
+            const errors = document.querySelector(".record-editor .errorlist, .account-form [role=alert]");
+            if (errors) {
+                errors.tabIndex = -1;
+                requestAnimationFrame(()=>errors.focus());
+            }
+        }
         // Old generated detail templates can also point to a complex edit form.
         document.querySelectorAll("[data-complex-form] .record-actions a[href*='/edit/']")
             .forEach(link => link.removeAttribute("up-follow"));
@@ -194,6 +243,9 @@
         }
     });
 
+    up.on("up:layer:dismissed",()=>{
+        document.querySelectorAll(".workspace-table").forEach(root=>storage("sessionStorage",returnKey(root),{}));
+    });
     // Native links and POST forms remain usable without the enhancement.
     const refresh = () => up.reload("#dashboard-main", {layer: "root", cache: false});
     const modal = {

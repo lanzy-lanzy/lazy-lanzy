@@ -85,7 +85,13 @@ def inspect_editor(root, enable=None):
                 continue
             if body is None:
                 missing.append(rel)
-            elif sha256(body).hexdigest() in (BASELINE[name], PREVIOUS[name]):
+            elif sha256(body).hexdigest() in (
+                BASELINE[name],
+                PREVIOUS[name],
+                "a5a41d2eca53c6140cdaebfc35ea796845df452268c01eb4897a65be69bb90c3"
+                if name == "theme.js"
+                else "",
+            ):
                 result.outdated.append(rel)
             else:
                 result.modified.append(rel)

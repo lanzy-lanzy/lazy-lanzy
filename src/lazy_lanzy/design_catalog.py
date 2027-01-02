@@ -6,6 +6,7 @@ import re
 from pathlib import Path
 
 from .ui_commands import VARIANTS
+from .workspace import REGISTRY
 
 PATTERNS = {
     "shell": "layouts/dashboard",
@@ -109,7 +110,11 @@ def catalogs(root: Path):
     }
     return {
         "components": {"version": 1, "components": components},
-        "patterns": {"version": 1, "patterns": patterns},
+        "patterns": {
+            "version": 1,
+            "patterns": patterns,
+            **({"workspace": REGISTRY} if (root / "static/js/workspace.js").is_file() else {}),
+        },
         "themes": {"version": 1, **themes},
         "motion": {"version": 1, **motion},
     }

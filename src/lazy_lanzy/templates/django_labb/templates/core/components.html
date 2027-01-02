@@ -1,4 +1,5 @@
 {% extends "layouts/dashboard.html" %}
+{% block page_type %}dashboard{% endblock %}
 {% block content %}
 <c-dashboard.page_header title="Components" description="Development only · Interactive examples with sample data" />
 {% include "core/library.html" %}
@@ -56,6 +57,7 @@
     </c-dashboard.panel>
     <section class="dash-card dash-panel demo-table">
         <h2>Table and pagination</h2>
+        <div class="grid-scroll" tabindex="0" role="region" aria-label="Sample channels">
         <c-dashboard.data_table caption="Sample channels">
             <thead><tr><th scope="col">Channel</th><th scope="col">Orders</th><th scope="col">Revenue</th></tr></thead>
             <tbody>{% for row in rows %}
@@ -63,7 +65,7 @@
                     <th scope="row">{{ row.name }}</th><td>{{ row.orders }}</td><td>{{ row.revenue }}</td>
                 </tr>
             {% endfor %}</tbody>
-        </c-dashboard.data_table>
+        </c-dashboard.data_table></div>
         <nav aria-label="Table pages" class="demo-actions" x-cloak>
             <button class="dash-action" @click="samplePage=1" x-bind:disabled="samplePage===1">Previous</button>
             <span aria-live="polite" x-text="'Page '+samplePage+' of 2'"></span>
