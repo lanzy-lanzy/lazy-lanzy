@@ -47,6 +47,9 @@ dependencies = [
     "typer>=0.19,<1.0",
 ]
 
+[project.optional-dependencies]
+audit = ["playwright>=1.48,<2"]
+
 [project.urls]
 Homepage = "https://github.com/lanzy-lanzy/lazy-lanzy"
 Repository = "https://github.com/lanzy-lanzy/lazy-lanzy"

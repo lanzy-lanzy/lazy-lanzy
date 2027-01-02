@@ -192,6 +192,7 @@ def test_wheel_contains_assets_entry_point_and_clean_metadata(
         assert "lazy_lanzy/py.typed" in names
         assert not any(FORBIDDEN_PATH_PARTS.intersection(name.split("/")) for name in names)
         assert not any(name.endswith((".pyc", ".pyo")) for name in names)
+        assert {"lazy_lanzy/audit.js", "lazy_lanzy/audit.py"} <= set(names)
         assert not any(name.startswith("tests/") for name in names)
 
         for rel in _source_template_files():
@@ -383,6 +384,11 @@ def _install_and_smoke(artifact: Path, work_root: Path, label: str) -> None:
         _run([str(cli_exe), "check", "--strict", str(dash)], cwd=unrelated),
         f"{label} dashboard check",
     )
+    report = _assert_ok(
+        _run([str(cli_exe), "ui", "audit", "--json", "-p", str(dash)], cwd=unrelated),
+        f"{label} audit",
+    )
+    assert json.loads(report)["status"] == "passed"
 
     _assert_ok(
         _run([str(cli_exe), "add", "crud", "products", "--path", str(dash)], cwd=unrelated),

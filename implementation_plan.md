@@ -1,14 +1,14 @@
 # Lazy-Lanzy implementation plan and release roadmap
 
-**Current release** — [v0.7.14 Adaptive Workspace and Accessible Workflows](CHANGELOG.md). See [adaptive metrics](README.md#adaptive-dashboard-metrics) and [upgrade guidance](docs/upgrades.md).
+**Current release** — [v0.7.15 Automated Visual QA and Responsive Validation](CHANGELOG.md). See [adaptive metrics](README.md#adaptive-dashboard-metrics) and [upgrade guidance](docs/upgrades.md).
 
-**Recommended next release** — v0.7.15 Automated Visual QA and Responsive Validation. Build on the [Adaptive Workspace release](#v0714--adaptive-workspace-and-accessible-workflows) and keep all eight labb-inspired styles.
+**Recommended next release** — v0.7.16 AI-assisted design review and component recommendations. Build on the [Adaptive Workspace release](#v0714--adaptive-workspace-and-accessible-workflows) and keep all eight labb-inspired styles.
 
 ## Product direction
 
 Keep Lazy-Lanzy a general-purpose Django builder. A developer should be able to start with sign-in alone, add a workspace, then expose selected resources to a mobile client without rewriting business rules. An AI agent should be able to discover the same choices, preview changes and verify the result using the CLI.
 
-The v0.7.3–v0.7.7 design notes below record original intentions. Use the [changelog](CHANGELOG.md) for shipped scope and the [README](README.md) for available commands. Everything from v0.7.15 onward is proposed.
+The v0.7.3–v0.7.7 design notes below record original intentions. Use the [changelog](CHANGELOG.md) for shipped scope and the [README](README.md) for available commands. Everything from v0.7.16 onward is proposed.
 
 ## Revised release roadmap
 
@@ -21,9 +21,9 @@ The v0.7.3–v0.7.7 design notes below record original intentions. Use the [chan
 | **v0.7.11 · released** | Dashboard usability, safe previews and CLI diagnostics. | Detect broken installations, preserve drafts and pass the release checks below. |
 | **v0.7.12 · released** | Reusable theme presets and safe editor updates. | Round-trip a validated preset and update an unchanged v0.7.10 installation without losing local edits or preferences. |
 | **v0.7.13 · released** | Adaptive dashboard, reusable metric cards and AI design guardrails. | The five-card stress case passes browser checks and visual review. Generated guidance and the component catalog agree. |
-| **v0.7.14 · current** | Adaptive Workspace, page-aware layouts, Appearance controls, advanced tables, forms and filters. | Pass the width and upgrade matrix below. Complete permission-aware workflows by touch and keyboard without losing focus or selections. |
-| **v0.7.15 · next** | Automated visual QA and responsive validation. | The audit CLI catches seeded overflow, misaligned headers and incorrect page widths. Report skipped checks and publish reproducible CI evidence. |
-| **v0.7.16** | AI-assisted design review and component recommendations. | An agent explains a layout failure, proposes a shared page preset or component and verifies the correction without overwriting local work. |
+| **v0.7.14 · released** | Adaptive Workspace, page-aware layouts, Appearance controls, advanced tables, forms and filters. | Pass the width and upgrade matrix below. Complete permission-aware workflows by touch and keyboard without losing focus or selections. |
+| **v0.7.15 · current** | Automated visual QA and responsive validation. | The audit CLI catches seeded overflow, misaligned headers and incorrect page widths. Report skipped checks and publish reproducible CI evidence. |
+| **v0.7.16 · next** | AI-assisted design review and component recommendations. | An agent explains a layout failure, proposes a shared page preset or component and verifies the correction without overwriting local work. |
 | **v0.8.0** | API-ready application architecture. | Web-only installs work without DRF. Enabling REST reuses the same application policies and services. |
 | **v0.8.1** | API-aware CRUD generation. | Dashboard and API enforce equivalent access. Only permitted fields can be read or written. |
 | **v0.8.2** | Composable public sites, dashboards and APIs. | Verify all supported combinations, route ownership, dependencies, migration order and upgrades. |
@@ -108,7 +108,7 @@ Offer the following controls in the standard dashboard Appearance settings. Keep
 - Require agents to identify the page purpose, inspect `lazy-lanzy ai context --json`, select the shared preset and justify exceptions. Include working examples for an adaptive dashboard, a wide CRUD list, an extra-wide report and a constrained form. Use the shared grid and Cotton components before adding local CSS.
 - Prohibit arbitrary per-page maximum widths, hardcoded sidebar offsets, nested percentage wrappers, fixed KPI counts and hiding overflow to disguise clipping. Preserve intentional whitespace, semantic theme tokens and the labb-inspired hierarchy. Keep domain-specific logic in the application.
 - Expose supported page types, width options, precedence, project defaults and relevant guide paths in AI context. Do not infer a browser user's saved settings during static inspection. Extend `ui check` and `ai validate` to catch invalid literal presets, missing references and conflicting declarations. Flag dynamic choices for browser verification.
-- Require agents to report tested viewports, effective workspace widths, sidebar states, longest values, screenshots reviewed and skipped checks. Separate measurable failures from human judgments about balance and whitespace. Use existing browser tests in v0.7.14. The public audit CLI remains planned for v0.7.15.
+- Require agents to report tested viewports, effective workspace widths, sidebar states, longest values, screenshots reviewed and skipped checks. Separate measurable failures from human judgments about balance and whitespace. Use existing browser tests in v0.7.14. See the [v0.7.15 audit guide](docs/visual-audit.md).
 
 ### 6. Implementation sequence and release gates
 
@@ -126,7 +126,7 @@ The budget dashboard screenshot shows five narrow cards, currency codes stranded
 
 The screenshot alone cannot establish whether an agent ignored instructions. The framework currently encourages reuse of [stat_card.html](src/lazy_lanzy/templates/django_labb/templates/cotton/dashboard/stat_card.html), which shares one flex row between the value and icon and hardcodes “vs May”. [Dashboard CSS](src/lazy_lanzy/templates/django_labb/static/css/dashboard.css) caps the workspace at 1120 px and sizes values without measuring their content. The [component library](src/lazy_lanzy/templates/django_labb/templates/core/library.html) demonstrates a short count. [UI checks](src/lazy_lanzy/ui_commands.py) inspect static conventions and cannot establish whether the rendered digits fit.
 
-Ship the shared components, guidance, realistic fixtures and automated browser assertions in v0.7.13. Expand the workflow coverage in v0.7.14 and expose reusable audit commands in v0.7.15. The audit CLI and AI-assisted reviews remain proposed.
+Ship the shared components, guidance, realistic fixtures and automated browser assertions in v0.7.13. Expand the workflow coverage in v0.7.14 and expose reusable audit commands in v0.7.15. AI-assisted design review remains proposed.
 
 ### 1. Size the dashboard around usable space
 
@@ -199,7 +199,7 @@ Extend [browser_dashboard.py](tests/browser_dashboard.py) and [generated-project
 
 **v0.7.14 — Adaptive Workspace and Accessible Workflows.** See the [current release plan](#v0714--adaptive-workspace-and-accessible-workflows) for layout, preference, workflow and upgrade requirements.
 
-**v0.7.15 — Visual audit CLI.** Reuse the v0.7.13 browser assertions. Keep static inspection read-only and require explicit browser execution against a local test application. Proposed commands follow.
+**v0.7.15 — Visual audit CLI.** Reuse the v0.7.13 browser assertions. Keep static inspection read-only and require explicit browser execution against a local test application. The [audit guide](docs/visual-audit.md) describes local authentication, evidence and exit codes.
 
 ```sh
 lazy-lanzy ui audit

@@ -2,6 +2,15 @@
 
 All notable changes to Lazy-Lanzy are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses semantic versioning within the `0.x` line.
 
+## [0.7.15] - 2027-01-02
+
+### Automated Visual QA and Responsive Validation
+
+- Add `lazy-lanzy ui audit` for read-only static checks. Use `--browser` for a local page or `--responsive` for 23 viewport and sidebar combinations. Playwright is an optional extra.
+- Report layout errors, review warnings, numeric evidence, suggested fixes and skipped checks in plain text or versioned JSON. Return exit code 2 for an incomplete run.
+- Exercise deliberate failures with synthetic screenshots in CI. Check generated component pages in Chrome and include the commands in AI guidance.
+- Keep the v0.7.14 scaffold, preferences and application data unchanged. See the [audit guide](docs/visual-audit.md).
+
 ## [0.7.14] - 2027-01-02
 
 ### Adaptive Workspace and Accessible Workflows

@@ -175,6 +175,29 @@ def findings(root, warnings=None):
 
 
 @app.command()
+def audit(
+    path: Root = Path("."),
+    browser: bool = typer.Option(False, "--browser", help="Measure a local page at 1440 px."),
+    responsive: bool = typer.Option(
+        False, "--responsive", help="Run the browser matrix across viewport and rail states."
+    ),
+    url: str = typer.Option("http://127.0.0.1:8000/components/", help="Local HTTP(S) test page."),
+    storage_state: Annotated[
+        Path | None,
+        typer.Option(help="Private Playwright state for a disposable local test account."),
+    ] = None,
+    json_output: bool = typer.Option(False, "--json", help="Emit a versioned audit report."),
+):
+    """Inspect a dashboard without changing files. Browser execution is opt-in."""
+    from .audit import render, run
+
+    report = run(path, browser=browser, responsive=responsive, url=url, storage_state=storage_state)
+    typer.echo(json.dumps(report, sort_keys=True) if json_output else render(report))
+    if not report["ok"]:
+        raise typer.Exit(2 if report["status"] == "incomplete" else 1)
+
+
+@app.command()
 def check(path: Root = Path("."), json_output: bool = typer.Option(False, "--json")):
     """Check static UI conventions without running project code."""
     root = dashboard(path)

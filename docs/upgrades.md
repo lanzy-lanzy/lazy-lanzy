@@ -1,5 +1,9 @@
 # Upgrading generated applications
 
+## From 0.7.14 to 0.7.15
+
+Run `uv tool upgrade lazy-lanzy`. This CLI release keeps the 0.7.14 scaffold. There is no application migration or stylesheet replacement. Run `lazy-lanzy ui audit` in a generated dashboard. To refresh agent instructions, inspect `lazy-lanzy docs --dry-run` and then run `lazy-lanzy docs`. Keep custom notes in the user sections. Follow the [visual audit guide](visual-audit.md) for the optional browser dependency and authenticated local test pages.
+
 ## From 0.7.13 to 0.7.14
 
 Back up the project and database. Install the CLI with `uv tool upgrade lazy-lanzy`. From the application directory, review `lazy-lanzy upgrade --check` and `lazy-lanzy upgrade --diff` before `lazy-lanzy upgrade --apply`. Resolve local conflicts before applying. The CLI upgrade by itself leaves application files alone. Run `lazy-lanzy check --strict`, `lazy-lanzy ui check`, `lazy-lanzy ai validate` and the application tests. Rebuild and deploy static assets as usual. This change adds no database migration.

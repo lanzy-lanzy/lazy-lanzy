@@ -124,6 +124,8 @@ Record custom components, theme decisions, typography rules, or design constrain
 [% if dashboard and template_version == "0.7.14" %]
 ## Page layout contract
 
+Run `lazy-lanzy ui audit --json` for read-only inspection. Only when authorized to test a running loopback dashboard, use `lazy-lanzy ui audit --responsive --json` with a disposable local account and a direct test URL. Keep authentication files private. Fix confirmed errors in shared components, repeat the same audit and report skipped checks. Review warnings, reading order and visual hierarchy manually. An incomplete audit does not establish a pass.
+
 Inspect `lazy-lanzy ai context --json` and design/patterns.json. Identify the page purpose, use the page_type block from design/LAYOUT_RULES.md and justify exceptions. Keep the labb shell, Cotton components, semantic tokens and metric grid. Never hardcode rail offsets, nested percentage widths, KPI counts or arbitrary page caps. Never mask clipping. Check design/VISUAL_QA.md and report viewport and effective widths, sidebar states, longest values, screenshots reviewed and skipped checks.
 [% endif %]
 [% if dashboard and template_version in ("0.7.13", "0.7.14") %]

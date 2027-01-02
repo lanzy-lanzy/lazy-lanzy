@@ -439,6 +439,11 @@ def inspect(root, validate=False):
             "project_default": project_default(root),
             "guides": sorted(config.METRIC_GUIDES),
             "runtime_check": "Verify dynamic choices and personal settings in a browser.",
+            "audit": {
+                "static": "lazy-lanzy ui audit --json",
+                "responsive": "lazy-lanzy ui audit --responsive --json",
+                "scope": "Explicit local test pages only. Review warnings and skipped checks manually.",
+            },
         }
         if m.dashboard and m.template_version == config.SCAFFOLD_VERSION
         else None,

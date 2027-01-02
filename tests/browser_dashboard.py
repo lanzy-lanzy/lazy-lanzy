@@ -7,6 +7,8 @@ import sys
 
 from playwright.sync_api import expect, sync_playwright
 
+from lazy_lanzy.audit import capture
+
 
 def check_layout(owner, url):
     owner.locator(".customize summary").click()
@@ -118,6 +120,11 @@ def check_metrics(page):
         return [...failures];
     }"""
     original = page.viewport_size
+    # Exercise the public probe against the real authenticated components on every style.
+    report = {"measurements": [], "findings": []}
+    capture(page, report, False)
+    assert report["measurements"][0]["metrics"] >= 5
+    assert not [item for item in report["findings"] if item["severity"] == "error"], report
     for width in (320, 360, 375, 768, 959, 960, 1024, 1199, 1200, 1366, 1440, 1920, 2560, 3440):
         page.set_viewport_size({"width": width, "height": 850})
         page.evaluate(
