@@ -1,0 +1,32 @@
+<section id="metric-examples" aria-label="Budget example">
+    <div class="dash-heading"><h2>Budget utilization</h2><p>Example figures · Philippine pesos</p></div>
+    <div class="metric-filters">
+        <label>Fiscal year<select><option>2026</option></select></label>
+        <label>Cutoff date<input type="date" value="2026-06-30"></label>
+        <button disabled title="Example only">Filter</button>
+    </div>
+    <div class="metric-grid">
+        <c-dashboard.metric_card title="Current authorized" value="14700000" currency="PHP" format="currency" variant="financial" icon="layers" />
+        <c-dashboard.metric_card title="Net obligations" value="7450000" format="currency" currency="PHP" percentage="50.68" caption="of authorized budget" variant="financial" icon="receipt" />
+        <c-dashboard.metric_card title="Net disbursements" value="400000" currency="PHP" format="currency" variant="financial" percentage="5.37" caption="of obligations" icon="bag" />
+        <c-dashboard.metric_card title="Unobligated balance" value="7250000" currency="PHP" format="currency" variant="financial" icon="trend" />
+        <c-dashboard.metric_card title="Outstanding obligations" value="7050000" currency="PHP" format="currency" variant="financial" icon="pulse" />
+    </div>
+    <div class="metric-report">
+        <section class="dash-card dash-panel">
+            <h2>Utilization by department</h2>
+            <div class="grid-scroll" tabindex="0" role="region" aria-label="Department figures">
+                <table><thead><tr><th>Department</th><th>Authorized</th><th>Obligated</th><th>Disbursed</th><th>Available</th><th>Used</th><th>Paid</th></tr></thead>
+                <tbody>
+                    <tr><th scope="row">Engineering</th><td>8,000,000</td><td>6,800,000</td><td>0</td><td>1,200,000</td><td>85%</td><td>0%</td></tr>
+                    <tr><th scope="row">Health</th><td>2,500,000</td><td>650,000</td><td>400,000</td><td>1,850,000</td><td>26%</td><td>61.54%</td></tr>
+                    <tr><th scope="row">Administration</th><td>4,200,000</td><td>0</td><td>0</td><td>4,200,000</td><td>0%</td><td>—</td></tr>
+                </tbody></table>
+            </div>
+        </section>
+        <aside class="dash-card dash-panel"><h2>Exceptions</h2><ul>
+            <li><strong>Warning</strong><p>Engineering reached 85% utilization.</p></li>
+            <li><strong>Review</strong><p>One supporting document is missing.</p></li>
+        </ul></aside>
+    </div>
+</section>

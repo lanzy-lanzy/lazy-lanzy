@@ -200,3 +200,28 @@ def test_ui_requires_dashboard(generated_project):
     for command in ("check", "preview"):
         result = runner.invoke(cli.app, ["ui", command, "-p", str(generated_project)])
         assert result.exit_code == 2
+
+
+def test_metric_guidance_and_static_checks(tmp_path):
+    root = create(tmp_path, "--dashboard", "--yes")
+    project = ["-p", str(root)]
+    result = runner.invoke(cli.app, ["ai", "context", "--json", *project])
+    metric = json.loads(result.output)["metric_card"]
+    assert set(metric["guides"]) == config.METRIC_GUIDES
+    assert "financial" in metric["options"]["variant"]
+    assert "CARD_GUIDELINES.md" in (root / "AGENTS.md").read_text(encoding="utf8")
+    report = root / "templates/core/example.html"
+    report.write_text(
+        '<c-dashboard.metric_card title="Value"\n format="currency" variant="wrong" />'
+    )
+    failed = runner.invoke(cli.app, ["ui", "check", *project])
+    assert failed.exit_code == 1
+    assert "currency format requires currency" in failed.output
+    assert "unsupported metric variant" in failed.output
+    assert runner.invoke(cli.app, ["ai", "validate", *project]).exit_code == 1
+    report.write_text(
+        '<c-dashboard.metric_card :value="total" format="currency" :currency="code" />'
+    )
+    assert runner.invoke(cli.app, ["ui", "check", *project]).exit_code == 0
+    (root / "design/CARD_GUIDELINES.md").unlink()
+    assert runner.invoke(cli.app, ["ui", "check", *project]).exit_code == 1

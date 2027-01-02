@@ -432,6 +432,14 @@ def inspect(root, validate=False):
         "ui_components": sorted(ui),
         "widgets": sorted(widget_schema.CATALOG) if m.dashboard else [],
         "entry_point": "AGENTS.md" if m.ai_docs and (root / "AGENTS.md").is_file() else None,
+        "metric_card": {
+            "component": "dashboard.metric_card",
+            "options": {key: sorted(values) for key, values in ui_commands.METRIC_OPTIONS.items()},
+            "guides": sorted(config.METRIC_GUIDES),
+            "runtime_check": "Verify dynamic values, overflow and focus in desktop and mobile browsers.",
+        }
+        if m.dashboard and m.template_version == config.SCAFFOLD_VERSION
+        else None,
         "theme_editor": inspect_editor(root).summary() if m.dashboard else None,
         "dashboard_theme": m.dashboard_theme if m.dashboard else None,
         "catalogs": sorted(config.CATALOG_FILES | {"design/tokens.json"}) if m.dashboard else [],

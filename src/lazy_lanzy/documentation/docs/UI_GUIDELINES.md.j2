@@ -6,8 +6,8 @@ The UI is server-rendered HTML styled with labb components, Tailwind CSS [[ tail
 
 The public and dashboard layouts extend `base.html`. Dashboard pages fill `content` in `layouts/dashboard.html`. Use `<c-dashboard.panel>` and `<c-dashboard.stat_card />` for reusable surfaces, and place new links in `apps/core/navigation.py`. The sidebar, breadcrumbs and switcher live in `templates/cotton/components/`. Public pages use the existing header and footer.
 
-The initial style is `[[ dashboard_theme ]]`. [% if dashboard and template_version in ("0.7.5", "0.7.6", "0.7.7", "0.7.9") %]Read design/COMPONENTS.md before creating UI. Run lazy-lanzy ui check and use lazy-lanzy ui preview locally. Test keyboard and touch, narrow sheets, Escape, focus return, selection across pages and Appearance motion settings including Off. Keep server permission checks and confirmation tokens intact.
-[% endif %][% if dashboard and template_version in ("0.7.4", "0.7.5", "0.7.6", "0.7.7", "0.7.9") %]Use design/tokens.json for semantic colors, type, space and radii. Run python design/build.py to refresh static/css/tokens.css and design/REFERENCE.md. Keep layout rules in static/css/dashboard.css. Use the shared shell and one primary action. Prioritize real activity, direct links and useful empty states. Avoid invented data, repeated branding and nested cards. Check narrow layouts, visible focus, contrast and 200% zoom.[% else %]Edit static/css/dashboard.css for theme variables.[% endif %] Keep focus outlines, opaque fallback surfaces and accessible labels. Local Alpine and Unpoly assets support the drawer and partial navigation. See [Dashboard guide](DASHBOARD_GUIDE.md) for the asset workflow.
+The initial style is `[[ dashboard_theme ]]`. [% if dashboard and template_version in ("0.7.5", "0.7.6", "0.7.7", "0.7.9", "0.7.13") %]Read design/COMPONENTS.md before creating UI. Run lazy-lanzy ui check and use lazy-lanzy ui preview locally. Test keyboard and touch, narrow sheets, Escape, focus return, selection across pages and Appearance motion settings including Off. Keep server permission checks and confirmation tokens intact.
+[% endif %][% if dashboard and template_version in ("0.7.4", "0.7.5", "0.7.6", "0.7.7", "0.7.9", "0.7.13") %]Use design/tokens.json for semantic colors, type, space and radii. Run python design/build.py to refresh static/css/tokens.css and design/REFERENCE.md. Keep layout rules in static/css/dashboard.css. Use the shared shell and one primary action. Prioritize real activity, direct links and useful empty states. Avoid invented data, repeated branding and nested cards. Check narrow layouts, visible focus, contrast and 200% zoom.[% else %]Edit static/css/dashboard.css for theme variables.[% endif %] Keep focus outlines, opaque fallback surfaces and accessible labels. Local Alpine and Unpoly assets support the drawer and partial navigation. See [Dashboard guide](DASHBOARD_GUIDE.md) for the asset workflow.
 
 ## Appearance and behavior
 [% if files_present.get("templates/core/components.html") %]
@@ -120,3 +120,9 @@ The scaffold provides a semantic foundation (`header`, `main`, `footer`, a singl
 [% endif %]## Project-specific UI notes
 
 Record custom components, theme decisions, typography rules, or design constraints added after generation below.
+
+[% if dashboard and template_version == "0.7.13" %]
+## Dashboard design checks
+
+Read design/DESIGN_SYSTEM.md, COMPONENTS.md, CARD_GUIDELINES.md, LAYOUT_RULES.md, RESPONSIVE_RULES.md, TABLE_GUIDELINES.md, ANTI_PATTERNS.md and VISUAL_QA.md under design/. Inspect `lazy-lanzy ai context --json` before editing. Reuse `<c-dashboard.metric_card />` for formatted values. Verify dynamic options in a browser with realistic maximum lengths. Review desktop and mobile screenshots, report skipped checks and keep authorization on the server.
+[% endif %]

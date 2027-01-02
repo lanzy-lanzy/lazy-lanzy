@@ -1,0 +1,10 @@
+{% load dashboard_metrics %}
+{% metric_value value format currency precision percentage state as metric %}
+<article class="dash-stat metric-card" data-variant="{{ variant|default:'standard' }}" data-format="{{ format|default:'number' }}">
+    <header><h2>{{ title }}</h2>{% if icon %}<c-components.icon :name="icon" />{% endif %}</header>
+    <strong class="metric-value" {% if metric.currency %}title="{{ metric.currency }}"{% endif %}>{{ metric.text }}</strong>
+    <small class="metric-scroll-hint">Scroll horizontally for the full value</small>
+    {% if metric.rate or caption %}<p>{% if metric.rate %}<b>{{ metric.rate }}</b> {% endif %}{{ caption }}</p>{% endif %}
+    {% if metric.rate %}<progress aria-label="{{ title }} {{ caption }}" aria-valuetext="{{ metric.rate }}" max="100" value="{{ metric.progress }}"></progress>{% endif %}
+    {% if change or change == 0 %}<p><span class="delta {{ direction }}">{% if direction == "up" %}↑ {% elif direction == "down" %}↓ {% endif %}{{ change }}</span>{% if comparison %} vs {{ comparison }}{% endif %}</p>{% endif %}
+</article>

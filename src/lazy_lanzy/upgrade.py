@@ -215,6 +215,7 @@ def plan_upgrade(root, keep=()):
         "0.7.5",
         "0.7.6",
         "0.7.7",
+        "0.7.9",
         "0.6.9",
         "0.6.8",
         "0.6.7",
@@ -238,7 +239,7 @@ def plan_upgrade(root, keep=()):
     legacy = m.template_version == "0.5.0"
     baseline = f"reference_{config.BASELINES[m.template_version]}.json"
     reference = json.loads(files("lazy_lanzy").joinpath(baseline).read_text(encoding="utf8"))
-    if m.dashboard and m.template_version not in {"0.7.4", "0.7.5", "0.7.6", "0.7.7"}:
+    if m.dashboard and m.template_version not in {"0.7.4", "0.7.5", "0.7.6", "0.7.7", "0.7.9"}:
         # Delta snapshots contain only templates that changed in that release.
         previous = files("lazy_lanzy").joinpath("reference_073.json")
         recent = files("lazy_lanzy").joinpath("reference_074.json")
@@ -247,7 +248,7 @@ def plan_upgrade(root, keep=()):
             **json.loads(previous.read_text(encoding="utf8")),
             **reference,
         }
-    themes_only = m.template_version == "0.7.7"
+    themes_only = m.template_version in {"0.7.7", "0.7.9"}
     if not themes_only:
         security = files("lazy_lanzy").joinpath("reference_076.json")
         themes = files("lazy_lanzy").joinpath("reference_077.json")
@@ -256,6 +257,9 @@ def plan_upgrade(root, keep=()):
             **json.loads(security.read_text(encoding="utf8")),
             **reference,
         }
+    if m.dashboard:
+        metrics = files("lazy_lanzy").joinpath("reference_079.json")
+        reference = {**json.loads(metrics.read_text(encoding="utf8")), **reference}
     oldenv = env.overlay(loader=DictLoader(reference))
     oldcontext = dict(
         context, template_version=m.template_version, generator_version=m.template_version
@@ -329,6 +333,7 @@ def plan_upgrade(root, keep=()):
                 "0.7.5",
                 "0.7.6",
                 "0.7.7",
+                "0.7.9",
             }
             else set(config.LAYOUT_FILES)
         )
@@ -345,6 +350,7 @@ def plan_upgrade(root, keep=()):
             "0.7.5",
             "0.7.6",
             "0.7.7",
+            "0.7.9",
         }:
             additions.update(config.EDITOR_FILES)
         if m.template_version not in {
@@ -361,14 +367,16 @@ def plan_upgrade(root, keep=()):
             "0.7.5",
             "0.7.6",
             "0.7.7",
+            "0.7.9",
         }:
             additions.update(config.WIDGET_FILES)
-        if m.template_version not in {"0.7.4", "0.7.5", "0.7.6", "0.7.7"}:
+        if m.template_version not in {"0.7.4", "0.7.5", "0.7.6", "0.7.7", "0.7.9"}:
             additions.update(config.DESIGN_FILES)
-        if m.template_version not in {"0.7.5", "0.7.6", "0.7.7"}:
+        if m.template_version not in {"0.7.5", "0.7.6", "0.7.7", "0.7.9"}:
             additions.update(config.UI_FILES)
-        if m.template_version not in {"0.7.6", "0.7.7"}:
+        if m.template_version not in {"0.7.6", "0.7.7", "0.7.9"}:
             additions.update(config.CATALOG_FILES)
+        additions.update(config.METRIC_FILES)
         if legacy:
             additions.update(NEW)
         for rel in sorted(additions):

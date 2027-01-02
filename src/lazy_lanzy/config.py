@@ -38,6 +38,7 @@ COMPATIBLE_TEMPLATE_VERSIONS: frozenset[str] = frozenset(
         "0.7.9",
         "0.7.10",
         "0.7.11",
+        "0.7.12",
         GENERATOR_VERSION,
     }
 )
@@ -49,13 +50,14 @@ TEMPLATE_DJANGO_LABB = "django-labb"
 TEMPLATE_DJANGO_PORTFOLIO = "django-portfolio"
 TEMPLATE_DJANGO_REST_API = "django-rest-api"
 DEFAULT_TEMPLATE = TEMPLATE_DJANGO_LABB
-SCAFFOLD_VERSION = "0.7.9"  # The 0.7.10 editor is installed separately.
+SCAFFOLD_VERSION = "0.7.13"
 TEMPLATE_VERSIONS = {
     TEMPLATE_DJANGO_LABB: SCAFFOLD_VERSION,
     TEMPLATE_DJANGO_PORTFOLIO: SCAFFOLD_VERSION,
     TEMPLATE_DJANGO_REST_API: SCAFFOLD_VERSION,
 }
 BASELINES = {
+    "0.7.9": "079",
     "0.7.7": "077",  # Also used by the CLI-only 0.7.8 release.
     "0.7.6": "076",
     "0.7.5": "071",  # No existing scaffold files change in 0.7.6.
@@ -187,6 +189,26 @@ DESIGN_FILES = frozenset(
         "templates/core/customize.html",
     }
 )
+METRIC_GUIDES = frozenset(
+    f"design/{name}.md"
+    for name in (
+        "DESIGN_SYSTEM",
+        "CARD_GUIDELINES",
+        "LAYOUT_RULES",
+        "RESPONSIVE_RULES",
+        "TABLE_GUIDELINES",
+        "ANTI_PATTERNS",
+        "VISUAL_QA",
+    )
+)
+METRIC_FILES = METRIC_GUIDES | {
+    "templates/cotton/dashboard/metric_card.html",
+    "templates/core/metric_examples.html",
+    "apps/core/templatetags/__init__.py",
+    "apps/core/templatetags/dashboard_metrics.py",
+    "static/css/metrics.css",
+    "static/js/metrics.js",
+}
 DASHBOARD_FILES = frozenset(
     {
         "config/crud.json",

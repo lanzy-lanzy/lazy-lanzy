@@ -126,6 +126,9 @@ def test_generated_project_install_tests_css_and_server(tmp_path: Path, style: s
             example = Path(__file__).parents[1] / "src" / "lazy_lanzy" / "examples" / f"{name}.json"
             add_crud(root, name, None, False, schema=load_schema(example, None))
 
+        (root / "tests/test_metrics.py").write_bytes(
+            Path(__file__).with_name("metric_workflow.py").read_bytes()
+        )
         (root / "tests/test_schema_workflow.py").write_bytes(
             Path(__file__).with_name("schema_workflow.py").read_bytes()
         )

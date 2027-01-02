@@ -111,4 +111,9 @@
 <p>Use a polite status for success and an alert for errors. Retain entered data.</p><div class="ui-sample"><c-ui.feedback variant="error">Changes could not be saved. Try again.</c-ui.feedback></div>
 <pre><code>&lt;c-ui.feedback variant=&quot;error&quot;&gt;Changes could not be saved. Try again.&lt;/c-ui.feedback&gt;</code></pre>
 <button type="button" data-copy class="dash-action">Copy example</button> <span role="status"></span></details>
+<details id="metric-library"><summary>Adaptive metrics</summary>
+<p>Use a metric grid for related values. Currency amounts are decimal major units.</p>
+{% include "core/metric_examples.html" %}
+<pre><code>&lt;c-dashboard.metric_card title=&quot;Net obligations&quot; value=&quot;7450000&quot; format=&quot;currency&quot; currency=&quot;PHP&quot; percentage=&quot;50.68&quot; caption=&quot;of authorized budget&quot; variant=&quot;financial&quot; icon=&quot;receipt&quot; /&gt;</code></pre>
+<button type="button" data-copy class="dash-action">Copy example</button> <span role="status"></span></details>
 </section>

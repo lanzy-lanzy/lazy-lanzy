@@ -59,7 +59,14 @@ def preview(path: Root = Path("."), port: int = typer.Option(8000, min=1, max=65
     raise typer.Exit(result.returncode)
 
 
+METRIC_OPTIONS = {
+    "variant": {"standard", "financial", "compact"},
+    "format": {"number", "currency", "percentage", "status"},
+    "state": {"loading", "error", "unavailable"},
+    "direction": {"up", "down"},
+}
 VARIANTS = {
+    "dashboard.metric_card": METRIC_OPTIONS["variant"],
     "grid": {"split"},
     "button": {"primary", "danger"},
     "feedback": {"success", "error"},
@@ -87,9 +94,34 @@ def findings(root):
                     yield f"design/tokens.json: rebuild tokens.css for {key}"
     except (ValueError, TypeError, KeyError, AttributeError, OSError):
         yield "design/tokens.json: invalid or missing design data"
+    manifest = load_manifest(root)
+    if manifest.template_version == config.SCAFFOLD_VERSION:
+        for name in sorted(config.METRIC_FILES):
+            if not (root / name).is_file():
+                yield f"{name}: missing metric resource"
     paths = [root / "templates", *(root / "apps").glob("*/templates")]
     for file in sorted(file for path in paths for file in path.rglob("*.html")):
-        for n, line in enumerate(file.read_text(encoding="utf8").splitlines(), 1):
+        source = file.read_text(encoding="utf8")
+        for match in re.finditer(r"<c-dashboard\.metric_card\b([^>]*)>", source):
+            attrs = match[1]
+            where = (
+                f"{file.relative_to(root).as_posix()}:{source.count(chr(10), 0, match.start()) + 1}"
+            )
+            if not (root / "templates/cotton/dashboard/metric_card.html").is_file():
+                yield f"{where}: missing metric_card component"
+            literal = {
+                k: v for k, v in re.findall(r"""\s(\w+)=["']([^"']*)["']""", attrs) if "{" not in v
+            }
+            for key, allowed in METRIC_OPTIONS.items():
+                if key in literal and literal[key] not in allowed:
+                    yield f"{where}: unsupported metric {key} {literal[key]}"
+            if literal.get("format") == "currency" and not re.search(r"\s:?currency\s*=", attrs):
+                yield f"{where}: currency format requires currency"
+            if "currency" in literal and not re.fullmatch("[a-zA-Z]{3}", literal["currency"]):
+                yield f"{where}: expected a three-letter currency"
+            if "precision" in literal and literal["precision"] not in {str(i) for i in range(13)}:
+                yield f"{where}: metric precision must be 0–12"
+        for n, line in enumerate(source.splitlines(), 1):
             where = f"{file.relative_to(root).as_posix()}:{n}"
             for name, attrs in re.findall(r"<c-ui\.([\w-]+)\b([^>]*)>", line):
                 if not (root / f"templates/cotton/ui/{name}.html").is_file():

@@ -227,3 +227,11 @@ Use a polite status for success and an alert for errors. Retain entered data.
 ```html
 <c-ui.feedback variant="error">Changes could not be saved. Try again.</c-ui.feedback>
 ```
+
+## Adaptive metrics
+
+See CARD_GUIDELINES.md. Place related cards inside a metric-grid container.
+
+```html
+<c-dashboard.metric_card title="Net obligations" value="7450000" format="currency" currency="PHP" percentage="50.68" caption="of authorized budget" variant="financial" icon="receipt" />
+```

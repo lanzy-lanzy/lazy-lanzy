@@ -89,6 +89,7 @@ def _included_template_files(
     if template_root == TEMPLATE_ROOT and not dashboard:
         dashboard_files = (
             config.DASHBOARD_FILES
+            | config.METRIC_FILES
             | config.DESIGN_FILES
             | config.UI_FILES
             | config.CATALOG_FILES

@@ -378,3 +378,44 @@ def test_theme_upgrade_preserves_project_and_blocks_custom_css(tmp_path):
     assert load_manifest(root).dashboard_theme == "glass"
     assert (root / switcher).read_text().count('class="swatch ') == 8
     assert not plan_upgrade(root).updates
+
+
+def test_metrics_upgrade_keeps_local_layout_and_editor(tmp_path):
+    args = ["init", "studio", "--dashboard-theme", "grove", "--yes", "-o", str(tmp_path)]
+    assert runner.invoke(cli.app, args).exit_code == 0
+    root = tmp_path / "studio"
+    assert runner.invoke(cli.app, ["ui", "customize", "--path", str(root)]).exit_code == 0
+    manifest = load_manifest(root).raw
+    baseline = json.loads(
+        files("lazy_lanzy").joinpath("reference_079.json").read_text(encoding="utf8")
+    )
+    env = scaffold_environment().overlay(loader=DictLoader(baseline))
+    for key in baseline:
+        (root / key.split("/", 1)[1]).write_text(
+            env.get_template(key).render(
+                dashboard=True, dashboard_theme="grove", project_title="Studio"
+            ),
+            encoding="utf8",
+        )
+    for rel in config.METRIC_FILES:
+        (root / rel).unlink()
+        manifest["files"]["scaffold"].remove(rel)
+    manifest["generator"]["version"] = "0.7.12"
+    manifest["template"]["version"] = "0.7.9"
+    (root / MANIFEST).write_text(json.dumps(manifest), encoding="utf8")
+    css = root / "static/css/dashboard.css"
+    css.write_bytes(css.read_bytes() + b"/* custom */")
+    before = snapshot(root)
+    plan = plan_upgrade(root)
+    assert not plan.conflicts
+    assert config.METRIC_FILES <= plan.updates.keys()
+    plan.apply()
+    after = snapshot(root)
+    for path, data in before.items():
+        if path.as_posix().startswith("config/pages/") or path.as_posix() in {
+            "static/css/dashboard.css",
+            "templates/layouts/dashboard.html",
+            "static/js/custom-theme.js",
+        }:
+            assert after[path] == data
+    assert not plan_upgrade(root).updates

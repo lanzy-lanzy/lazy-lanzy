@@ -39,6 +39,22 @@ def component_spec(root, tag, path):
         variables = {"groups"}
     if tag == "components.icon":
         variables = {"name"}
+    if tag == "dashboard.metric_card":
+        variables = {
+            "title",
+            "value",
+            "format",
+            "variant",
+            "currency",
+            "precision",
+            "percentage",
+            "caption",
+            "state",
+            "icon",
+            "change",
+            "direction",
+            "comparison",
+        }
     if tag == "ui.button":
         variables.add("loading")
     return {

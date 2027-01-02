@@ -2,6 +2,15 @@
 
 All notable changes to Lazy-Lanzy are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses semantic versioning within the `0.x` line.
 
+## [0.7.13] - 2027-01-02
+
+### Adaptive Dashboard, Smart Components & AI Design Guardrails
+
+- Add adaptive metric grids, standard, wide and fluid workspace sizes and reusable Cotton cards. Preserve legacy stat cards and remove the fixed comparison month.
+- Add decimal and currency formats, progress captions, explicit availability states and a development-only five-card example.
+- Supply generated design guides, metric metadata for AI tools, literal option checks and browser regressions for collisions, clipping, broken currency grouping and page overflow.
+- Support upgrades from the v0.7.9 scaffold used through v0.7.12. Review the upgrade diff before applying changes.
+
 ## [0.7.12] - 2027-01-01
 
 ### Reusable Theme Presets, Import and Export

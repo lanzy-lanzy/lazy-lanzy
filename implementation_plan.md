@@ -1,14 +1,14 @@
 # Lazy-Lanzy implementation plan and release roadmap
 
-**Current release** — [v0.7.12 Reusable Theme Presets, Import and Export](CHANGELOG.md). The CLI still generates the v0.7.9 scaffold. Run `lazy-lanzy ui customize` inside a dashboard project to opt in. See the [editor guide](README.md#optional-custom-theme-editor) and [upgrade guide](docs/upgrades.md).
+**Current release** — [v0.7.13 Adaptive Dashboard, Smart Components and AI Design Guardrails](CHANGELOG.md). See [adaptive metrics](README.md#adaptive-dashboard-metrics) and [upgrade guidance](docs/upgrades.md).
 
-**Recommended next release** — v0.7.13 Dashboard Workflows and Accessibility. Verify focus, selection and navigation across complete workflows. Keep all eight styles and the labb-inspired layout. Retain Minimalist as the default.
+**Recommended next release** — v0.7.14 Advanced Tables, Forms, Filters and Workflow Accessibility. Keep the eight styles, Minimalist default and labb-inspired layout.
 
 ## Product direction
 
 Keep Lazy-Lanzy a general-purpose Django builder. A developer should be able to start with sign-in alone, add a workspace, then expose selected resources to a mobile client without rewriting business rules. An AI agent should be able to discover the same choices, preview changes and verify the result using the CLI.
 
-The v0.7.3–v0.7.7 design notes below record original intentions. Use the [changelog](CHANGELOG.md) for shipped scope and the [README](README.md) for available commands. Everything from v0.7.13 onward is proposed.
+The v0.7.3–v0.7.7 design notes below record original intentions. Use the [changelog](CHANGELOG.md) for shipped scope and the [README](README.md) for available commands. Everything from v0.7.14 onward is proposed.
 
 ## Revised release roadmap
 
@@ -20,7 +20,10 @@ The v0.7.3–v0.7.7 design notes below record original intentions. Use the [chan
 | v0.7.10 · released | Optional Custom Theme Editor. | Explicit installation, browser-local profiles and live preview. |
 | **v0.7.11 · released** | Dashboard usability, safe previews and CLI diagnostics. | Detect broken installations, preserve drafts and pass the release checks below. |
 | **v0.7.12 · released** | Reusable theme presets and safe editor updates. | Round-trip a validated preset and update an unchanged v0.7.10 installation without losing local edits or preferences. |
-| **v0.7.13 · next** | Dashboard workflow and accessibility polish. | Complete a permission-aware search, CRUD and widget-editing journey using touch and keyboard across all styles. |
+| **v0.7.13 · released** | Adaptive dashboard, reusable metric cards and AI design guardrails. | The five-card stress case passes browser checks and visual review. Generated guidance and the component catalog agree. |
+| **v0.7.14 · next** | Advanced tables, forms, filters and workflow accessibility. | Complete permission-aware CRUD and widget editing by touch and keyboard. Preserve filters, selection and focus. |
+| **v0.7.15** | Automated visual QA and responsive validation. | The audit CLI detects seeded layout defects, reports skipped checks and produces reproducible CI evidence. |
+| **v0.7.16** | AI-assisted design review and component recommendations. | An agent identifies a failed rule, proposes an existing component and verifies the correction without overwriting local work. |
 | **v0.8.0** | API-ready application architecture. | Web-only installs work without DRF. Enabling REST reuses the same application policies and services. |
 | **v0.8.1** | API-aware CRUD generation. | Dashboard and API enforce equivalent access. Only permitted fields can be read or written. |
 | **v0.8.2** | Composable public sites, dashboards and APIs. | Verify all supported combinations, route ownership, dependencies, migration order and upgrades. |
@@ -31,6 +34,100 @@ The v0.7.3–v0.7.7 design notes below record original intentions. Use the [chan
 | **v0.9.2** | Deployment readiness. | Deploy a generated project using PostgreSQL and verify health, migrations and restore instructions. |
 | **v0.9.3** | Quality and compatibility. | Meet published performance budgets, accessibility checks and upgrade coverage across supported configurations. |
 | **v1.0.0** | Stable application builder. | Publish supported versions, stable interfaces, deprecation policy and tested migration paths. |
+
+## v0.7.13 — Adaptive Dashboard, Smart Components and AI Design Guardrails
+
+### Problem and release boundary
+
+The budget dashboard screenshot shows five narrow cards, currency codes stranded above amounts, icons crowding digits and percentages competing with labels. The table and filter controls are compressed despite unused space around the workspace. Use this as a regression scenario with synthetic data. Keep financial terminology, calculations and currency choices in the consuming application.
+
+The screenshot alone cannot establish whether an agent ignored instructions. The framework currently encourages reuse of [stat_card.html](src/lazy_lanzy/templates/django_labb/templates/cotton/dashboard/stat_card.html), which shares one flex row between the value and icon and hardcodes “vs May”. [Dashboard CSS](src/lazy_lanzy/templates/django_labb/static/css/dashboard.css) caps the workspace at 1120 px and sizes values without measuring their content. The [component library](src/lazy_lanzy/templates/django_labb/templates/core/library.html) demonstrates a short count. [UI checks](src/lazy_lanzy/ui_commands.py) inspect static conventions and cannot establish whether the rendered digits fit.
+
+Ship the shared components, guidance, realistic fixtures and automated browser assertions in v0.7.13. Expand the workflow coverage in v0.7.14 and expose reusable audit commands in v0.7.15. The audit CLI and AI-assisted reviews remain proposed.
+
+### 1. Size the dashboard around usable space
+
+- Keep one aligned header and content grid. Offer standard, wide and fluid workspace widths through shared tokens. Use wider space for data-heavy pages while keeping forms and prose readable. Respect the existing content-width override and saved widget spans. Recalculate available space after sidebar collapse, zoom and layout changes.
+- Implement a responsive metric grid with CSS Grid, container queries and a minimum track size based on the content. Measure the **available grid width** after rail, gutters and parent panels. Treat the following as starting targets. Drop a column whenever the longest formatted value cannot fit.
+
+| Available grid width | Starting arrangement | Fallback |
+| --- | --- | --- |
+| Below 480 px | 1 card | Full-width value and wrapping caption |
+| 480–767 px | Up to 2 | Stack large values |
+| 768–1023 px | Up to 3 | Use two wider tracks |
+| 1024–1279 px | Up to 4 | For five long values, test three above two balanced cards |
+| 1280 px and above | 5–6 only when content fits | Reduce columns before shrinking text |
+
+- At 1120 px, five equal cards with 16 px gaps have about 211 px each **before** padding. Reproduce that case. Give the value its own row, move optional icons to the heading and omit decorative icons at narrow widths. Keep reading order consistent with DOM order. Avoid forcing five columns, clipping digits or reducing the entire dashboard font.
+- Preserve the labb-inspired hierarchy with restrained borders, shared radii, consistent gutters, one primary action and meaningful whitespace. Use shadow sparingly. Avoid nested decorative cards, repeated badges and gratuitous animation. Respect reduced and disabled motion.
+- Align labeled filters and actions along a common baseline. Let complete controls wrap together. Give wide tables priority over secondary alerts and stack the alert list below when needed. Use compact rows with text severity and subtle separators. Keep numeric columns right-aligned with tabular figures. Allow horizontal scrolling inside a labeled, keyboard-accessible table region only when necessary.
+
+### 2. Introduce a reusable metric card
+
+Use one Cotton component and one formatting path for overview widgets, custom modules and the component preview. Keep `<c-dashboard.stat_card />` as a compatible wrapper. Preserve existing title, value, icon, change and direction arguments. Display comparison text only when a real period or reference is supplied.
+
+```html
+<c-dashboard.metric_card
+    title="Net obligations"
+    :value="net_obligations"
+    format="currency"
+    currency="PHP"
+    :percentage="utilization_rate"
+    caption="of authorized budget"
+    icon="receipt"
+/>
+```
+
+| Concern | Contract |
+| --- | --- |
+| Value formatting | Support `number`, `currency`, `percentage` and `status`. Use locale-aware decimal formatting, explicit currency and precision. Preserve zeros, negatives and exact monetary values. Define percentages in percentage points, so 50.68 displays as 50.68%. |
+| Presentation | Support standard, compact and financial layouts. Keep progress and comparison optional and independent of formatting. Show a clear label, primary value and optional secondary line. Avoid repeating a percentage in the title. |
+| Currency | Show `₱7,450,000.00` with `50.68% of authorized budget` below. Keep symbol and amount together. A required currency code uses secondary type. Never abbreviate, round away significant digits or truncate silently. |
+| Extreme values | Reflow tracks first, then use bounded type scaling. If a value still cannot fit, provide an explicit, keyboard-accessible full-value view with the exact value available to assistive technology. Never rely on hover alone. |
+| States and access | Distinguish zero, unavailable, loading and error. Render only authorized aggregates. Do not include restricted figures in hidden markup, tooltips or accessibility labels. Expose progress and changes in text. Handle missing denominators and values above 100% explicitly. |
+
+### 3. Give AI agents actionable design rules
+
+Update [generated AGENTS.md](src/lazy_lanzy/documentation/AGENTS.md.j2) and [UI guidelines](src/lazy_lanzy/documentation/docs/UI_GUIDELINES.md.j2) to point to the following generated resources. Keep one source for each rule and link from the other guides. Preserve developer-maintained sections when refreshing documentation.
+
+| Generated resource | Required guidance |
+| --- | --- |
+| `design/DESIGN_SYSTEM.md` and `design/tokens.json` | Semantic color, type, spacing, density, radius, focus and motion choices across all supported styles |
+| `design/COMPONENTS.md` and `design/CARD_GUIDELINES.md` | Metric props, valid combinations, realistic examples, long-value fallbacks and migration from legacy cards |
+| `design/LAYOUT_RULES.md` and `design/RESPONSIVE_RULES.md` | Workspace sizing, grid constraints, sidebar states, tablet reflow, zoom and mobile controls |
+| `design/TABLE_GUIDELINES.md` | Numeric alignment, column priorities, filter labels, scroll boundaries and accessible alternatives |
+| `design/ANTI_PATTERNS.md` and `design/VISUAL_QA.md` | Paired failing and corrected examples, fixture sizes, browser checks and manual review criteria |
+
+Require agents to inspect `ai context --json` and the component catalog, reuse a suitable component, exercise maximum-length content and review desktop and mobile screenshots. Include the metric contract and relevant guide paths in AI context. Extend `ai validate` and `ui check` to flag missing references, unsupported static variants and incompatible literal options. Mark dynamic values as requiring runtime verification. Report exactly what was rendered, tested or skipped before declaring UI work complete.
+
+### 4. Automated visual validation
+
+Extend [browser_dashboard.py](tests/browser_dashboard.py) and [generated-project integration tests](tests/test_integration.py) in v0.7.13. Use deterministic fixtures and wait for fonts and layout to settle. Capture screenshots without transitions and exercise motion separately.
+
+1. Render one through six cards. Include `128`, `98.5%`, `₱14,700,000.00`, `₱1,250,000,000.00`, long translations, negative amounts, zero, missing data and restricted roles. Include a five-card page with filters, a seven-column table and alerts. Add a non-financial example to prove reuse.
+2. Exercise 320, 360, 768, 1024, 1440 and 1920 px viewports, including a constrained 1120 px workspace on a wide screen. Cover all eight styles, light and dark modes, both densities, expanded and collapsed navigation, 200% zoom and a saved custom theme. Include an editor-disabled control.
+3. Assert that visible text fits its region, icon and value rectangles do not intersect, monetary values remain complete, controls remain reachable and the document has no horizontal overflow. Verify the accessible full value, focus visibility, keyboard order, touch behavior and table scroll boundary. Test long labels and values after theme changes and partial navigation.
+4. Seed broken fixtures for overlap, clipping, isolated currency codes and page overflow. Require each to fail its corresponding check and pass after correction. Capture the component, viewport, expected and measured bounds, and a screenshot on failure. Keep screenshots local to synthetic fixtures and exclude private application data.
+5. Review hierarchy, excessive whitespace, awkward wrapping, visual balance and unnecessary shadows manually. Record the decision for changed baselines. A clean static report alone cannot establish visual quality.
+
+**Release gate.** Run [repository verification](#repository-verification) and [checks for every release](#checks-for-every-release). Test a fresh dashboard and an upgrade from the v0.7.12 CLI with the v0.7.9 scaffold, custom CSS, saved widget layouts and editor presets. Preserve local edits and optional editor behavior. Verify an unchanged second upgrade, legacy card rendering, installed wheel and source archive, and unchanged non-dashboard starters. Publish the corrected five-card screenshots and agent instructions.
+
+### Follow-up deliverables
+
+**v0.7.14 — Tables, forms, filters and workflow accessibility.** Follow a permitted user from empty Overview to first record, search, detail dialog, edit and return to the filtered list. Restore focus, selection, pagination and scroll position. Verify responsive headers, mobile sheets, compact navigation, alerts and widget ordering without dragging. Test denied and revoked permissions. Publish fixtures and accessibility results.
+
+**v0.7.15 — Visual audit CLI.** Reuse the v0.7.13 browser assertions. Keep static inspection read-only and require explicit browser execution against a local test application. Proposed commands follow.
+
+```sh
+lazy-lanzy ui audit
+lazy-lanzy ui audit --browser
+lazy-lanzy ui audit --responsive
+lazy-lanzy ui audit --browser --responsive --json
+```
+
+The base command runs static checks. `--browser` measures the rendered page. `--responsive` runs the browser viewport matrix. `--json` emits stable rule IDs, component references, viewport, severity, evidence, suggested fixes and skipped checks. Fail on confirmed overlap, clipping, broken currency grouping or inaccessible controls. Warn on suspected whitespace, filter alignment and table compression. Distinguish an unavailable browser from a passing audit. Verify plain, narrow-terminal and CI output.
+
+**v0.7.16 — AI-assisted design review.** Connect audit evidence to the component catalog and generated guidance. Demonstrate an agent identifying the failed rule, proposing a reusable component, previewing a minimal change and rerunning the same fixture. Require review for visual judgments and preserve developer changes. Carry the same permission and design contracts into v0.8.0.
 
 ## v0.7.11 — Dashboard and Theme Editor Reliability
 
@@ -79,8 +176,6 @@ Reviewed commit `a86622a`. Only the missing-script and repeat-install cases belo
 ### Follow-up scope
 
 **v0.7.12 — Presets and updates.** Add named local presets, copy between profiles with a preview, and versioned JSON import/export. Allow only validated design settings and known icon IDs. Exclude executable markup, arbitrary CSS, URLs, user identifiers and application data. Add a diff and rollback for managed editor updates. Keep account sync and organization-wide enforcement out of this release.
-
-**v0.7.13 — Dashboard workflows.** Review the journey from empty Overview to first permitted record, search, detail dialog, edit and return to the original filtered list. Restore focus and selection, test compact navigation and mobile sheets, and verify widget ordering without dragging. Publish visual regression fixtures and accessibility results. Carry the same access rules into v0.8.0.
 
 ## Phase 1 — Historical application experience requirements
 

@@ -32,7 +32,7 @@ requires_packaging = pytest.mark.skipif(
 FORBIDDEN_PATH_PARTS = frozenset(
     {"__pycache__", "node_modules", ".labb", ".venv", ".pytest_cache", ".ruff_cache"}
 )
-EXPECTED_TEMPLATE_COUNT = 140
+EXPECTED_TEMPLATE_COUNT = 153
 EXPECTED_DOC_COUNT = 24
 
 
@@ -117,6 +117,11 @@ def test_packaged_resources_include_complete_scaffold_and_docs() -> None:
         "templates/base.html",
         "templates/core/home.html",
         "templates/core/library.html",
+        "templates/cotton/dashboard/metric_card.html",
+        "apps/core/templatetags/dashboard_metrics.py",
+        "static/css/metrics.css",
+        "static/js/metrics.js",
+        "design/CARD_GUIDELINES.md",
         "templates/cotton/ui/overlay.html",
         "design/COMPONENTS.md",
         "templates/cotton/components/site_header.html",

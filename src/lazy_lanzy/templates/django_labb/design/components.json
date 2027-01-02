@@ -97,6 +97,33 @@
       "props": [],
       "variants": []
     },
+    "dashboard.metric_card": {
+      "default_slot": false,
+      "examples": [
+        "<c-dashboard.metric_card title=\"Net obligations\" value=\"7450000\" format=\"currency\" currency=\"PHP\" percentage=\"50.68\" caption=\"of authorized budget\" variant=\"financial\" icon=\"receipt\" />"
+      ],
+      "path": "templates/cotton/dashboard/metric_card.html",
+      "props": [
+        "caption",
+        "change",
+        "comparison",
+        "currency",
+        "direction",
+        "format",
+        "icon",
+        "percentage",
+        "precision",
+        "state",
+        "title",
+        "value",
+        "variant"
+      ],
+      "variants": [
+        "compact",
+        "financial",
+        "standard"
+      ]
+    },
     "dashboard.page_header": {
       "default_slot": true,
       "examples": [
@@ -129,6 +156,7 @@
       "path": "templates/cotton/dashboard/stat_card.html",
       "props": [
         "change",
+        "comparison",
         "direction",
         "icon",
         "title",

@@ -90,6 +90,103 @@ def check_layout(owner, url):
     owner.wait_for_url(url + "/")
 
 
+def check_metrics(page):
+    toggle = page.locator("#metric-library summary")
+    toggle.click()
+    grid = page.locator("#metric-examples .metric-grid")
+    expect(grid.locator(".metric-value").first).to_have_text("₱14,700,000.00")
+    expect(grid.locator("progress").first).to_have_attribute("aria-valuetext", "50.68%")
+    audit = """grid => {
+        const failures = new Set();
+        if (document.documentElement.scrollWidth > innerWidth) failures.add('page');
+        for (const card of grid.children) {
+            const value = card.querySelector('.metric-value');
+            const rect = value.getBoundingClientRect();
+            const icon = card.querySelector('svg').getBoundingClientRect();
+            if (icon.bottom > rect.top && icon.top < rect.bottom && icon.left < rect.right && icon.right > rect.left) failures.add('overlap');
+            if (value.scrollWidth > value.clientWidth || rect.right > card.getBoundingClientRect().right+1) failures.add('clipped');
+            const range = document.createRange();
+            range.selectNodeContents(value);
+            if (range.getClientRects().length > 1) failures.add('split');
+        }
+        return [...failures];
+    }"""
+    original = page.viewport_size
+    for width in (320, 360, 768, 1024, 1440, 1920):
+        page.set_viewport_size({"width": width, "height": 850})
+        page.evaluate(
+            "async()=>{await document.fonts.ready; await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))}"
+        )
+        assert not grid.evaluate(audit), (width, grid.evaluate(audit))
+        if width == 1440:
+            expect(grid).to_have_attribute("data-columns", "3")
+            expect(grid.locator("svg").first).to_be_visible()
+    # Exercise the live grid in each theme, then restore preferences by reloading.
+    for index, style_name in enumerate(
+        ("grove", "paper", "midnight", "atelier", "blueprint", "minimalist", "glass", "neumorphic")
+    ):
+        for mode in ("light", "dark"):
+            page.evaluate(
+                """([style,mode,index])=>{
+                Object.assign(document.documentElement.dataset, {
+                    dashboardStyle:style,theme:mode,density:index%2?"compact":"comfortable",
+                    collapsed:String(index%2===0)
+                });
+                document.body.style.zoom = index===2?"2":"";
+            }""",
+                [style_name, mode, index],
+            )
+            page.set_viewport_size({"width": 360 if mode == "light" else 1440, "height": 850})
+            page.evaluate("()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))")
+            assert not grid.evaluate(audit), (style_name, mode, grid.evaluate(audit))
+    page.evaluate("document.body.style.zoom=''")
+    grid.evaluate("""el => {
+        el.firstElementChild.querySelector('.metric-value').textContent='₱1,250,000,000.00';
+        el.firstElementChild.querySelector('h2').textContent='Autorisations budgétaires disponibles';
+    }""")
+    for count in range(6, 0, -1):
+        grid.evaluate(
+            """(el,n) => {
+            if(n===6) el.append(el.firstElementChild.cloneNode(true));
+            else el.lastElementChild.remove();
+        }""",
+            count,
+        )
+        page.evaluate("()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))")
+        assert not grid.evaluate(audit), count
+    grid.evaluate(
+        "el=>el.firstElementChild.querySelector('.metric-value').textContent='₱14,700,000.00'"
+    )
+    page.set_viewport_size({"width": 360, "height": 800})
+    value = grid.locator(".metric-value").first
+    value.evaluate("el=>el.textContent='₱'+'8'.repeat(120)+'.00'")
+    expect(value).to_have_attribute("data-fit", "full")
+    value.focus()
+    page.keyboard.press("End")
+    expect(value).to_be_focused()
+    assert value.evaluate("el=>el.scrollWidth>el.clientWidth")
+    value.evaluate("el=>el.textContent='₱14,700,000.00'")
+    expect(value).not_to_have_attribute("data-fit", "full")
+    page.set_viewport_size({"width": 1440, "height": 800})
+    page.evaluate("()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))")
+    # Seed each failure independently to guard against a vacuous audit.
+    for rule, css in {
+        "overlap": ".metric-card header svg{transform:translateY(32px)}",
+        "clipped": ".metric-value{width:20px;white-space:nowrap!important}",
+        "split": ".metric-value{word-break:break-all;width:95px;white-space:normal!important}",
+        "page": "body{min-width:3000px}",
+    }.items():
+        style = page.add_style_tag(content=css)
+        assert rule in grid.evaluate(audit), rule
+        style.evaluate("el=>el.remove()")
+    assert not grid.evaluate(audit)
+    page.set_viewport_size(original)
+    page.reload()
+    expect(toggle).to_be_visible()
+    if toggle.evaluate("el=>el.parentElement.open"):
+        toggle.click()
+
+
 def verify(browser, url, initial):
     errors = []
     page = browser.new_page(color_scheme="light", reduced_motion="reduce")
@@ -537,6 +634,7 @@ def verify(browser, url, initial):
     expect(page.locator(".dash-panel").first).not_to_have_css("box-shadow", "none")
     page.goto(url + "/components/")
     expect(main.locator("h1")).to_have_text("Components")
+    check_metrics(page)
     button("Open dialog").click()
     expect(page.get_by_role("dialog")).to_be_visible()
     button("Confirm").click()
