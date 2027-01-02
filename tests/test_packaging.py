@@ -389,6 +389,12 @@ def _install_and_smoke(artifact: Path, work_root: Path, label: str) -> None:
         f"{label} audit",
     )
     assert json.loads(report)["status"] == "passed"
+    for command in (["ui", "review"], ["ui", "recommend", "metrics"], ["ai", "brief"]):
+        result = _assert_ok(
+            _run([str(cli_exe), *command, "--json", "-p", str(dash)], cwd=unrelated),
+            f"{label} {command}",
+        )
+        assert json.loads(result)["ok"]
 
     _assert_ok(
         _run([str(cli_exe), "add", "crud", "products", "--path", str(dash)], cwd=unrelated),

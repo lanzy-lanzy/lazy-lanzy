@@ -197,6 +197,93 @@ def audit(
         raise typer.Exit(2 if report["status"] == "incomplete" else 1)
 
 
+def validate_page(page_type):
+    from .workspace import PAGES
+
+    if page_type is not None and page_type not in PAGES:
+        raise typer.BadParameter("Choose a page type from " + ", ".join(PAGES))
+
+
+@app.command()
+def recommend(
+    intent: Annotated[
+        str | None,
+        typer.Argument(
+            help="metrics, table, crud, filters, detail, confirm, form, empty, controls, workspace or style. Omit for all."
+        ),
+    ] = None,
+    path: Root = Path("."),
+    page_type: Annotated[str | None, typer.Option(help="Include a shared page preset.")] = None,
+    json_output: bool = typer.Option(False, "--json"),
+):
+    """Find reusable components and preview examples from a dashboard project."""
+    from .review import INTENTS, render
+    from .review import recommend as suggestions
+    from .workspace import PAGES
+
+    root = dashboard(path)
+    validate_page(page_type)
+    if intent is not None and intent not in INTENTS:
+        raise typer.BadParameter("Choose an intent from " + ", ".join(INTENTS))
+    intents = [intent] if intent else list(INTENTS)
+    if page_type:
+        intents.append("workspace")
+    items = suggestions(root, intents, page_type)
+    ok = all(not item["unavailable"] for item in items)
+    report = dict(
+        schema_version=1,
+        ok=ok,
+        status="passed" if ok else "incomplete",
+        page_type=page_type,
+        preset=PAGES.get(page_type),
+        recommendations=items,
+    )
+    typer.echo(json.dumps(report, sort_keys=True) if json_output else render(report))
+    if not ok:
+        raise typer.Exit(2)
+
+
+@app.command()
+def review(
+    path: Root = Path("."),
+    template: Annotated[
+        Path | None, typer.Option(help="Project template for additional manual design hints.")
+    ] = None,
+    page_type: Annotated[str | None, typer.Option(help="Intended workspace page type.")] = None,
+    browser: bool = typer.Option(False, "--browser", help="Measure a local page at 1440 px."),
+    responsive: bool = typer.Option(
+        False, "--responsive", help="Measure the full local browser matrix."
+    ),
+    url: str = typer.Option("http://127.0.0.1:8000/components/", help="Local test page."),
+    storage_state: Annotated[
+        Path | None, typer.Option(help="Private local Playwright state.")
+    ] = None,
+    json_output: bool = typer.Option(False, "--json"),
+):
+    """Connect audit evidence to components, non-writing previews and verification steps."""
+    from .review import render
+    from .review import review as analyze
+
+    validate_page(page_type)
+    try:
+        report = analyze(
+            path.resolve(),
+            template=template,
+            page=page_type,
+            browser=browser,
+            responsive=responsive,
+            url=url,
+            storage_state=storage_state,
+        )
+    except (OSError, ValueError, RuntimeError) as exc:
+        raise typer.BadParameter(
+            "Choose a readable .html file under a project templates directory."
+        ) from exc
+    typer.echo(json.dumps(report, sort_keys=True) if json_output else render(report))
+    if not report["ok"]:
+        raise typer.Exit(2 if report["status"] == "incomplete" else 1)
+
+
 @app.command()
 def check(path: Root = Path("."), json_output: bool = typer.Option(False, "--json")):
     """Check static UI conventions without running project code."""

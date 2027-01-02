@@ -1,5 +1,9 @@
 # Upgrading generated applications
 
+## From 0.7.15 to 0.7.16
+
+Run `uv tool upgrade lazy-lanzy` and check `lazy-lanzy --version`. No database or template migration is needed. In a dashboard run `lazy-lanzy ui review` and `lazy-lanzy ui recommend metrics --page-type report`. Preview agent guidance updates with `lazy-lanzy docs --dry-run` before running `lazy-lanzy docs`. Preserve user sections and review the diff. The [design review guide](design-review.md) explains optional browser checks and verification.
+
 ## From 0.7.14 to 0.7.15
 
 Run `uv tool upgrade lazy-lanzy`. This CLI release keeps the 0.7.14 scaffold. There is no application migration or stylesheet replacement. Run `lazy-lanzy ui audit` in a generated dashboard. To refresh agent instructions, inspect `lazy-lanzy docs --dry-run` and then run `lazy-lanzy docs`. Keep custom notes in the user sections. Follow the [visual audit guide](visual-audit.md) for the optional browser dependency and authenticated local test pages.

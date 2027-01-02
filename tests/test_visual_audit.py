@@ -232,3 +232,102 @@ def test_visual_evidence(root, site, tmp_path):
             audit.capture(page, fixed, False)
             assert rule not in {item["rule_id"] for item in fixed["findings"]}, rule
         browser.close()
+
+
+def design(root, *args, code=0):
+    result = runner.invoke(cli.app, [*args, "--json", "-p", str(root)])
+    assert result.exit_code == code, (result.output, result.exception)
+    return json.loads(result.stdout)
+
+
+def test_design_guidance(root):
+    from lazy_lanzy.review import RULES
+
+    assert set(audit.FIXES) <= set(" ".join(RULES.values()).split())
+    for path in ("AGENTS.md", "docs/UI_GUIDELINES.md"):
+        assert "ui review" in (root / path).read_text(encoding="utf8")
+    all_items = design(root, "ui", "recommend")["recommendations"]
+    assert all(
+        (root / i["component_path"]).is_file()
+        and (root / i["pattern_path"]).is_file()
+        and (root / i["guide"]).is_file()
+        for i in all_items
+    )
+    assert "allowlists" in next(i for i in all_items if i["intent"] == "crud")["advice"]
+    report = design(root, "ui", "recommend", "metrics", "--page-type", "report")
+    metric, shell = report["recommendations"]
+    assert metric["component"] == "dashboard.metric_card" and "metric-grid" in metric["preview"]
+    assert report["preset"] == "extra-wide" and "page_type %}report" in shell["preview"]
+    for cmd in (
+        ["recommend", "unknown"],
+        ["review", "--page-type", "invalid"],
+        ["review", "--template", "../other.html"],
+    ):
+        assert runner.invoke(cli.app, ["ui", *cmd, "-p", str(root)]).exit_code == 2
+    result = runner.invoke(cli.app, ["ui", "recommend", "metrics", "-p", str(root)])
+    assert "Preview only" in result.output
+
+
+def test_review_preserves_work_and_separates_judgment(root):
+    file = root / "templates/custom.html"
+    file.write_text(
+        '<c-dashboard.panel><c-dashboard.panel class="grid-cols-5 shadow-xl">PRIVATE</c-dashboard.panel></c-dashboard.panel>'
+    )
+    before = {p: p.read_bytes() for p in root.rglob("*") if p.is_file()}
+    report = design(root, "ui", "review", "--template", "templates/custom.html")
+    assert report["human_review_required"] and report["summary"]["warnings"] == 3
+    assert all(item["manual"] for item in report["actions"])
+    assert "PRIVATE" not in json.dumps(report)
+    assert before == {p: p.read_bytes() for p in root.rglob("*") if p.is_file()}
+    file.write_text('<c-dashboard.metric_card format="currency" :value="total" />')
+    brief = design(root, "ai", "brief", code=1)
+    assert brief["instructions"] and brief["actions"][0]["rule_id"] == "static.metric"
+    assert "currency" in brief["recommendations"][0]["preview"]
+    assert (
+        design(root, "ui", "review", "--browser", "--url", "https://example.org/private", code=2)[
+            "status"
+        ]
+        == "incomplete"
+    )
+
+
+def test_catalog_mismatch(root):
+    file = root / "design/components.json"
+    data = json.loads(file.read_text(encoding="utf8"))
+    data["components"]["dashboard.metric_card"] = {"path": "../PRIVATE", "examples": ["PRIVATE"]}
+    file.write_text(json.dumps(data))
+    report = design(root, "ui", "recommend", "metrics", code=2)
+    item = report["recommendations"][0]
+    assert item["unavailable"] == ["dashboard.metric_card"] and not item["preview"]
+    assert "PRIVATE" not in json.dumps(report)
+    file.write_text("invalid")
+    assert not design(root, "ui", "recommend", "metrics", code=2)["ok"]
+
+
+@pytest.mark.skipif(os.getenv("LAZY_LANZY_BROWSER") != "1", reason="requires local Chromium")
+def test_review_correction(root, site, tmp_path):
+    folder = tmp_path / "synthetic"
+    fixture = folder / "index.html"
+    original = fixture.read_text(encoding="utf8")
+    override = "<style>.metric-value{width:28px;overflow:hidden!important}</style>"
+    broken = original.replace("<h1>", override + "<h1>")
+    fixture.write_text(broken, encoding="utf8")
+    args = ("ui", "review", "--responsive", "--url", site)
+    before = design(root, *args, code=1)
+    action = next(a for a in before["actions"] if a["rule_id"] == "metric.clipping")
+    assert "remove just those declarations" in action["change_preview"]
+    assert len(action["evidence_indices"]) > 1 and not action["manual"]
+    suggestion = next(i for i in before["recommendations"] if i["intent"] == action["intent"])
+    assert "c-dashboard.metric_card" in suggestion["preview"]
+    assert fixture.read_text(encoding="utf8") == broken
+    assert site not in json.dumps(before)
+    fixture.write_text(broken.replace(override, ""), encoding="utf8")
+    after = design(root, *args)
+    assert after["summary"]["samples"] == before["summary"]["samples"] == 23
+    assert not any(a["rule_id"] == "metric.clipping" for a in after["actions"])
+    artifacts = Path(os.getenv("LAZY_LANZY_AUDIT_EVIDENCE", tmp_path / "evidence"))
+    artifacts.mkdir(parents=True, exist_ok=True)
+    for name, report in (("before", before), ("after", after)):
+        (artifacts / f"review-{name}.json").write_text(
+            json.dumps(report, indent=2), encoding="utf8"
+        )

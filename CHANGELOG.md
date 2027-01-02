@@ -2,6 +2,15 @@
 
 All notable changes to Lazy-Lanzy are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses semantic versioning within the `0.x` line.
 
+## [0.7.16] - 2027-01-02
+
+### Added
+
+- `lazy-lanzy ui review` groups audit evidence by rule and suggests minimal changes. Optional template checks flag visual decisions for human review. Responsive checks retain viewport, sidebar and skipped coverage.
+- `lazy-lanzy ui recommend` checks component and pattern references in the dashboard catalog before showing reusable examples and page presets.
+- `lazy-lanzy ai brief`, AI context metadata and generated Markdown explain how to preserve local changes and verify a correction. The [design review guide](docs/design-review.md) walks through a clipped metric and its retest.
+- The visual QA job records before and after reports for a synthetic fixture. All eight labb-inspired styles and the 0.7.14 scaffold remain unchanged.
+
 ## [0.7.15] - 2027-01-02
 
 ### Automated Visual QA and Responsive Validation
