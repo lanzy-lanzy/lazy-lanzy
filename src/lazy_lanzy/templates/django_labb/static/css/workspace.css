@@ -9,6 +9,7 @@
     .dash-workspace .dash-panel { padding:10px }
     .dash-workspace .metric-grid > .metric-card { padding-inline:6px }
 }
+.metric-card[data-format=currency] .metric-value { white-space:nowrap }
 @container (max-width:155px) {
     .dash-stat.metric-card .metric-value[data-fit] { font-size:15px }
 }

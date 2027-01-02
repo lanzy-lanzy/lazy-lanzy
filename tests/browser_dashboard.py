@@ -109,7 +109,11 @@ def check_metrics(page):
             if (value.scrollWidth > value.clientWidth || rect.right > card.getBoundingClientRect().right+1) failures.add('clipped');
             const range = document.createRange();
             range.selectNodeContents(value);
-            if (range.getClientRects().length > 1) failures.add('split');
+            // Font fallback may produce adjacent runs for a currency sign and its digits.
+            // Only vertically separated runs indicate a second line.
+            const runs = [...range.getClientRects()].filter(run => run.width && run.height);
+            if (runs.some(run => run.top >= runs[0].bottom || run.bottom <= runs[0].top))
+                failures.add('split');
         }
         return [...failures];
     }"""
