@@ -10,6 +10,21 @@ from playwright.sync_api import expect, sync_playwright
 from lazy_lanzy.audit import capture
 
 
+def settled(page):
+    """Wait for font layout, fragment animations and the following ResizeObserver pass."""
+    page.wait_for_load_state("load")
+    page.evaluate("""async () => {
+        await document.fonts.ready;
+        const frame = () => new Promise(requestAnimationFrame);
+        await frame();
+        const animations = document.getAnimations().filter(a =>
+            a.playState === "running" && a.effect.getComputedTiming().endTime < 2000);
+        await Promise.allSettled(animations.map(a => a.finished));
+        await frame();
+        await frame();
+    }""")
+
+
 def check_layout(owner, url):
     owner.locator(".customize summary").click()
     owner.get_by_role("link", name="Edit dashboard").click()
@@ -26,6 +41,7 @@ def check_layout(owner, url):
 
     def drag_width(columns, cancel=False):
         # Wait for reorder animation and cancelled pointer capture before taking coordinates.
+        settled(owner)
         slider.hover()
         slider.click(trial=True)
         box = slider.bounding_box()
@@ -185,6 +201,7 @@ def check_metrics(page):
     value = grid.locator(".metric-value").first
     value.evaluate("el=>el.textContent='₱'+'8'.repeat(120)+'.00'")
     expect(value).to_have_attribute("data-fit", "full")
+    settled(page)
     value.focus()
     page.keyboard.press("End")
     expect(value).to_be_focused()
@@ -346,10 +363,13 @@ def verify(browser, url, initial):
     owner.get_by_label("Name:").fill("   ")
     owner.get_by_role("button", name="Save product").click()
     expect(owner.locator("up-modal .errorlist")).to_be_visible()
+    settled(owner)
     owner.get_by_label("Name:").fill("Coffee")
     owner.get_by_label("Description").fill("Single origin")
     owner.get_by_role("button", name="Save product").click()
+    expect(owner.locator("up-modal")).to_have_count(0)
     expect(owner.locator("tbody")).to_contain_text("Coffee")
+    settled(owner)
     owner.get_by_role("link", name="Coffee", exact=True).click()
     expect(owner.locator("up-modal .record-notes")).to_have_text("Single origin")
     owner.keyboard.press("Escape")
@@ -363,6 +383,7 @@ def verify(browser, url, initial):
     actions = owner.locator("tbody .table-actions .dash-action")
     expect(actions).to_have_count(3)
     expect(actions.locator("svg")).to_have_count(3)
+    settled(owner)
     ys = actions.evaluate_all("els => els.map(el => el.getBoundingClientRect().y)")
     assert max(ys) - min(ys) <= 2, f"Row action buttons stacked vertically: {ys}"
     owner.get_by_role("link", name="Edit", exact=True).click()
@@ -381,6 +402,7 @@ def verify(browser, url, initial):
     owner.set_viewport_size({"width": 360, "height": 740})
     expect(owner.get_by_role("button", name="Open navigation")).to_be_visible()
     owner.wait_for_function("document.documentElement.scrollWidth <= innerWidth")
+    settled(owner)
     mobile_ys = owner.locator("tbody .table-actions .dash-action").evaluate_all(
         "els => els.map(el => el.getBoundingClientRect().y)"
     )
